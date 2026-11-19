@@ -46,3 +46,32 @@ Each decision lists context, the decision, and consequences. Newest last.
 
 ## ADR-011 — Toolchain pins for Node 20.19
 - Vitest 4.1.12 (Vitest 5 needs Node 22), ESLint 9 (eslint-config-next plugins cap at ESLint 9), TypeScript 5.9.3 (typescript-eslint caps below 6.1; TS 7 breaks ESLint config loading), `cn@0.4.0`.
+
+## ADR-012 — Official Posts API first, `ugcPosts` fallback for text only
+- **Context:** `/rest/posts` (versioned, `Linkedin-Version: 202611`) is LinkedIn's current API. Some apps with only "Share on LinkedIn" still receive `403` on it for members during API version transitions, while the legacy `/v2/ugcPosts` keeps working for text.
+- **Decision:** `publishToLinkedIn` tries the Posts API by default. Only for a **text-only** post and only on a `403` (nothing was created) does it retry once through `ugcPosts`; media posts never fall back. The owner can turn the fallback off or force `ugcPosts` for text in Settings (`ugcFallbackOnDenied`, publishing API preference). Each `PublishingAttempt` records the provider used (`LINKEDIN_POSTS_API` / `LINKEDIN_UGC_API`).
+- **Consequences:** Fewer failed publishes without duplicate risk (the fallback only runs when the first call was refused, not on timeouts). Remove the fallback when LinkedIn retires `ugcPosts`.
+
+## ADR-013 — Connections-only sandbox test post
+- **Context:** LinkedIn has no sandbox for member posts. The brief forbids publishing real content in automated tests.
+- **Decision:** Integrations offers an optional, owner-initiated test post with `CONNECTIONS` visibility that must be confirmed by typing `PUBLISH TEST POST`, plus a one-click delete. It is never run by tests or workflows; automated tests mock LinkedIn with `__setLinkedInFetchForTests`.
+- **Consequences:** The owner can verify the real integration end-to-end once credentials exist, with minimal audience and an audit-trail entry.
+
+## ADR-014 — UTF-8 everywhere for the embedded database
+- **Context:** On Windows, `initdb` defaulted to `WIN1252`, which cannot store Arabic or the `→` used in prompts.
+- **Decision:** `db-local.mjs` passes `--encoding=UTF8 --locale=C`; databases are created from `template0` with UTF8. A non-UTF8 database is repaired automatically **only** when it contains no users; otherwise the script stops and explains.
+- **Consequences:** Arabic/Darija content round-trips correctly; existing data is never dropped silently.
+
+## ADR-015 — Scheduling: database job table + three interchangeable runners
+- **Context:** Vercel Hobby crons run at most daily; Trigger.dev needs an account; local development needs neither.
+- **Decision:** `ScheduledJob` rows are the source of truth, claimed with `FOR UPDATE SKIP LOCKED`. Runners: Trigger.dev v4 tasks (`run-scheduled-job`, `process-workflow-execution`, `dispatch-sweeper` every 10 min), the `/api/cron/dispatch` endpoint (protected by `CRON_SECRET`), and `npm run jobs:worker` locally. Any of them can run the same job safely (atomic claim + idempotency keys).
+- **Consequences:** Precise timing needs Trigger.dev (or another frequent caller of the cron endpoint); without it, scheduled posts run on the next dispatcher pass.
+
+## ADR-016 — Story Bank as the source of facts
+- **Context:** The skills insist on never inventing numbers, clients or stories; thin ideas produced `{{placeholders}}`.
+- **Decision:** A `StoryBankEntry` table filled by the owner (or by the interviewer prompt from linkedin-skills) is injected into the cached voice context. Writers may only use facts present in the brief, the voice profile or the story bank; otherwise they emit `{{…}}` placeholders, which block approval until filled.
+- **Consequences:** Better drafts without fabrication; the approval gate enforces it.
+
+## ADR-017 — Isolated end-to-end environment
+- **Decision:** Playwright starts `next dev` through `tests/e2e/server.mjs` with `NODE_ENV=test` (so Next.js does not load `.env.local`), throwaway `AUTH_SECRET`/`APP_ENCRYPTION_KEY`, blank provider credentials and a dedicated `linkedin_assistant_e2e` database that is truncated on every run (the script refuses any database whose name lacks `e2e`).
+- **Consequences:** E2E tests can never reach LinkedIn or Anthropic or touch real data. Stop `npm run dev` first: Next.js 16 allows one dev server per project directory.

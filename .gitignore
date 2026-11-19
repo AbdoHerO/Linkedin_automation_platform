@@ -43,6 +43,8 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# Playwright sign-in state for the throwaway E2E owner
+/tests/e2e/.auth/
 
 # ---------------------------------------------------------------
 # Local runtime data
