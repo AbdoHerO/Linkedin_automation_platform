@@ -84,6 +84,15 @@ Images are tagged `b<build>`; the five newest are kept, and `current` is the one
 2. Enter the `SETUP_TOKEN` (reveal it in CloudForge → Secrets) and create the owner account. `/setup` locks itself once a user exists.
 3. In the LinkedIn Developer Portal, add the production redirect URL above.
 
+**Video guide (`/guide`):** the 14-minute tutorial (French voice-over, Arabic subtitles) is not in the repository or the image. It lives in the storage volume and is streamed to signed-in users by `/api/guide/video`. To install or replace it:
+```
+scp tutorial.mp4 ubuntu@<server>:/tmp/tutorial.mp4
+docker exec auto-link-web mkdir -p /app/storage/guide
+docker cp /tmp/tutorial.mp4 auto-link-web:/app/storage/guide/tutorial.mp4
+rm /tmp/tutorial.mp4
+```
+The volume survives deploys. Without the file the page shows "The video file is not installed on this server yet". Locally, put it at `storage/guide/tutorial.mp4`.
+
 **Operations:**
 - Logs: `docker logs -f auto-link-web` and `docker logs -f auto-link-scheduler`.
 - Status: `docker compose -p auto-link ps`.

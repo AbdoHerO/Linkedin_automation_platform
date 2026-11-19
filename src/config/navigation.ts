@@ -3,6 +3,7 @@ import {
   CalendarDays,
   CalendarRange,
   ChartColumn,
+  CirclePlay,
   GalleryHorizontalEnd,
   IdCard,
   Inbox,
@@ -63,6 +64,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Integrations", href: "/integrations", icon: Plug, description: "LinkedIn, Claude and optional providers" },
       { title: "Settings", href: "/settings", icon: Settings, description: "Voice profile, policies and preferences" },
     ],
+  },
+  {
+    label: "Help",
+    items: [{ title: "Video guide", href: "/guide", icon: CirclePlay, description: "Every page explained, step by step" }],
   },
 ];
 

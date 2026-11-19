@@ -27,6 +27,7 @@ const ROUTES = [
   "/settings/policies",
   "/settings/advocacy",
   "/settings/system",
+  "/guide",
 ];
 
 for (const route of ROUTES) {

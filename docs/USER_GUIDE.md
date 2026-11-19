@@ -1,5 +1,7 @@
 # User Guide
 
+**Video guide:** sidebar → Help → *Video guide* (`/guide`) plays a 14-minute walkthrough of every page (French voice-over, Arabic subtitles, French captions in the player menu), with a clickable chapter list.
+
 ## First run
 1. Open the app → **/setup** → create the owner account (email + strong password). In production you also need the `SETUP_TOKEN`.
 2. **Settings → Voice profile**: paste three of your own LinkedIn posts → "Write my voice.md from these" → review and save. Everything the AI writes reads this.
