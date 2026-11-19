@@ -1,0 +1,66 @@
+{
+  "generatedBy": "Python 3.14.0",
+  "humanize": {
+    "text": "I lost a $12,000 client in March because my proposal took nine days to send.\n\nNine days. They'd already signed with a competitor by day six.\n\nSo I rebuilt the process with Sarah from our ops team. We cut it to 40 minutes. Not because we're faster writers, but because we stopped rewriting the pricing table for every deal and kept one we trust.\n\nLast quarter we sent 31 proposals. 14 closed. That's the best rate we've had since 2023, and honestly I didn't expect it.\n\nWhat's the one document in your sales process you'd delete tomorrow if you could?\n",
+    "report": {
+      "invisible": [],
+      "typographic": [],
+      "lexical": [],
+      "structures": []
+    }
+  },
+  "detectRaw": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\clean-human.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 36.5,
+        "detail": "variation 0.40 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 100,
+        "detail": "8 concrete markers, 8.4 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 100,
+        "detail": "7.4 contractions, 14.7 personal pronouns per 100 words, 0 structural tell(s)"
+      }
+    },
+    "human_score": 67,
+    "verdict": "REVIEW"
+  },
+  "detectClean": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\clean-human.clean.tmp.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 36.5,
+        "detail": "variation 0.40 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 100,
+        "detail": "8 concrete markers, 8.4 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 100,
+        "detail": "7.4 contractions, 14.7 personal pronouns per 100 words, 0 structural tell(s)"
+      }
+    },
+    "human_score": 67,
+    "verdict": "REVIEW"
+  }
+}

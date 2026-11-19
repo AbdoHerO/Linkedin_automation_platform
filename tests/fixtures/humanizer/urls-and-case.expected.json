@@ -1,0 +1,151 @@
+{
+  "generatedBy": "Python 3.14.0",
+  "humanize": {
+    "text": "USE this: https://example.com/leverage-robust-seamless?x=delve and www.example.org/crucial-landscape\nLook at the docs. Email me at robust.person@example.com for the model notes.\nUse the Complete guide to simplify onboarding. Also, it's Important.\nWe got to lead a many initiatives. Also, it worked. Basically, in the end.\n",
+    "report": {
+      "invisible": [],
+      "typographic": [
+        {
+          "name": "— EM DASH",
+          "count": 1,
+          "to": ","
+        }
+      ],
+      "lexical": [
+        {
+          "find": "had the opportunity to",
+          "replace": "got to",
+          "count": 1,
+          "family": "connectives"
+        },
+        {
+          "find": "comprehensive",
+          "replace": "complete",
+          "count": 1,
+          "family": "adjectives"
+        },
+        {
+          "find": "additionally",
+          "replace": "also",
+          "count": 1,
+          "family": "connectives"
+        },
+        {
+          "find": "in order to",
+          "replace": "to",
+          "count": 1,
+          "family": "connectives"
+        },
+        {
+          "find": "delve into",
+          "replace": "look at",
+          "count": 1,
+          "family": "verbs"
+        },
+        {
+          "find": "streamline",
+          "replace": "simplify",
+          "count": 1,
+          "family": "verbs"
+        },
+        {
+          "find": "spearhead",
+          "replace": "lead",
+          "count": 1,
+          "family": "verbs"
+        },
+        {
+          "find": "myriad of",
+          "replace": "many",
+          "count": 1,
+          "family": "adjectives"
+        },
+        {
+          "find": "leverage",
+          "replace": "use",
+          "count": 1,
+          "family": "verbs"
+        },
+        {
+          "find": "paradigm",
+          "replace": "model",
+          "count": 1,
+          "family": "nouns"
+        },
+        {
+          "find": "utilize",
+          "replace": "use",
+          "count": 1,
+          "family": "verbs"
+        },
+        {
+          "find": "vital",
+          "replace": "important",
+          "count": 1,
+          "family": "adjectives"
+        }
+      ],
+      "structures": [
+        {
+          "name": "Uniform sentence length (variation 0.35)",
+          "count": 10,
+          "fix": "Break one sentence in half. Let another run long. Machines write even."
+        }
+      ]
+    }
+  },
+  "detectRaw": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\urls-and-case.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 100,
+        "detail": "variation 0.79 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 51.5,
+        "detail": "2 concrete markers, 3.3 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 0,
+        "detail": "21 stock terms, 35.0 per 100 words (additionally, comprehensive, crucial, delve, ...)"
+      },
+      "FINGERPRINT": {
+        "score": 56.5,
+        "detail": "0 invisible, 1 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 61.1,
+        "detail": "1.7 contractions, 3.3 personal pronouns per 100 words, 0 structural tell(s)"
+      }
+    },
+    "human_score": 32.3,
+    "verdict": "FLAGGED"
+  },
+  "detectClean": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\urls-and-case.clean.tmp.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 26.2,
+        "detail": "variation 0.35 across 10 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 57,
+        "detail": "2 concrete markers, 3.6 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 0,
+        "detail": "7 stock terms, 12.7 per 100 words (crucial, delve, landscape, leverage, ...)"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 64.4,
+        "detail": "1.8 contractions, 3.6 personal pronouns per 100 words, 0 structural tell(s)"
+      }
+    },
+    "human_score": 29.7,
+    "verdict": "FLAGGED"
+  }
+}

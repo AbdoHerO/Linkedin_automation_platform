@@ -1,0 +1,102 @@
+{
+  "generatedBy": "Python 3.14.0",
+  "humanize": {
+    "text": "It's not just a tool, it's a mindset.\nNot only did we ship fast but also we shipped well.\nThis isn't about speed. It's about trust.\nThe best part?\nWe learned speed, focus, and trust.\nAs an AI language model I cannot say.\nIn summary, the plan worked.\nWho else?\n",
+    "report": {
+      "invisible": [],
+      "typographic": [],
+      "lexical": [],
+      "structures": [
+        {
+          "name": "\"It's not just X, it's Y\"",
+          "count": 1,
+          "fix": "Say the one thing you actually mean. Delete the setup half."
+        },
+        {
+          "name": "\"Not only X but also Y\"",
+          "count": 1,
+          "fix": "Split into two sentences, or drop the weaker half."
+        },
+        {
+          "name": "\"It isn't about X. It's about Y.\"",
+          "count": 1,
+          "fix": "Lead with Y. The reversal is the tell."
+        },
+        {
+          "name": "One-word rhetorical question line",
+          "count": 1,
+          "fix": "Answer it inline instead of staging a reveal."
+        },
+        {
+          "name": "Rule-of-three triad",
+          "count": 1,
+          "fix": "Two items or four. Three is the model's default rhythm."
+        },
+        {
+          "name": "Model self-reference",
+          "count": 1,
+          "fix": "Delete the sentence."
+        },
+        {
+          "name": "Essay-closer opener",
+          "count": 1,
+          "fix": "A post does not need a conclusion paragraph."
+        }
+      ]
+    }
+  },
+  "detectRaw": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\structures.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 46,
+        "detail": "variation 0.44 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 0,
+        "detail": "0 concrete markers, 0.0 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 70,
+        "detail": "8.0 contractions, 8.0 personal pronouns per 100 words, 7 structural tell(s) [not-just, not-only, isnt-about, the-result]"
+      }
+    },
+    "human_score": 37.9,
+    "verdict": "FLAGGED"
+  },
+  "detectClean": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\structures.clean.tmp.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 46,
+        "detail": "variation 0.44 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 0,
+        "detail": "0 concrete markers, 0.0 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 70,
+        "detail": "8.0 contractions, 8.0 personal pronouns per 100 words, 7 structural tell(s) [not-just, not-only, isnt-about, the-result]"
+      }
+    },
+    "human_score": 37.9,
+    "verdict": "FLAGGED"
+  }
+}

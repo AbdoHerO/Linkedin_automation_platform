@@ -1,0 +1,72 @@
+{
+  "generatedBy": "Python 3.14.0",
+  "humanize": {
+    "text": "We changed four things this year and the results were very clear.\nThe team worked hard every single day on these new projects.\nOur clients noticed the difference in every weekly meeting we held.\nWe will keep this approach going for the rest of next year.\n\n- Faster onboarding for new clients\n- Clearer pricing for every package\n- Better reporting for all accounts\n- Weekly reviews with each account\n",
+    "report": {
+      "invisible": [],
+      "typographic": [],
+      "lexical": [],
+      "structures": [
+        {
+          "name": "Uniform sentence length (variation 0.32)",
+          "count": 8,
+          "fix": "Break one sentence in half. Let another run long. Machines write even."
+        }
+      ]
+    }
+  },
+  "detectRaw": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\bullets-uniform.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 20.2,
+        "detail": "variation 0.32 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 100,
+        "detail": "4 concrete markers, 6.1 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 43.3,
+        "detail": "0.0 contractions, 6.1 personal pronouns per 100 words, 0 structural tell(s) [uniform-bullets]"
+      }
+    },
+    "human_score": 51.7,
+    "verdict": "REVIEW"
+  },
+  "detectClean": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\bullets-uniform.clean.tmp.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 20.2,
+        "detail": "variation 0.32 across 8 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 100,
+        "detail": "4 concrete markers, 6.1 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 43.3,
+        "detail": "0.0 contractions, 6.1 personal pronouns per 100 words, 0 structural tell(s) [uniform-bullets]"
+      }
+    },
+    "human_score": 51.7,
+    "verdict": "REVIEW"
+  }
+}

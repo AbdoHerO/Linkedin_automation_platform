@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------
+# Secrets — NEVER commit real credentials
+# ---------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+!.env.example
+# Owner's private credential notes (contain secrets)
+env.md
+*.pem
+*.key
+
+# Owner's private reference material (third-party content)
+LinkedIn-Agent-Skill-Guide.docx
+
+# ---------------------------------------------------------------
+# Dependencies
+# ---------------------------------------------------------------
+/node_modules
+/.pnp
+.pnp.*
+
+# ---------------------------------------------------------------
+# Build output
+# ---------------------------------------------------------------
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# Generated Prisma client
+/src/generated/
+
+# ---------------------------------------------------------------
+# Testing
+# ---------------------------------------------------------------
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# ---------------------------------------------------------------
+# Local runtime data
+# ---------------------------------------------------------------
+# Embedded PostgreSQL data directory (local development only)
+/.local-db/
+# Local asset storage used when S3 is not configured
+/storage/
+# Trigger.dev local build artifacts
+.trigger
+
+# ---------------------------------------------------------------
+# Tooling / OS
+# ---------------------------------------------------------------
+.vercel
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.claude/settings.local.json

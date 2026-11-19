@@ -1,0 +1,1615 @@
+// LinkedIn AI Automation Assistant — database schema (PostgreSQL, Prisma ORM 7)
+//
+// Conventions
+// - Every user-owned row carries `userId`; services always filter by it (ownership validation).
+// - Secrets (OAuth tokens, provider credentials) are stored ONLY as AES-256-GCM ciphertext
+//   in `OAuthCredential` / `IntegrationCredential` (see src/lib/crypto/encryption.ts).
+// - `deletedAt` = soft delete. Version, approval, publishing and audit rows are never hard-deleted
+//   by the application. `AuditLog` is append-only (enforced by a database trigger).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =====================================================================
+// Enums
+// =====================================================================
+
+enum UserRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ContentLanguage {
+  EN
+  FR
+  AR
+  DARIJA
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  REJECTED
+  ARCHIVED
+}
+
+enum PostOrigin {
+  AI_GENERATED
+  AI_ASSISTED
+  MANUAL
+  REPURPOSED
+  WORKFLOW
+}
+
+enum PostFormat {
+  TEXT
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum ContentCategory {
+  EDUCATIONAL
+  STORYTELLING
+  PERSONAL_BRAND
+  PROFESSIONAL_OPINION
+  INDUSTRY_INSIGHT
+  CASE_STUDY
+  QUESTION
+  LEAD_GENERATION
+  PROMOTIONAL
+  PROOF
+  OTHER
+}
+
+enum PostLength {
+  SHORT
+  MEDIUM
+  LONG
+}
+
+enum VersionSource {
+  AI_GENERATION
+  AI_REGENERATION
+  HUMANIZER
+  MANUAL_EDIT
+  IMPORT
+  RESTORE
+  DUPLICATE
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  INVALIDATED
+}
+
+enum ApprovalAction {
+  PUBLISH_POST
+  PUBLISH_COMMENT
+}
+
+enum PublishProvider {
+  LINKEDIN_POSTS_API
+  LINKEDIN_UGC_API
+  PUBLORA
+}
+
+enum PublishingAttemptStatus {
+  IN_PROGRESS
+  SUCCEEDED
+  FAILED
+  UNKNOWN
+}
+
+enum TriggerSource {
+  USER
+  WORKFLOW
+  SCHEDULE
+  SYSTEM
+}
+
+enum AssetKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum StorageProvider {
+  DATABASE
+  LOCAL_FS
+  S3
+}
+
+enum IdeaSource {
+  MANUAL
+  AI
+  PLAN
+  REPURPOSE
+  HOOK_EXTRACTOR
+  WORKFLOW
+}
+
+enum IdeaStatus {
+  NEW
+  PLANNED
+  DRAFTED
+  USED
+  DISCARDED
+}
+
+enum PlanPeriod {
+  WEEK
+  MONTH
+}
+
+enum PlanStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum PlanSlotType {
+  PROOF
+  OPINION
+  TEACH
+  STORY
+  OFFER
+  ENGAGE
+}
+
+enum CalendarItemStatus {
+  PLANNED
+  DRAFTED
+  PENDING_APPROVAL
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  SKIPPED
+}
+
+enum CommentType {
+  ADD_DATUM
+  ADD_MISSING_CASE
+  RESPECTFUL_DISAGREE
+  EXTEND_ONE_LINE
+  ASK_REAL_QUESTION
+  RECEIPT
+  CORRECTION
+  REFRAME
+  ONE_LINER
+}
+
+enum DraftStatus {
+  DRAFT
+  APPROVED
+  POSTED_MANUALLY
+  PUBLISHED
+  DISCARDED
+}
+
+enum ReplyBucket {
+  LEAD
+  SUBSTANCE
+  PEER
+  SUPPORT
+  NOISE
+}
+
+enum InboxBucket {
+  LEAD
+  RECRUITER
+  PEER
+  ASK
+  SPAM
+}
+
+enum ConversationStatus {
+  NEW
+  TRIAGED
+  REPLIED
+  ARCHIVED
+}
+
+enum CarouselStatus {
+  DRAFT
+  COPY_APPROVED
+  PDF_READY
+  POSTED
+}
+
+enum SlideKind {
+  COVER
+  STAKE
+  CONTENT
+  RECAP
+  CTA
+}
+
+enum TextDirection {
+  LTR
+  RTL
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  CONTACTED
+  REPLIED
+  INTERESTED
+  CONVERTED
+  NOT_INTERESTED
+}
+
+enum LeadSource {
+  MANUAL
+  CSV_IMPORT
+  REPLY_TRIAGE
+  INBOX_TRIAGE
+  ENGAGEMENT_MONITOR
+  CONTENT_PLAN
+  OTHER
+}
+
+enum WorkflowTriggerType {
+  MANUAL
+  SCHEDULE
+  APPROVED_DRAFT
+  CALENDAR_EVENT
+  WEEKLY_REPORT
+  EXPIRING_CONNECTION
+  WORKFLOW_COMPLETED
+}
+
+enum WorkflowActionType {
+  GENERATE_IDEAS
+  GENERATE_PLAN
+  GENERATE_DRAFTS
+  HUMANIZE
+  AUDIT
+  CREATE_DRAFT
+  REQUEST_APPROVAL
+  SCHEDULE_APPROVED
+  PUBLISH
+  GENERATE_REPORT
+  NOTIFY
+  CHECK_CONNECTION
+}
+
+enum StepFailurePolicy {
+  STOP
+  CONTINUE
+  RETRY
+}
+
+enum WorkflowStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum ExecutionStatus {
+  QUEUED
+  RUNNING
+  WAITING_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+enum JobType {
+  PUBLISH_POST
+  RUN_WORKFLOW
+  CHECK_CONNECTIONS
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  DRAFTS_READY
+  APPROVAL_REQUIRED
+  PUBLISH_SUCCEEDED
+  PUBLISH_FAILED
+  WORKFLOW_SUCCEEDED
+  WORKFLOW_FAILED
+  CONNECTION_EXPIRING
+  CONNECTION_EXPIRED
+  REPORT_READY
+  SYSTEM
+}
+
+enum Severity {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum AIFeature {
+  POST_WRITER
+  HUMANIZER
+  POST_AUDIT
+  CONTENT_PLANNER
+  VOICE_PROFILE
+  COMMENT_WRITER
+  REPLY_HANDLER
+  PROFILE_OPTIMIZER
+  CAROUSEL
+  REPURPOSER
+  DM_ASSISTANT
+  INBOX_ASSISTANT
+  LEAD_SUMMARY
+  ENGAGEMENT_ANALYSIS
+  HOOK_EXTRACTOR
+  CONTENT_AUDIT
+  EMPLOYEE_ADVOCACY
+  STORY_INTERVIEW
+  REPORT
+  WORKFLOW
+}
+
+enum AIUsageStatus {
+  SUCCESS
+  ERROR
+  REFUSAL
+  INVALID_OUTPUT
+}
+
+enum ActorType {
+  USER
+  SYSTEM
+  WORKFLOW
+}
+
+enum Provider {
+  LINKEDIN
+}
+
+enum AccountType {
+  PERSONAL
+  ORGANIZATION_PAGE
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  EXPIRED
+  REVOKED
+  ERROR
+  DISCONNECTED
+}
+
+enum IntegrationType {
+  ANTHROPIC
+  LINKEDIN
+  TRIGGER_DEV
+  APIFY
+  PUBLORA
+  S3_STORAGE
+}
+
+enum IntegrationStatus {
+  NOT_CONFIGURED
+  CREDENTIALS_MISSING
+  AUTHORIZATION_REQUIRED
+  CONNECTED
+  PERMISSION_RESTRICTED
+  TEMPORARILY_UNAVAILABLE
+  OPERATIONAL
+  ERROR
+}
+
+enum PolicyAction {
+  GENERATE_CONTENT
+  HUMANIZE_CONTENT
+  AUDIT_CONTENT
+  SAVE_DRAFT
+  GENERATE_PLAN
+  REQUEST_APPROVAL
+  PUBLISH_POST
+  PUBLISH_COMMENT
+  SEND_DM
+  SEND_INVITATION
+  LIKE_CONTENT
+  IMPORT_LEAD
+  GENERATE_ANALYTICS
+}
+
+enum PolicyMode {
+  AUTOMATIC
+  APPROVAL_REQUIRED
+  MANUAL_ONLY
+  DISABLED
+}
+
+enum MetricSource {
+  MANUAL
+  CSV_IMPORT
+  LINKEDIN_API
+  APIFY
+}
+
+enum EngagementImportKind {
+  ENGAGERS
+  COMMENT_THREAD
+  MY_COMMENTS
+}
+
+enum StoryKind {
+  ROLE
+  RECEIPT
+  TURNING_POINT
+  SCAR
+  POSITION
+}
+
+enum ReportType {
+  WEEKLY_PERFORMANCE
+  MONTHLY_PERFORMANCE
+  CONTENT_AUDIT
+}
+
+enum SampleKind {
+  LINKEDIN_POST
+  WRITING_SAMPLE
+}
+
+enum OAuthPurpose {
+  CONNECT
+  RECONNECT
+}
+
+// =====================================================================
+// Identity & organization
+// =====================================================================
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         UserRole  @default(OWNER)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  settings            UserSettings?
+  profile             UserProfile?
+  voiceProfile        VoiceProfile?
+  memberships         OrganizationMembership[]
+  connectedAccounts   ConnectedAccount[]
+  oauthStates         OAuthState[]
+  posts               Post[]
+  postVersions        PostVersion[]
+  postAssets          PostAsset[]
+  contentIdeas        ContentIdea[]
+  contentPlans        ContentPlan[]
+  calendarItems       ContentCalendarItem[]
+  approvals           Approval[]               @relation("ApprovalOwner")
+  decidedApprovals    Approval[]               @relation("ApprovalDecider")
+  publishingAttempts  PublishingAttempt[]
+  commentDrafts       CommentDraft[]
+  replyDrafts         ReplyDraft[]
+  messageDrafts       MessageDraft[]
+  carousels           Carousel[]
+  leads               Lead[]
+  leadTags            LeadTag[]
+  conversationImports ConversationImport[]
+  workflows           AutomationWorkflow[]
+  workflowExecutions  WorkflowExecution[]
+  scheduledJobs       ScheduledJob[]
+  notifications       Notification[]
+  aiUsage             AIUsage[]
+  auditLogs           AuditLog[]
+  integrations        Integration[]
+  actionPolicies      ActionPolicy[]
+  importedPosts       ImportedPost[]
+  metricSnapshots     PostMetricSnapshot[]
+  engagementImports   EngagementImport[]
+  hookTemplates       HookTemplate[]
+  profileAnalyses     ProfileAnalysis[]
+  storyEntries        StoryBankEntry[]
+  advocacyPlans       AdvocacyPlan[]
+  reports             Report[]
+}
+
+model UserSettings {
+  id                  String          @id @default(cuid())
+  userId              String          @unique
+  timezone            String          @default("UTC")
+  uiLocale            String          @default("en")
+  defaultLanguage     ContentLanguage @default(EN)
+  defaultTone         String?
+  linkedinHandle      String?
+  // Model override for this user (falls back to ANTHROPIC_MODEL).
+  aiModel             String?
+  aiEffort            String          @default("medium")
+  monthlyAiBudgetUsd  Decimal?        @db.Decimal(10, 2)
+  maxPublishesPerDay  Int             @default(5)
+  // "POSTS" (LinkedIn Posts API, default) or "UGC" (legacy ugcPosts API, documented on the Share on LinkedIn page).
+  linkedinPublishApi  String          @default("POSTS")
+  ugcFallbackOnDenied Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Manually supplied LinkedIn profile information used by the Profile Optimizer.
+model UserProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  linkedinProfileUrl String?
+  headline           String?
+  about              String?
+  currentRole        String?
+  experience         String?
+  featured           String?
+  banner             String?
+  photoNotes         String?
+  skills             String?
+  recommendations    String?
+  activityNotes      String?
+  contactInfo        String?
+  positioning        String?
+  targetAudience     String?
+  brandGoals         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Multi-user / company preparation (Module 20). V1 creates one organization per owner.
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships OrganizationMembership[]
+}
+
+model OrganizationMembership {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole @default(MEMBER)
+  createdAt      DateTime         @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+// =====================================================================
+// Voice profile & story bank
+// =====================================================================
+
+model VoiceProfile {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  /// voice.md-compatible markdown (mirrors ~/.claude/linkedin/voice.md from linkedin-agent-skill).
+  voiceMarkdown          String    @default("")
+  /// Structured analysis: tone, vocabulary, structure, sentence patterns, style.
+  analysis               Json?
+  tone                   String?
+  sentenceLength         String?
+  preferredVocabulary    String[]
+  wordsToAvoid           String[]
+  languagePreferences    String[]
+  professionalBackground String?
+  targetAudience         String?
+  brandingObjectives     String?
+  whatISell              String?
+  emojiPolicy            String?
+  swearing               String?
+  contractions           String?
+  positions              String[]
+  offLimits              String?
+  proofPoints            String[]
+  version                Int       @default(1)
+  generatedAt            DateTime?
+  aiMetadata             Json?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  samples VoiceSample[]
+}
+
+model VoiceSample {
+  id             String     @id @default(cuid())
+  voiceProfileId String
+  kind           SampleKind @default(LINKEDIN_POST)
+  content        String
+  source         String?
+  createdAt      DateTime   @default(now())
+
+  voiceProfile VoiceProfile @relation(fields: [voiceProfileId], references: [id], onDelete: Cascade)
+
+  @@index([voiceProfileId])
+}
+
+/// Story Bank (inspired by linkedin-skills/linkedin-interviewer): real receipts the writers may use.
+model StoryBankEntry {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      StoryKind
+  title     String
+  body      String
+  numbers   String?
+  tags      String[]
+  usedCount Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+// =====================================================================
+// LinkedIn connection & OAuth
+// =====================================================================
+
+model ConnectedAccount {
+  id                    String           @id @default(cuid())
+  userId                String
+  provider              Provider         @default(LINKEDIN)
+  accountType           AccountType      @default(PERSONAL)
+  /// OIDC `sub` returned by /v2/userinfo.
+  providerAccountId     String
+  /// urn:li:person:{sub}
+  memberUrn             String
+  displayName           String?
+  email                 String?
+  pictureUrl            String?
+  scopes                String[]
+  status                ConnectionStatus @default(CONNECTED)
+  /// The owner must confirm the authorized member is their own personal profile before publishing.
+  ownershipConfirmedAt  DateTime?
+  connectedAt           DateTime         @default(now())
+  expiresAt             DateTime?
+  lastHealthCheckAt     DateTime?
+  lastHealthStatus      String?
+  lastError             String?
+  /// Multi-account publishing is disabled unless explicitly enabled (Module 20).
+  publishingEnabled     Boolean          @default(true)
+  disconnectedAt        DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credential         OAuthCredential?
+  posts              Post[]
+  publishingAttempts PublishingAttempt[]
+
+  @@unique([provider, providerAccountId])
+  @@index([userId, status])
+}
+
+/// Encrypted OAuth tokens. Never select these fields outside src/lib/linkedin/token-store.ts.
+model OAuthCredential {
+  id                    String    @id @default(cuid())
+  connectedAccountId    String    @unique
+  accessTokenEnc        String
+  refreshTokenEnc       String?
+  tokenType             String    @default("Bearer")
+  scope                 String
+  expiresAt             DateTime?
+  refreshTokenExpiresAt DateTime?
+  keyId                 String
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  connectedAccount ConnectedAccount @relation(fields: [connectedAccountId], references: [id], onDelete: Cascade)
+}
+
+/// Server-side OAuth `state` storage (hashed). Paired with an httpOnly cookie (double submit).
+model OAuthState {
+  id                        String       @id @default(cuid())
+  userId                    String
+  provider                  Provider     @default(LINKEDIN)
+  stateHash                 String       @unique
+  purpose                   OAuthPurpose @default(CONNECT)
+  expectedProviderAccountId String?
+  redirectPath              String       @default("/integrations")
+  createdAt                 DateTime     @default(now())
+  expiresAt                 DateTime
+  consumedAt                DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Integration {
+  id                  String            @id @default(cuid())
+  userId              String
+  type                IntegrationType
+  enabled             Boolean           @default(false)
+  status              IntegrationStatus @default(NOT_CONFIGURED)
+  config              Json?
+  lastCheckedAt       DateTime?
+  lastError           String?
+  /// Optional providers (e.g. Apify) stay disabled until a compliance review is recorded.
+  complianceReviewedAt DateTime?
+  complianceNotes     String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  user        User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentials IntegrationCredential[]
+
+  @@unique([userId, type])
+}
+
+model IntegrationCredential {
+  id            String   @id @default(cuid())
+  integrationId String
+  name          String
+  valueEnc      String
+  keyId         String
+  /// Last 4 characters only, for display. Never the full value.
+  hint          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  integration Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@unique([integrationId, name])
+}
+
+// =====================================================================
+// Posts, versions, assets
+// =====================================================================
+
+model Post {
+  id                 String           @id @default(cuid())
+  userId             String
+  connectedAccountId String?
+  title              String
+  status             PostStatus       @default(DRAFT)
+  origin             PostOrigin       @default(MANUAL)
+  format             PostFormat       @default(TEXT)
+  category           ContentCategory  @default(OTHER)
+  language           ContentLanguage  @default(EN)
+  tone               String?
+  length             PostLength?
+  targetAudience     String?
+  currentVersionId   String?          @unique
+  qualityScore       Int?
+  humanScore         Int?
+  scheduledAt        DateTime?
+  publishedAt        DateTime?
+  linkedinPostUrn    String?          @unique
+  linkedinPostUrl    String?
+  sourceType         String?
+  sourceRef          String?
+  carouselId         String?          @unique
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectedAccount   ConnectedAccount?    @relation(fields: [connectedAccountId], references: [id], onDelete: SetNull)
+  currentVersion     PostVersion?         @relation("PostCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions           PostVersion[]        @relation("PostVersions")
+  assets             PostAsset[]
+  approvals          Approval[]
+  publishingAttempts PublishingAttempt[]
+  calendarItem       ContentCalendarItem?
+  replyDrafts        ReplyDraft[]
+  metricSnapshots    PostMetricSnapshot[]
+  carousel           Carousel?            @relation(fields: [carouselId], references: [id], onDelete: SetNull)
+  scheduledJobs      ScheduledJob[]
+
+  @@index([userId, status])
+  @@index([userId, scheduledAt])
+  @@index([userId, createdAt])
+  @@index([userId, publishedAt])
+}
+
+/// Immutable content versions. Edits create a new row; approvals bind to a version + content hash.
+model PostVersion {
+  id                 String        @id @default(cuid())
+  postId             String
+  userId             String
+  versionNumber      Int
+  content            String
+  hookAlternatives   Json?
+  selectedHookIndex  Int?
+  cta                String?
+  hashtags           String[]
+  /// SHA-256 over the normalized publishable content (text + hashtags + asset ids).
+  contentHash        String
+  source             VersionSource @default(MANUAL_EDIT)
+  changeNote         String?
+  aiMetadata         Json?
+  humanizerReport    Json?
+  detectorReport     Json?
+  auditReport        Json?
+  humanScore         Int?
+  qualityScore       Int?
+  createdAt          DateTime      @default(now())
+
+  post      Post       @relation("PostVersions", fields: [postId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentOf Post?      @relation("PostCurrentVersion")
+  approvals Approval[]
+  publishingAttempts PublishingAttempt[]
+
+  @@unique([postId, versionNumber])
+  @@index([postId, createdAt])
+}
+
+model PostAsset {
+  id                String          @id @default(cuid())
+  userId            String
+  postId            String?
+  carouselId        String?
+  kind              AssetKind
+  storageProvider   StorageProvider
+  storageKey        String
+  fileName          String
+  mimeType          String
+  sizeBytes         Int
+  sha256            String
+  altText           String?
+  title             String?
+  /// urn:li:image:..., urn:li:video:..., urn:li:document:... once uploaded to LinkedIn.
+  linkedinAssetUrn  String?
+  linkedinUploadedAt DateTime?
+  createdAt         DateTime        @default(now())
+  deletedAt         DateTime?
+
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post     Post?      @relation(fields: [postId], references: [id], onDelete: SetNull)
+  carousel Carousel?  @relation(fields: [carouselId], references: [id], onDelete: SetNull)
+  blob     AssetBlob?
+
+  @@index([userId, postId])
+}
+
+/// Binary storage used when no S3-compatible storage is configured (size-limited).
+model AssetBlob {
+  id      String @id @default(cuid())
+  assetId String @unique
+  data    Bytes
+
+  asset PostAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+// =====================================================================
+// Planning
+// =====================================================================
+
+model ContentIdea {
+  id             String           @id @default(cuid())
+  userId         String
+  title          String
+  angle          String?
+  notes          String?
+  theme          String?
+  category       ContentCategory?
+  hookFormulaId  Int?
+  source         IdeaSource       @default(MANUAL)
+  status         IdeaStatus       @default(NEW)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model ContentPlan {
+  id                String     @id @default(cuid())
+  userId            String
+  title             String
+  period            PlanPeriod @default(WEEK)
+  startDate         DateTime
+  endDate           DateTime
+  timezone          String     @default("UTC")
+  status            PlanStatus @default(DRAFT)
+  /// Inputs: what I sell, themes, what happened this week.
+  inputs            Json?
+  strategy          Json?
+  /// Ten engagement targets split 5 reach / 3 peers / 2 buyers (li-plan).
+  engagementTargets Json?
+  timingSource      String?
+  aiMetadata        Json?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  deletedAt         DateTime?
+
+  user  User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items ContentCalendarItem[]
+
+  @@index([userId, startDate])
+}
+
+model ContentCalendarItem {
+  id               String             @id @default(cuid())
+  userId           String
+  planId           String?
+  postId           String?            @unique
+  scheduledFor     DateTime
+  slotType         PlanSlotType
+  category         ContentCategory?
+  theme            String?
+  angle            String
+  hookFormulaId    Int?
+  format           PostFormat         @default(TEXT)
+  targetAudience   String?
+  ctaSuggestion    String?
+  status           CalendarItemStatus @default(PLANNED)
+  /// Where a recommended posting time came from (never invented).
+  timeSource       String?
+  sortOrder        Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan ContentPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  post Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([userId, scheduledFor])
+}
+
+// =====================================================================
+// Approvals & publishing
+// =====================================================================
+
+model Approval {
+  id                 String         @id @default(cuid())
+  userId             String
+  action             ApprovalAction @default(PUBLISH_POST)
+  status             ApprovalStatus @default(PENDING)
+  postId             String?
+  postVersionId      String?
+  commentDraftId     String?
+  /// Hash of the exact content reviewed. Publishing re-computes and compares it.
+  contentHash        String
+  requestedBy        ActorType      @default(USER)
+  workflowExecutionId String?
+  decidedById        String?
+  decidedAt          DateTime?
+  decisionNote       String?
+  invalidatedAt      DateTime?
+  invalidationReason String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  user               User                @relation("ApprovalOwner", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy          User?               @relation("ApprovalDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  post               Post?               @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postVersion        PostVersion?        @relation(fields: [postVersionId], references: [id], onDelete: Cascade)
+  commentDraft       CommentDraft?       @relation(fields: [commentDraftId], references: [id], onDelete: Cascade)
+  publishingAttempts PublishingAttempt[]
+
+  @@index([userId, status])
+  @@index([postId, status])
+}
+
+model PublishingAttempt {
+  id                  String                  @id @default(cuid())
+  userId              String
+  postId              String
+  postVersionId       String
+  approvalId          String
+  connectedAccountId  String?
+  /// Prevents duplicate publishing of the same approved version.
+  idempotencyKey      String                  @unique
+  provider            PublishProvider
+  status              PublishingAttemptStatus @default(IN_PROGRESS)
+  attemptNumber       Int                     @default(1)
+  triggeredBy         TriggerSource           @default(USER)
+  workflowExecutionId String?
+  scheduledJobId      String?
+  requestSummary      Json?
+  responseStatus      Int?
+  responseBody        Json?
+  linkedinPostUrn     String?
+  linkedinPostUrl     String?
+  errorCode           String?
+  errorMessage        String?
+  startedAt           DateTime                @default(now())
+  finishedAt          DateTime?
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post             Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postVersion      PostVersion       @relation(fields: [postVersionId], references: [id], onDelete: Cascade)
+  approval         Approval          @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  connectedAccount ConnectedAccount? @relation(fields: [connectedAccountId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([postId])
+}
+
+// =====================================================================
+// Engagement assistance
+// =====================================================================
+
+model CommentDraft {
+  id                    String       @id @default(cuid())
+  userId                String
+  sourcePostUrl         String?
+  sourcePostUrn         String?
+  sourcePostText        String
+  sourceAuthorName      String?
+  sourceAuthorRole      String?
+  analysis              Json?
+  options               Json
+  selectedIndex         Int?
+  selectedText          String?
+  commentType           CommentType?
+  status                DraftStatus  @default(DRAFT)
+  isFollowUp            Boolean      @default(false)
+  parentId              String?
+  humanScore            Int?
+  publishedCommentUrn   String?
+  aiMetadata            Json?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  deletedAt             DateTime?
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    CommentDraft?  @relation("CommentFollowUps", fields: [parentId], references: [id], onDelete: SetNull)
+  followUps CommentDraft[] @relation("CommentFollowUps")
+  approvals Approval[]
+
+  @@index([userId, createdAt])
+  @@index([userId, sourceAuthorName])
+}
+
+model ReplyDraft {
+  id                 String      @id @default(cuid())
+  userId             String
+  postId             String?
+  batchId            String
+  threadUrl          String?
+  commenterName      String
+  commenterRole      String?
+  commentText        String
+  bucket             ReplyBucket
+  priority           Int         @default(0)
+  suggestions        Json
+  selectedText       String?
+  followUpSuggestion String?
+  status             DraftStatus @default(DRAFT)
+  leadId             String?
+  aiMetadata         Json?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([userId, batchId])
+  @@index([userId, bucket])
+}
+
+/// DM Assistant drafts (li-dm). Draft-only: there is no supported endpoint to send member DMs.
+model MessageDraft {
+  id               String      @id @default(cuid())
+  userId           String
+  leadId           String?
+  recipientName    String
+  recipientRole    String?
+  recipientCompany String?
+  reason           String
+  goal             String?
+  purpose          String      @default("networking")
+  inviteNote       String
+  firstMessage     String
+  followUp1        String
+  followUp2        String
+  analysis         Json?
+  status           DraftStatus @default(DRAFT)
+  aiMetadata       Json?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model ConversationImport {
+  id               String             @id @default(cuid())
+  userId           String
+  batchId          String
+  source           String             @default("MANUAL_PASTE")
+  participantName  String
+  participantRole  String?
+  rawText          String
+  bucket           InboxBucket?
+  summary          String?
+  suggestedReply   String?
+  sequenceTells    String[]
+  priority         Int                @default(0)
+  followUpAt       DateTime?
+  status           ConversationStatus @default(NEW)
+  leadId           String?
+  aiMetadata       Json?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  deletedAt        DateTime?
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([userId, batchId])
+  @@index([userId, bucket])
+}
+
+// =====================================================================
+// Carousels
+// =====================================================================
+
+model Carousel {
+  id          String         @id @default(cuid())
+  userId      String
+  topic       String
+  title       String
+  language    ContentLanguage @default(EN)
+  direction   TextDirection  @default(LTR)
+  templateId  String         @default("minimal-light")
+  theme       Json?
+  handle      String?
+  postText    String?
+  status      CarouselStatus @default(DRAFT)
+  pdfAssetId  String?
+  aiMetadata  Json?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slides CarouselSlide[]
+  assets PostAsset[]
+  post   Post?
+
+  @@index([userId, createdAt])
+}
+
+model CarouselSlide {
+  id         String    @id @default(cuid())
+  carouselId String
+  position   Int
+  kind       SlideKind
+  headline   String
+  body       String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  carousel Carousel @relation(fields: [carouselId], references: [id], onDelete: Cascade)
+
+  @@unique([carouselId, position])
+}
+
+// =====================================================================
+// Leads (CRM)
+// =====================================================================
+
+model Lead {
+  id                String     @id @default(cuid())
+  userId            String
+  fullName          String
+  linkedinUrl       String?
+  company           String?
+  jobTitle          String?
+  industry          String?
+  location          String?
+  source            LeadSource @default(MANUAL)
+  notes             String?
+  status            LeadStatus @default(NEW)
+  lastInteractionAt DateTime?
+  followUpAt        DateTime?
+  aiSummary         String?
+  aiSuggestedActions Json?
+  aiUpdatedAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  deletedAt         DateTime?
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags          LeadTag[]
+  replyDrafts   ReplyDraft[]
+  messageDrafts MessageDraft[]
+  conversations ConversationImport[]
+
+  @@unique([userId, linkedinUrl])
+  @@index([userId, status])
+  @@index([userId, followUpAt])
+}
+
+model LeadTag {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  color     String   @default("slate")
+  createdAt DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leads Lead[]
+
+  @@unique([userId, name])
+}
+
+// =====================================================================
+// Automation
+// =====================================================================
+
+model AutomationWorkflow {
+  id               String              @id @default(cuid())
+  userId           String
+  name             String
+  description      String?
+  templateKey      String?
+  triggerType      WorkflowTriggerType @default(MANUAL)
+  /// e.g. { cron: "0 8 * * 1", timezone: "Africa/Casablanca" } or { sourceWorkflowId }.
+  triggerConfig    Json?
+  conditions       Json?
+  enabled          Boolean             @default(false)
+  status           WorkflowStatus      @default(ACTIVE)
+  /// Automatic publishing requires BOTH this flag and the PUBLISH_POST policy set to AUTOMATIC.
+  allowAutoPublish Boolean             @default(false)
+  lastRunAt        DateTime?
+  nextRunAt        DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  deletedAt        DateTime?
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps      WorkflowStep[]
+  executions WorkflowExecution[]
+
+  @@index([userId, enabled])
+  @@index([enabled, nextRunAt])
+}
+
+model WorkflowStep {
+  id          String             @id @default(cuid())
+  workflowId  String
+  position    Int
+  actionType  WorkflowActionType
+  name        String?
+  config      Json?
+  onFailure   StepFailurePolicy  @default(STOP)
+  maxRetries  Int                @default(2)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  workflow AutomationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, position])
+}
+
+model WorkflowExecution {
+  id                String          @id @default(cuid())
+  workflowId        String
+  userId            String
+  triggerType       WorkflowTriggerType
+  triggeredBy       TriggerSource   @default(USER)
+  status            ExecutionStatus @default(QUEUED)
+  idempotencyKey    String          @unique
+  currentStep       Int             @default(0)
+  attempt           Int             @default(1)
+  parentExecutionId String?
+  externalRunId     String?
+  context           Json?
+  error             String?
+  cancelRequested   Boolean         @default(false)
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  workflow AutomationWorkflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs     WorkflowExecutionLog[]
+
+  @@index([workflowId, createdAt])
+  @@index([userId, status])
+}
+
+model WorkflowExecutionLog {
+  id           String   @id @default(cuid())
+  executionId  String
+  stepPosition Int?
+  level        LogLevel @default(INFO)
+  message      String
+  data         Json?
+  createdAt    DateTime @default(now())
+
+  execution WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, createdAt])
+}
+
+model ScheduledJob {
+  id             String    @id @default(cuid())
+  userId         String
+  type           JobType
+  status         JobStatus @default(PENDING)
+  runAt          DateTime
+  payload        Json?
+  idempotencyKey String    @unique
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(3)
+  lastError      String?
+  lockedAt       DateTime?
+  lockedBy       String?
+  externalRunId  String?
+  postId         String?
+  workflowId     String?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([status, runAt])
+  @@index([userId, runAt])
+}
+
+/// Configurable permission system (Part 9).
+model ActionPolicy {
+  id        String       @id @default(cuid())
+  userId    String
+  action    PolicyAction
+  mode      PolicyMode
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, action])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  severity  Severity         @default(INFO)
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+// =====================================================================
+// AI usage, audit, rate limiting
+// =====================================================================
+
+model AIUsage {
+  id               String        @id @default(cuid())
+  userId           String?
+  feature          AIFeature
+  model            String
+  promptKey        String
+  promptVersion    String
+  inputTokens      Int           @default(0)
+  outputTokens     Int           @default(0)
+  cacheReadTokens  Int           @default(0)
+  cacheWriteTokens Int           @default(0)
+  costUsd          Decimal       @default(0) @db.Decimal(12, 6)
+  latencyMs        Int           @default(0)
+  status           AIUsageStatus @default(SUCCESS)
+  errorCode        String?
+  requestId        String?
+  createdAt        DateTime      @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([feature, createdAt])
+}
+
+/// Append-only audit trail (UPDATE/DELETE blocked by a trigger, see migration).
+model AuditLog {
+  id         String    @id @default(cuid())
+  userId     String?
+  actorType  ActorType @default(USER)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model RateLimitBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+}
+
+// =====================================================================
+// Analytics & engagement data (manual or authorized sources only)
+// =====================================================================
+
+/// Historical posts supplied manually or by CSV export (li-audit input).
+model ImportedPost {
+  id            String       @id @default(cuid())
+  userId        String
+  externalUrl   String?
+  publishedAt   DateTime?
+  text          String
+  format        PostFormat?
+  hookFormulaId Int?
+  theme         String?
+  source        MetricSource @default(MANUAL)
+  createdAt     DateTime     @default(now())
+  deletedAt     DateTime?
+
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metrics PostMetricSnapshot[]
+
+  @@index([userId, publishedAt])
+}
+
+/// Null = metric unavailable (never stored as zero).
+model PostMetricSnapshot {
+  id             String       @id @default(cuid())
+  userId         String
+  postId         String?
+  importedPostId String?
+  source         MetricSource @default(MANUAL)
+  capturedAt     DateTime     @default(now())
+  impressions    Int?
+  membersReached Int?
+  reactions      Int?
+  comments       Int?
+  reposts        Int?
+  saves          Int?
+  sends          Int?
+  followerCount  Int?
+  notes          String?
+  createdAt      DateTime     @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post         Post?         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  importedPost ImportedPost? @relation(fields: [importedPostId], references: [id], onDelete: Cascade)
+
+  @@index([userId, capturedAt])
+  @@index([postId])
+  @@index([importedPostId])
+}
+
+model EngagementImport {
+  id         String               @id @default(cuid())
+  userId     String
+  kind       EngagementImportKind
+  postUrl    String?
+  postText   String?
+  rawText    String
+  items      Json?
+  analysis   Json?
+  source     MetricSource         @default(MANUAL)
+  aiMetadata Json?
+  createdAt  DateTime             @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// Hook Extractor swipe file (inspired by linkedin-skills/linkedin-hook-extractor).
+model HookTemplate {
+  id          String   @id @default(cuid())
+  userId      String
+  sourceText  String
+  sourceUrl   String?
+  formulaRef  String?
+  formulaName String
+  template    String
+  analysis    Json?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ProfileAnalysis {
+  id         String   @id @default(cuid())
+  userId     String
+  input      Json
+  score      Int
+  breakdown  Json
+  rewrites   Json
+  rescore    Int?
+  notes      String?
+  aiMetadata Json?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// Employee advocacy planning (inspired by linkedin-skills/linkedin-employee-advocacy). Planning only.
+model AdvocacyPlan {
+  id               String   @id @default(cuid())
+  userId           String
+  organizationName String
+  teamSize         Int
+  goals            String
+  plan             Json
+  aiMetadata       Json?
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Report {
+  id                  String     @id @default(cuid())
+  userId              String
+  type                ReportType
+  title               String
+  periodStart         DateTime?
+  periodEnd           DateTime?
+  data                Json
+  summary             String?
+  workflowExecutionId String?
+  createdAt           DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, createdAt])
+}

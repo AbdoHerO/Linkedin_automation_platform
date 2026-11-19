@@ -1,0 +1,153 @@
+{
+  "generatedBy": "Python 3.14.0",
+  "humanize": {
+    "text": "Our Q3 results were strong, revenue grew 18% year over year...\nWe shipped \"three\" features and 'one' fix, see 5-10 on the roadmap.\nWorkflow - bullets - arrows -> done. Hiddentext and narrow spaces.\nPrime 5' marks and a dash, at the end, Another line with a comma, then punctuation.\n",
+    "report": {
+      "invisible": [
+        {
+          "name": "U+200B ZERO WIDTH SPACE",
+          "count": 1,
+          "action": "delete"
+        },
+        {
+          "name": "U+FEFF ZERO WIDTH NO-BREAK SPACE / BOM",
+          "count": 1,
+          "action": "delete"
+        },
+        {
+          "name": "U+00AD SOFT HYPHEN",
+          "count": 1,
+          "action": "delete"
+        },
+        {
+          "name": "U+E0000-U+E007F TAG CHARACTERS (invisible ASCII smuggling)",
+          "count": 1,
+          "action": "delete"
+        },
+        {
+          "name": "U+00A0 NO-BREAK SPACE",
+          "count": 1,
+          "action": "space"
+        },
+        {
+          "name": "U+202F NARROW NO-BREAK SPACE",
+          "count": 1,
+          "action": "space"
+        }
+      ],
+      "typographic": [
+        {
+          "name": "— EM DASH",
+          "count": 4,
+          "to": ","
+        },
+        {
+          "name": "– EN DASH",
+          "count": 2,
+          "to": "-"
+        },
+        {
+          "name": "‘ LEFT SINGLE QUOTE",
+          "count": 1,
+          "to": "'"
+        },
+        {
+          "name": "’ RIGHT SINGLE QUOTE",
+          "count": 1,
+          "to": "'"
+        },
+        {
+          "name": "“ LEFT DOUBLE QUOTE",
+          "count": 1,
+          "to": "\""
+        },
+        {
+          "name": "” RIGHT DOUBLE QUOTE",
+          "count": 1,
+          "to": "\""
+        },
+        {
+          "name": "… HORIZONTAL ELLIPSIS",
+          "count": 1,
+          "to": "..."
+        },
+        {
+          "name": "′ PRIME",
+          "count": 1,
+          "to": "'"
+        },
+        {
+          "name": "· MIDDLE DOT",
+          "count": 1,
+          "to": "-"
+        },
+        {
+          "name": "• BULLET",
+          "count": 1,
+          "to": "-"
+        },
+        {
+          "name": "→ RIGHTWARDS ARROW",
+          "count": 1,
+          "to": "->"
+        }
+      ],
+      "lexical": [],
+      "structures": []
+    }
+  },
+  "detectRaw": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\unicode-artifacts.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 25.3,
+        "detail": "variation 0.34 across 6 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 100,
+        "detail": "4 concrete markers, 8.7 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 0,
+        "detail": "4 invisible, 4 em dash, 4 curly quote, 1 ellipsis, 2 hard space"
+      },
+      "VOICE": {
+        "score": 46.7,
+        "detail": "0.0 contractions, 4.3 personal pronouns per 100 words, 0 structural tell(s)"
+      }
+    },
+    "human_score": 32.6,
+    "verdict": "FLAGGED"
+  },
+  "detectClean": {
+    "source": "D:\\Linkedin automation\\tests\\fixtures\\humanizer\\unicode-artifacts.clean.tmp.txt",
+    "checks": {
+      "BURSTINESS": {
+        "score": 40.6,
+        "detail": "variation 0.41 across 5 sentences (want 0.55+)"
+      },
+      "SPECIFICITY": {
+        "score": 100,
+        "detail": "5 concrete markers, 11.1 per 100 words (want 4+)"
+      },
+      "SLOP DENSITY": {
+        "score": 100,
+        "detail": "0 stock terms, 0.0 per 100 words"
+      },
+      "FINGERPRINT": {
+        "score": 100,
+        "detail": "0 invisible, 0 em dash, 0 curly quote, 0 ellipsis, 0 hard space"
+      },
+      "VOICE": {
+        "score": 47.2,
+        "detail": "0.0 contractions, 4.4 personal pronouns per 100 words, 0 structural tell(s)"
+      }
+    },
+    "human_score": 62.8,
+    "verdict": "REVIEW"
+  }
+}
