@@ -2,39 +2,12 @@ import { z } from "zod";
 
 import { definePrompt } from "@/lib/ai/prompt-manager";
 import { wrapOwner } from "@/lib/ai/untrusted";
+import { AUDIT_CRITERIA } from "@/lib/content/audit-criteria";
 
 import { HONESTY_RULES, languageInstruction, type Language } from "./shared";
 
 /** Module 5 — comprehensive content review. Never predicts virality or LinkedIn distribution. */
-export const AUDIT_CRITERIA = [
-  "hook_strength",
-  "clarity",
-  "readability",
-  "relevance",
-  "audience_fit",
-  "originality",
-  "structure",
-  "cta",
-  "tone",
-  "unsubstantiated_claims",
-  "spam_characteristics",
-  "formatting_quality",
-] as const;
-
-export const AUDIT_LABELS: Record<(typeof AUDIT_CRITERIA)[number], string> = {
-  hook_strength: "Hook strength",
-  clarity: "Clarity",
-  readability: "Readability",
-  relevance: "Relevance",
-  audience_fit: "Audience fit",
-  originality: "Originality",
-  structure: "Structure",
-  cta: "Call to action",
-  tone: "Tone",
-  unsubstantiated_claims: "Unsubstantiated claims",
-  spam_characteristics: "Spam characteristics",
-  formatting_quality: "Formatting quality",
-};
+export { AUDIT_CRITERIA, AUDIT_LABELS } from "@/lib/content/audit-criteria";
 
 export const postAuditSchema = z.object({
   criteria: z

@@ -258,6 +258,43 @@ export async function attachVersionAnalysis(
   }
 }
 
+/**
+ * Media (assets) and format are part of the approved content hash. When they change, record a new
+ * version with the same text so previous approvals are invalidated through the normal path.
+ */
+export async function recordMediaChange(userId: string, postId: string, note: string) {
+  const post = await db.post.findFirst({ where: { id: postId, userId, deletedAt: null }, include: { currentVersion: true } });
+  if (!post?.currentVersion) return null;
+  return createVersion(userId, postId, {
+    content: post.currentVersion.content,
+    hashtags: post.currentVersion.hashtags,
+    cta: post.currentVersion.cta,
+    source: "MANUAL_EDIT",
+    changeNote: note,
+  });
+}
+
+export async function setPostFormat(userId: string, postId: string, format: PostFormat) {
+  const post = await db.post.findFirst({ where: { id: postId, userId, deletedAt: null } });
+  if (!post) throw notFound("Post");
+  if (post.status === "PUBLISHING" || post.status === "PUBLISHED") throw new AppError("CONFLICT", "This post can no longer be changed.");
+  if (post.format === format) return;
+  await db.post.update({ where: { id: postId }, data: { format } });
+  await recordMediaChange(userId, postId, `Format changed to ${format}.`);
+}
+
+export async function deletePostAsset(userId: string, assetId: string) {
+  const asset = await db.postAsset.findFirst({ where: { id: assetId, userId, deletedAt: null } });
+  if (!asset) throw notFound("File");
+  if (asset.postId) {
+    const post = await db.post.findUnique({ where: { id: asset.postId }, select: { status: true } });
+    if (post && (post.status === "PUBLISHING" || post.status === "PUBLISHED")) throw new AppError("CONFLICT", "This post can no longer be changed.");
+  }
+  await db.postAsset.update({ where: { id: assetId }, data: { deletedAt: new Date() } });
+  await audit({ userId, action: "asset.removed", entityType: "PostAsset", entityId: assetId });
+  if (asset.postId) await recordMediaChange(userId, asset.postId, "Media removed.");
+}
+
 export async function updatePostMeta(
   userId: string,
   postId: string,

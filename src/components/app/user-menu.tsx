@@ -26,7 +26,7 @@ export async function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-2">
+        <Button variant="ghost" className="h-9 gap-2 px-2" aria-label="Account menu">
           <Avatar className="size-7">
             <AvatarFallback className="text-xs">{initials || "ME"}</AvatarFallback>
           </Avatar>

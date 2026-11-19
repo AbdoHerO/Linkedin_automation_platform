@@ -42,12 +42,20 @@ export async function computePeriodStats(userId: string, from: Date, to: Date) {
     db.postMetricSnapshot.findMany({ where: { userId, capturedAt: { gte: from, lt: to } } }),
   ]);
   const attemptsTotal = failedAttempts + succeededAttempts;
+  // Snapshots are cumulative per post: importing the same post twice must not double its numbers.
+  const latestPerPost = new Map<string, (typeof snapshots)[number]>();
+  for (const snap of snapshots) {
+    const key = snap.postId ?? snap.importedPostId ?? snap.id;
+    const current = latestPerPost.get(key);
+    if (!current || snap.capturedAt > current.capturedAt) latestPerPost.set(key, snap);
+  }
+  const latest = [...latestPerPost.values()];
   const metrics: MetricTotals = {
-    impressions: sumNullable(snapshots.map((s) => s.impressions)),
-    reactions: sumNullable(snapshots.map((s) => s.reactions)),
-    comments: sumNullable(snapshots.map((s) => s.comments)),
-    reposts: sumNullable(snapshots.map((s) => s.reposts)),
-    postsWithMetrics: new Set(snapshots.map((s) => s.postId ?? s.importedPostId)).size,
+    impressions: sumNullable(latest.map((s) => s.impressions)),
+    reactions: sumNullable(latest.map((s) => s.reactions)),
+    comments: sumNullable(latest.map((s) => s.comments)),
+    reposts: sumNullable(latest.map((s) => s.reposts)),
+    postsWithMetrics: latest.length,
   };
   return {
     from: from.toISOString(),

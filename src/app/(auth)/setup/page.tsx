@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +30,8 @@ export default function SetupPage() {
 }
 
 async function SetupContent() {
+  // Configuration and owner checks must reflect the running server, never a build-time prerender.
+  await connection();
   const blocking = getBlockingEnvProblems().filter((p) => ["DATABASE_URL", "AUTH_SECRET"].includes(p.name));
   if (blocking.length) {
     return (

@@ -101,9 +101,9 @@ describe("AI output validation and cost tracking", () => {
 
 describe("humanizer language handling", () => {
   it("keeps Arabic bidi marks when asked and marks English-only checks not applicable", () => {
-    const text = "‏هذا نص عربي عن التسويق — مع أرقام 25% و 1200 عميل.";
-    expect(humanize(text, { preserveBidiMarks: true }).text).toContain("‏");
-    expect(humanize(text).text).not.toContain("‏");
+    const text = "\u200Fهذا نص عربي عن التسويق — مع أرقام 25% و 1200 عميل.";
+    expect(humanize(text, { preserveBidiMarks: true }).text).toContain("\u200F");
+    expect(humanize(text).text).not.toContain("\u200F");
     const result = detect(text.repeat(5), { language: "AR" });
     expect(result.checks.find((c) => c.name === "SLOP DENSITY")!.applicable).toBe(false);
     expect(result.checks.find((c) => c.name === "VOICE")!.applicable).toBe(false);

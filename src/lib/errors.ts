@@ -47,6 +47,12 @@ export function toActionError(error: unknown): ActionResult<never> {
   if (error instanceof AppError) {
     return { ok: false, error: { code: error.code, message: error.message } };
   }
+  if (error instanceof Error && error.name === "InputTooLargeError") {
+    return { ok: false, error: { code: "VALIDATION", message: error.message } };
+  }
+  if (error instanceof Error && error.name === "EncryptionError") {
+    return { ok: false, error: { code: "CONFIG_MISSING", message: "Encryption is not configured correctly (APP_ENCRYPTION_KEY)." } };
+  }
   if (error instanceof ZodError) {
     const fieldErrors: FieldErrors = {};
     for (const issue of error.issues) {

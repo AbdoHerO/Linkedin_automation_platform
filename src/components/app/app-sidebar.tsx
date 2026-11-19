@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 import { LinkedInIcon } from "@/components/icons/linkedin-icon";
 import {
@@ -21,7 +22,6 @@ import { useDirection } from "@/components/ui/direction";
 import { NAV_GROUPS } from "@/config/navigation";
 
 export function AppSidebar() {
-  const pathname = usePathname();
   const dir = useDirection();
 
   return (
@@ -44,28 +44,10 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {NAV_GROUPS.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => {
-                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                        <Link href={item.href}>
-                          <item.icon />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {/* The pathname is URL data on dynamic routes: prerender the menu without highlighting, then stream it in. */}
+        <Suspense fallback={<NavGroups pathname={null} />}>
+          <ActiveNavGroups />
+        </Suspense>
       </SidebarContent>
       <SidebarFooter>
         <p className="px-2 pb-1 text-[11px] leading-snug text-muted-foreground group-data-[collapsible=icon]:hidden">
@@ -75,4 +57,33 @@ export function AppSidebar() {
       <SidebarRail />
     </Sidebar>
   );
+}
+
+function ActiveNavGroups() {
+  return <NavGroups pathname={usePathname()} />;
+}
+
+function NavGroups({ pathname }: { pathname: string | null }) {
+  return NAV_GROUPS.map((group) => (
+    <SidebarGroup key={group.label}>
+      <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {group.items.map((item) => {
+            const active = pathname !== null && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+            return (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                  <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  ));
 }

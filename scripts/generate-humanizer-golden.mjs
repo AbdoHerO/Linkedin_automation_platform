@@ -17,11 +17,11 @@ const skillDir = path.join(root, "vendor/skill-repos/linkedin-agent-skill/skills
 const outDir = path.join(root, "tests/fixtures/humanizer");
 fs.mkdirSync(outDir, { recursive: true });
 
-const ZWSP = "​";
-const BOM = "﻿";
-const NBSP = " ";
-const NNBSP = " ";
-const SHY = "­";
+const ZWSP = "\u200B";
+const BOM = "\uFEFF";
+const NBSP = "\u00A0";
+const NNBSP = "\u202F";
+const SHY = "\u00AD";
 const TAG = "\u{E0041}";
 
 const samples = {

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
@@ -21,6 +22,10 @@ export interface CurrentUser {
 }
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Session content is per request: keep it out of every prerender (static shell and the
+  // partial-prefetch App Shell). Auth.js re-encrypts the session cookie on each call, which uses
+  // random IVs that Cache Components rejects during prerendering.
+  await io();
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return null;
@@ -46,5 +51,6 @@ export async function requireUserForAction(): Promise<CurrentUser> {
 }
 
 export async function hasAnyUser(): Promise<boolean> {
+  await io(); // never answer "is there an owner?" from a build-time prerender
   return (await db.user.count()) > 0;
 }

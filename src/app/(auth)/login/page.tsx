@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 }
 
 async function LoginContent({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  // Configuration and owner checks must reflect the running server, never a build-time prerender.
+  await connection();
   const missing = getBlockingEnvProblems().filter((p) => p.name === "DATABASE_URL" || p.name === "AUTH_SECRET");
   if (missing.length) {
     return (

@@ -149,7 +149,7 @@ function checkFingerprint(text: string): CheckResult {
   const em = text.split("—").length - 1;
   const curly = ["‘", "’", "“", "”"].reduce((a, c) => a + text.split(c).length - 1, 0);
   const ellip = text.split("…").length - 1;
-  const nbsp = [" ", " ", " "].reduce((a, c) => a + text.split(c).length - 1, 0);
+  const nbsp = ["\u00A0", "\u202F", "\u2009"].reduce((a, c) => a + text.split(c).length - 1, 0);
   const total = invisible * 4 + em * 2 + curly + ellip + nbsp;
   const per1k = (total * 1000) / Math.max(codePointLength(text), 1);
   return {

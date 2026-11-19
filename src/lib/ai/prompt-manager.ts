@@ -34,6 +34,7 @@ export interface RunOptions {
   context?: string;
   model?: string | null;
   effort?: Effort;
+  attachments?: Array<{ kind: "pdf"; base64: string; title?: string }>;
 }
 
 export async function runPrompt<Input, S extends z.ZodType>(
@@ -53,5 +54,6 @@ export async function runPrompt<Input, S extends z.ZodType>(
     effort: options.effort ?? template.effort,
     maxTokens: template.maxTokens,
     model: options.model,
+    attachments: options.attachments,
   });
 }

@@ -11,9 +11,9 @@ export default function OverviewPage({ searchParams }: PageProps<"/overview">) {
     <div className="space-y-6">
       <PageHeader
         title="Overview"
-        description="Your LinkedIn workspace at a glance: drafts, approvals, publishing, workflows and AI usage."
+        description="Your LinkedIn workspace at a glance: drafts, approvals, publishing, workflows, leads and AI usage."
       />
-      <Suspense fallback={<PageSkeleton rows={3} />}>
+      <Suspense fallback={<PageSkeleton rows={4} />}>
         <DashboardContent searchParams={searchParams} />
       </Suspense>
     </div>

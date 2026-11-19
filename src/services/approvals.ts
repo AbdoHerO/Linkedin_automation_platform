@@ -55,6 +55,13 @@ export async function requestApproval(
   });
   if (existing) return existing;
 
+  // Never let placeholder facts ({{your number}}) reach the approval queue.
+  const current = await db.postVersion.findUniqueOrThrow({ where: { id: post.currentVersionId }, select: { content: true } });
+  const placeholders = current.content.match(/\{\{[^}]{1,60}\}\}/g);
+  if (placeholders?.length) {
+    throw new AppError("VALIDATION", `Fill in the missing facts first: ${[...new Set(placeholders)].join(", ")}.`);
+  }
+
   const contentHash = await recomputeVersionHash(post.currentVersionId);
   const approval = await db.$transaction(async (tx) => {
     const created = await tx.approval.create({
@@ -169,6 +176,28 @@ export async function reject(userId: string, approvalId: string, input: Decision
       tx,
     );
     return updated;
+  });
+}
+
+/** "Save as draft": take a pending/approved item out of the queue without rejecting the content. */
+export async function withdrawApproval(userId: string, approvalId: string) {
+  await db.$transaction(async (tx) => {
+    const approval = await tx.approval.findFirst({ where: { id: approvalId, userId } });
+    if (!approval) throw notFound("Approval");
+    if (approval.status !== "PENDING" && approval.status !== "APPROVED") throw new AppError("CONFLICT", "Nothing to withdraw.");
+    await tx.approval.update({
+      where: { id: approvalId },
+      data: { status: "INVALIDATED", invalidatedAt: new Date(), invalidationReason: "Moved back to drafts by the owner." },
+    });
+    if (approval.postId) {
+      await tx.post.update({ where: { id: approval.postId }, data: { status: "DRAFT", scheduledAt: null } });
+      await tx.scheduledJob.updateMany({
+        where: { postId: approval.postId, type: "PUBLISH_POST", status: "PENDING" },
+        data: { status: "CANCELLED", lastError: "Moved back to drafts." },
+      });
+      await tx.contentCalendarItem.updateMany({ where: { postId: approval.postId }, data: { status: "DRAFTED" } });
+    }
+    await audit({ userId, action: "approval.withdrawn", entityType: "Approval", entityId: approvalId }, tx);
   });
 }
 

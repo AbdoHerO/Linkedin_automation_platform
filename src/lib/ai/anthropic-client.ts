@@ -47,7 +47,11 @@ export interface StructuredRequest<S extends z.ZodType> {
   effort?: Effort;
   maxTokens?: number;
   model?: string | null;
+  /** Optional PDF documents (base64) sent as document blocks before the task text — e.g. uploaded sources. */
+  attachments?: Array<{ kind: "pdf"; base64: string; title?: string }>;
 }
+
+export const MAX_PDF_BYTES = 24 * 1024 * 1024;
 
 export interface StructuredResponse<T> {
   data: T;
@@ -123,6 +127,14 @@ function usageFrom(message: { usage?: Record<string, unknown> | null }): UsageTo
   };
 }
 
+function isStructuredOutputParseError(error: unknown): boolean {
+  return (
+    error instanceof Anthropic.AnthropicError &&
+    !(error instanceof Anthropic.APIError) &&
+    /^Failed to parse structured output/.test(error.message)
+  );
+}
+
 function mapError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -167,11 +179,21 @@ export async function generateStructured<S extends z.ZodType>(req: StructuredReq
         ? req.user
         : `${req.user}\n\nYour previous answer did not satisfy the required output schema. Return output that strictly matches the schema.`;
     try {
+      const content: Anthropic.ContentBlockParam[] = [
+        ...(req.attachments ?? []).map(
+          (a): Anthropic.ContentBlockParam => ({
+            type: "document",
+            source: { type: "base64", media_type: "application/pdf", data: a.base64 },
+            ...(a.title ? { title: a.title } : {}),
+          }),
+        ),
+        { type: "text", text: userContent },
+      ];
       const params = {
         model,
         max_tokens: req.maxTokens ?? 16000,
         system: systemBlocks,
-        messages: [{ role: "user" as const, content: userContent }],
+        messages: [{ role: "user" as const, content }],
         output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "medium" },
       };
       const message = supportsFallbacks
@@ -209,6 +231,13 @@ export async function generateStructured<S extends z.ZodType>(req: StructuredReq
       };
     } catch (error) {
       if (error instanceof AppError) throw error;
+      // The SDK validates `parsed_output` itself and throws a plain AnthropicError when the model's
+      // JSON breaks the schema (e.g. an array length). Treat it like any invalid output: repair once.
+      if (isStructuredOutputParseError(error)) {
+        await recordUsage({ ...req, model, usage: lastUsage, latencyMs: Date.now() - started, status: "INVALID_OUTPUT", errorCode: "schema_parse" });
+        if (attempt === 1) continue;
+        throw new AppError("AI_INVALID_OUTPUT", "Claude returned an invalid response twice. Please retry.");
+      }
       const mapped = mapError(error);
       await recordUsage({
         ...req,

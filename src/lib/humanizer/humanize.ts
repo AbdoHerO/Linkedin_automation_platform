@@ -106,7 +106,7 @@ function passInvisible(input: string, lex: Lexicon, preserveBidi: boolean): { te
     }
   }
   // Any remaining Cf (format) character is invisible by definition.
-  const strayRe = preserveBidi ? /(?![؜‎‏])\p{Cf}/gu : /\p{Cf}/gu;
+  const strayRe = preserveBidi ? /(?![\u061C\u200E\u200F])\p{Cf}/gu : /\p{Cf}/gu;
   const stray = countMatches(text, strayRe);
   if (stray) {
     hits.push({ name: "other invisible format chars", count: stray, action: "delete" });

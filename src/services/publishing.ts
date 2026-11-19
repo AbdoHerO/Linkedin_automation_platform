@@ -244,10 +244,13 @@ export async function publishPost(userId: string, postId: string, options: Publi
           finishedAt: new Date(),
         },
       });
-      await tx.post.update({
+      const publishedPost = await tx.post.update({
         where: { id: post.id },
         data: { status: "PUBLISHED", publishedAt: new Date(), linkedinPostUrn: outcome.urn, linkedinPostUrl: outcome.url, scheduledAt: null, connectedAccountId: account.id },
       });
+      if (publishedPost.carouselId) {
+        await tx.carousel.updateMany({ where: { id: publishedPost.carouselId, userId }, data: { status: "POSTED" } });
+      }
       if (asset && outcome.mediaUrn) {
         await tx.postAsset.update({ where: { id: asset.id }, data: { linkedinAssetUrn: outcome.mediaUrn, linkedinUploadedAt: new Date() } });
       }
@@ -334,10 +337,13 @@ export async function resolveUnknownAttempt(
         where: { id: attemptId },
         data: { status: "SUCCEEDED", linkedinPostUrl: url, linkedinPostUrn: urnMatch?.[0] ?? null, errorMessage: "Confirmed published manually by owner." },
       });
-      await tx.post.update({
+      const publishedPost = await tx.post.update({
         where: { id: attempt.postId },
         data: { status: "PUBLISHED", publishedAt: new Date(), linkedinPostUrl: url, linkedinPostUrn: urnMatch?.[0] ?? null },
       });
+      if (publishedPost.carouselId) {
+        await tx.carousel.updateMany({ where: { id: publishedPost.carouselId, userId }, data: { status: "POSTED" } });
+      }
     } else {
       await tx.publishingAttempt.update({ where: { id: attemptId }, data: { status: "FAILED", errorMessage: "Owner confirmed the post was not published." } });
       await tx.post.update({ where: { id: attempt.postId }, data: { status: "FAILED" } });
