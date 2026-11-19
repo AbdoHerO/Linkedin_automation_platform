@@ -54,7 +54,7 @@ Browser ─▶ Cloudflare (proxied, Full strict) ─▶ Nginx :443 (Origin CA ce
 |---|---|
 | Image | `Dockerfile`: targets `runner` (standalone server, non-root, also runs the scheduler) and `migrate` (Prisma CLI) |
 | Services | `docker-compose.yml`: `autolink-web`, `autolink-scheduler`, `autolink-migrate` (profile `tools`), volume `auto-link-storage` for uploads |
-| Pipeline | `Jenkinsfile`, Jenkins job `cloudforge-abdohero-b45d1a45/auto-link`, created by CloudForge from `github.com/AbdoHerO/auto-link` (private, branch `main`) |
+| Pipeline | `Jenkinsfile`, Jenkins job `cloudforge-abdohero-b45d1a45/auto-link`, created by CloudForge from `github.com/AbdoHerO/Linkedin_automation_platform` (private, branch `main`) |
 | Configuration | CloudForge credential **auto-link env production** (`.env.production`), stored encrypted; Jenkins decodes it per build and deletes it afterwards |
 | Domain | Cloudflare `A` record (proxied), Nginx site and Origin CA certificate, all managed by CloudForge |
 | Backups | `pg_dump` before every migration: `/var/lib/jenkins/backups/auto-link/*.dump` (last 10) |
