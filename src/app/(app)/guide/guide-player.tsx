@@ -87,6 +87,9 @@ export function GuidePlayer({ available }: { available: boolean }) {
             </Link>{" "}
             to try it with your own.
           </p>
+          <p className="mt-2 px-2 text-xs text-muted-foreground">
+            Voice: Kokoro TTS (ff_siwis, trained on the SIWIS corpus, CC BY 4.0). Music: original. Fonts: Archivo, IBM Plex (OFL).
+          </p>
         </CardContent>
       </Card>
     </div>
