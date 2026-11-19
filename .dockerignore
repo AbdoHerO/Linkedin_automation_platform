@@ -1,0 +1,43 @@
+# Docker build context. Everything listed here stays on the build machine.
+
+# Secrets and private notes: never sent to the Docker daemon
+.env*
+!.env.example
+env.md
+*.pem
+*.key
+LinkedIn-Agent-Skill-Guide.docx
+
+# Version control, CI and editor state
+.git
+.github
+.claude
+.vscode
+
+# Dependencies and build output (rebuilt inside the image)
+node_modules
+.next
+out
+build
+src/generated
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests and local runtime data
+tests
+test-results
+playwright-report
+blob-report
+coverage
+.local-db
+storage
+.trigger
+
+# Reference material and deployment files the build does not read
+vendor
+docs
+prompt.md
+Dockerfile
+.dockerignore
+docker-compose.yml
+Jenkinsfile

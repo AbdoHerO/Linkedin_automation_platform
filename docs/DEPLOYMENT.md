@@ -1,4 +1,8 @@
-# Deployment (GitHub + Vercel + Neon + Trigger.dev)
+# Deployment
+
+Two supported targets:
+- **Self-hosted VPS** (current production, `https://auto-link.abdocloud.com`): Docker Compose built and started by Jenkins, PostgreSQL on the server, Nginx + Cloudflare managed by CloudForge. See [§ 6](#6-self-hosted-vps-docker-compose--jenkins--cloudforge).
+- **Vercel + Neon + Trigger.dev** (§ 1–5).
 
 Nothing in this guide is performed automatically — deploying uses your own accounts.
 
@@ -34,6 +38,60 @@ Work happens on `develop`; open a pull request into `main` (or set `develop` as 
 - Structured JSON logs (`src/lib/logger.ts`) with secret redaction → Vercel Logs / Log Drains.
 - `GET /api/health` → 200 when the database is reachable and the core variables (`DATABASE_URL`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `APP_URL` in production) are valid; feature keys still missing (Claude, LinkedIn, …) are listed in `featuresAwaitingConfiguration` without failing the probe. Names only, never values. Point an uptime monitor at it.
 - In-app: failed publishing/workflows create notifications; Settings → System shows the audit trail and AI spend.
+
+## 6. Self-hosted VPS (Docker Compose + Jenkins + CloudForge)
+
+Production runs on the CloudForge VPS target `abdohero` (Ubuntu 24.04, arm64), project **HanoutPlusApp**.
+
+```
+Browser ─▶ Cloudflare (proxied, Full strict) ─▶ Nginx :443 (Origin CA certificate)
+        ─▶ 127.0.0.1:8110 ─▶ auto-link-web (Next.js standalone)
+                               ├─ backend.prod network ─▶ postgres-global (PostgreSQL 16), database `autolink`
+                               └─ auto-link-scheduler ─▶ /api/cron/dispatch every 30 s (Bearer CRON_SECRET)
+```
+
+| Piece | File / place |
+|---|---|
+| Image | `Dockerfile`: targets `runner` (standalone server, non-root, also runs the scheduler) and `migrate` (Prisma CLI) |
+| Services | `docker-compose.yml`: `autolink-web`, `autolink-scheduler`, `autolink-migrate` (profile `tools`), volume `auto-link-storage` for uploads |
+| Pipeline | `Jenkinsfile`, Jenkins job `cloudforge-abdohero-b45d1a45/auto-link`, created by CloudForge from `github.com/AbdoHerO/auto-link` (private, branch `main`) |
+| Configuration | CloudForge credential **auto-link env production** (`.env.production`), stored encrypted; Jenkins decodes it per build and deletes it afterwards |
+| Domain | Cloudflare `A` record (proxied), Nginx site and Origin CA certificate, all managed by CloudForge |
+| Backups | `pg_dump` before every migration: `/var/lib/jenkins/backups/auto-link/*.dump` (last 10) |
+
+**Pipeline modes** (`DEPLOY_MODE`):
+- `deploy`: build, back up, migrate (`prisma migrate deploy`), replace the containers, then smoke-test `/api/health`.
+- `rebuild-no-cache`: the same, but every image layer is rebuilt.
+- `restart`: recreate the containers from the current image, for example after editing the environment credential.
+- `rollback`: start an older image (`ROLLBACK_TAG=b3`). Migrations are forward-only.
+
+Images are tagged `b<build>`; the five newest are kept, and `current` is the one running.
+
+**Release a change:** push to `main`, then run the pipeline from CloudForge (Jenkins Pipelines → auto-link → Run) or from Jenkins (*Build with Parameters*). Pushing alone does not deploy.
+
+**Environment file** (edit in CloudForge → Secrets → *auto-link env production*; then run the pipeline with `restart`):
+
+| Variable | Production value |
+|---|---|
+| `APP_URL` | `https://auto-link.abdocloud.com` |
+| `DATABASE_URL` | `postgresql://autolink:…@postgres-global:5432/autolink` (role and database dedicated to this app) |
+| `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `SETUP_TOKEN` | Generated for production only (never reuse local values) |
+| `LINKEDIN_REDIRECT_URI` | `https://auto-link.abdocloud.com/api/integrations/linkedin/callback` |
+| `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Filled in by the owner in CloudForge |
+
+**First start:**
+1. Open `https://auto-link.abdocloud.com/setup`.
+2. Enter the `SETUP_TOKEN` (reveal it in CloudForge → Secrets) and create the owner account. `/setup` locks itself once a user exists.
+3. In the LinkedIn Developer Portal, add the production redirect URL above.
+
+**Operations:**
+- Logs: `docker logs -f auto-link-web` and `docker logs -f auto-link-scheduler`.
+- Status: `docker compose -p auto-link ps`.
+- Restore a backup into the same database:
+  ```
+  docker run --rm -i --network backend.prod postgres:16-alpine pg_restore --clean --if-exists --no-owner -d "<DATABASE_URL>" < file.dump
+  ```
+  Stop `auto-link-web` before restoring.
 
 ## Deployment checklist
 | Check | How to verify |

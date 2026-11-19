@@ -47,6 +47,14 @@ Then add your `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SEC
 - `npm run test:e2e` — Playwright (Chromium; run `npx playwright install chromium` once). It starts its own `next dev` on port 3200 with throwaway secrets, no provider keys, `.env.local` ignored, and a dedicated `linkedin_assistant_e2e` database emptied on every run. Stop `npm run dev` first (Next.js allows one dev server per folder).
 - `npm run verify` — typecheck, lint, all Vitest tests and a production build.
 
+## Production
+Production runs at `https://auto-link.abdocloud.com` on a self-hosted VPS. The pieces are:
+- `Dockerfile`: a Next.js standalone image.
+- `docker-compose.yml`: the web server, a scheduler that calls `/api/cron/dispatch` every 30 s, and a one-shot Prisma migration.
+- `Jenkinsfile`: build, database backup, migrate, deploy, then a health check.
+
+CloudForge manages DNS, Nginx, the certificate and the encrypted environment file. To release a change, push to `main` and run the Jenkins pipeline. The Vercel + Neon setup is still documented as an alternative. See `docs/DEPLOYMENT.md`.
+
 ## Documentation
 `docs/ARCHITECTURE.md` · `docs/ENVIRONMENT_SETUP.md` · `docs/LINKEDIN_OAUTH_SETUP.md` · `docs/SKILL_INTEGRATION_MATRIX.md` · `docs/ORIGINAL_SKILL_GUIDE_ANALYSIS.md` · `docs/DEPLOYMENT.md` · `docs/SECURITY.md` · `docs/USER_GUIDE.md` · `docs/REPOSITORY_AUDIT.md` · `docs/DECISIONS.md` · `docs/CODE_CONVENTIONS.md` · `docs/PROJECT_PROGRESS.md` · `docs/ACCEPTANCE_CHECKLIST.md` · `docs/FINAL_DELIVERY_REPORT.md`
 

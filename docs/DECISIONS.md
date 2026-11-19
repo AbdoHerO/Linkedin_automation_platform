@@ -75,3 +75,17 @@ Each decision lists context, the decision, and consequences. Newest last.
 ## ADR-017 — Isolated end-to-end environment
 - **Decision:** Playwright starts `next dev` through `tests/e2e/server.mjs` with `NODE_ENV=test` (so Next.js does not load `.env.local`), throwaway `AUTH_SECRET`/`APP_ENCRYPTION_KEY`, blank provider credentials and a dedicated `linkedin_assistant_e2e` database that is truncated on every run (the script refuses any database whose name lacks `e2e`).
 - **Consequences:** E2E tests can never reach LinkedIn or Anthropic or touch real data. Stop `npm run dev` first: Next.js 16 allows one dev server per project directory.
+
+## ADR-018 — Self-hosted production on the CloudForge VPS
+- **Context:** The owner runs several applications on one Oracle arm64 VPS, managed with CloudForge: Jenkins on the host, native Nginx, Cloudflare DNS with Origin CA certificates, and a shared `postgres-global` container.
+- **Decision:** The app is deployed the same way as the other applications on that server:
+  - A multi-stage `Dockerfile` with Next.js standalone output.
+  - `docker-compose.yml` with a web service, a scheduler that calls `/api/cron/dispatch` every 30 s (instead of Vercel Cron or Trigger.dev), and a one-shot Prisma migration service.
+  - A `Jenkinsfile` that builds on the host without a registry, backs up the database with `pg_dump` before migrating, smoke-tests `/api/health`, and keeps numbered images for rollback.
+  - Configuration in an encrypted CloudForge environment credential.
+  - A dedicated database role and database in `postgres-global`.
+- **Consequences:**
+  - Scheduled posts run within about 30 s of their time.
+  - Uploads live in a named Docker volume until S3 is configured.
+  - No new infrastructure or paid service is needed.
+  - Vercel remains a documented alternative (DEPLOYMENT § 1–5).

@@ -1,0 +1,93 @@
+# Production stack for https://auto-link.abdocloud.com on the CloudForge VPS.
+# Built and started by the Jenkinsfile; see docs/DEPLOYMENT.md (Self-hosted VPS).
+#
+#   autolink-web        Next.js server on 127.0.0.1:${HOST_PORT}; the host Nginx proxies the domain to it
+#   autolink-scheduler  calls the protected /api/cron/dispatch endpoint every 30 s (scheduled posts,
+#                       workflows, calendar events); same image as the web server
+#   autolink-migrate    one-shot `prisma migrate deploy`, run by Jenkins before the server is replaced
+#
+# PostgreSQL is the shared `postgres-global` container on the external `backend.prod` network.
+# Runtime configuration: .env.production, decoded by Jenkins from the CloudForge credential and
+# deleted after every build. Run commands with:  docker compose --env-file .env.production …
+# Service names are prefixed (`autolink-…`) because they become DNS names on the shared network.
+
+name: auto-link
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  autolink-web:
+    build:
+      context: .
+      target: runner
+    image: auto-link-app:${IMAGE_TAG:-latest}
+    container_name: auto-link-web
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8110}:3000"
+    volumes:
+      - storage:/app/storage
+    healthcheck:
+      # 200 only when PostgreSQL answers and the core configuration is present.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    # Lets Next.js finish in-flight requests and after() callbacks on redeploy.
+    stop_grace_period: 30s
+    mem_limit: 1g
+    logging: *logging
+    networks:
+      - default
+      - backend
+
+  autolink-scheduler:
+    image: auto-link-app:${IMAGE_TAG:-latest}
+    container_name: auto-link-scheduler
+    restart: unless-stopped
+    command: ["node", "scripts/cron-dispatch-loop.mjs"]
+    environment:
+      DISPATCH_URL: http://autolink-web:3000/api/cron/dispatch
+      DISPATCH_INTERVAL_MS: "30000"
+      # Only the cron secret, not the whole environment file.
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET is required in .env.production}
+    depends_on:
+      autolink-web:
+        condition: service_healthy
+    mem_limit: 128m
+    logging: *logging
+    networks:
+      - default
+
+  autolink-migrate:
+    build:
+      context: .
+      target: migrate
+    image: auto-link-migrate:${IMAGE_TAG:-latest}
+    profiles: ["tools"]
+    restart: "no"
+    env_file:
+      - .env.production
+    logging: *logging
+    networks:
+      - backend
+
+volumes:
+  storage:
+    name: auto-link-storage
+
+networks:
+  backend:
+    name: backend.prod
+    external: true
