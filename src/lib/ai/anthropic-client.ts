@@ -1,0 +1,239 @@
+import "server-only";
+
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import type { z } from "zod";
+
+import type { AIFeature } from "@/generated/prisma/enums";
+import { db } from "@/lib/db";
+import { features } from "@/lib/env";
+import { AppError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
+import { enforceRateLimit, LIMITS } from "@/lib/rate-limit";
+
+import { MODEL_PRICING, estimateCostUsd, resolveModel, type Effort, type UsageTokens } from "./model-config";
+import { validateOutput } from "./output-validator";
+import { UNTRUSTED_RULES } from "./untrusted";
+
+let client: Anthropic | null = null;
+
+function getClient(): Anthropic {
+  if (!features.anthropic()) {
+    throw new AppError("CONFIG_MISSING", "ANTHROPIC_API_KEY is not configured. Add it to .env.local (see docs/ENVIRONMENT_SETUP.md).");
+  }
+  if (!client) {
+    client = new Anthropic({ maxRetries: 2, timeout: 240_000 });
+  }
+  return client;
+}
+
+/** Test hook: inject a fake client (unit tests never call the real API). */
+export function __setAnthropicClientForTests(fake: unknown) {
+  client = fake as Anthropic;
+}
+
+export interface StructuredRequest<S extends z.ZodType> {
+  userId: string | null;
+  feature: AIFeature;
+  promptKey: string;
+  promptVersion: string;
+  /** Stable instructions (cached). */
+  system: string;
+  /** Optional second stable block, e.g. the owner's voice profile (cached separately). */
+  context?: string;
+  /** The task input for this call. */
+  user: string;
+  schema: S;
+  effort?: Effort;
+  maxTokens?: number;
+  model?: string | null;
+}
+
+export interface StructuredResponse<T> {
+  data: T;
+  model: string;
+  usage: UsageTokens;
+  costUsd: number | null;
+  usageId: string;
+  latencyMs: number;
+}
+
+async function recordUsage(entry: {
+  userId: string | null;
+  feature: AIFeature;
+  model: string;
+  promptKey: string;
+  promptVersion: string;
+  usage: UsageTokens;
+  latencyMs: number;
+  status: "SUCCESS" | "ERROR" | "REFUSAL" | "INVALID_OUTPUT";
+  errorCode?: string;
+  requestId?: string | null;
+}): Promise<string> {
+  const cost = estimateCostUsd(entry.model, entry.usage);
+  try {
+    const row = await db.aIUsage.create({
+      data: {
+        userId: entry.userId,
+        feature: entry.feature,
+        model: entry.model,
+        promptKey: entry.promptKey,
+        promptVersion: entry.promptVersion,
+        inputTokens: entry.usage.inputTokens,
+        outputTokens: entry.usage.outputTokens,
+        cacheReadTokens: entry.usage.cacheReadTokens,
+        cacheWriteTokens: entry.usage.cacheWriteTokens,
+        costUsd: cost ?? 0,
+        latencyMs: entry.latencyMs,
+        status: entry.status,
+        errorCode: entry.errorCode,
+        requestId: entry.requestId ?? null,
+      },
+      select: { id: true },
+    });
+    return row.id;
+  } catch (error) {
+    logger.error("ai.usage_record_failed", { error });
+    return "";
+  }
+}
+
+async function enforceBudget(userId: string | null) {
+  if (!userId) return;
+  await enforceRateLimit(`ai:${userId}`, LIMITS.ai.limit, LIMITS.ai.windowSeconds, "AI requests");
+  const settings = await db.userSettings.findUnique({ where: { userId }, select: { monthlyAiBudgetUsd: true } });
+  const budget = settings?.monthlyAiBudgetUsd ? Number(settings.monthlyAiBudgetUsd) : null;
+  if (!budget) return;
+  const start = new Date();
+  start.setUTCDate(1);
+  start.setUTCHours(0, 0, 0, 0);
+  const spent = await db.aIUsage.aggregate({ where: { userId, createdAt: { gte: start } }, _sum: { costUsd: true } });
+  if (Number(spent._sum.costUsd ?? 0) >= budget) {
+    throw new AppError("RATE_LIMITED", `Monthly AI budget of $${budget.toFixed(2)} reached. Raise it in Settings → AI.`);
+  }
+}
+
+function usageFrom(message: { usage?: Record<string, unknown> | null }): UsageTokens {
+  const u = (message.usage ?? {}) as Record<string, number | null | undefined>;
+  return {
+    inputTokens: Number(u.input_tokens ?? 0),
+    outputTokens: Number(u.output_tokens ?? 0),
+    cacheReadTokens: Number(u.cache_read_input_tokens ?? 0),
+    cacheWriteTokens: Number(u.cache_creation_input_tokens ?? 0),
+  };
+}
+
+function mapError(error: unknown): AppError {
+  if (error instanceof AppError) return error;
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+    return new AppError("CONFIG_MISSING", "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.");
+  }
+  if (error instanceof Anthropic.NotFoundError) {
+    return new AppError("CONFIG_MISSING", "The configured Claude model was not found. Check ANTHROPIC_MODEL.");
+  }
+  if (error instanceof Anthropic.RateLimitError) {
+    return new AppError("AI_UNAVAILABLE", "Claude is rate limited right now. Your drafts are saved; try again in a minute.");
+  }
+  if (error instanceof Anthropic.BadRequestError) {
+    return new AppError("AI_INVALID_OUTPUT", "Claude rejected the request (input too large or invalid). Shorten the input and retry.");
+  }
+  if (error instanceof Anthropic.APIConnectionError || error instanceof Anthropic.InternalServerError || error instanceof Anthropic.APIError) {
+    return new AppError("AI_UNAVAILABLE", "Claude is temporarily unavailable. Your drafts are saved; try again shortly.");
+  }
+  return new AppError("INTERNAL", "Unexpected error while calling Claude.");
+}
+
+/**
+ * One structured Claude call: system rules + optional cached context + task input,
+ * Zod-validated output, usage/cost recorded on every outcome.
+ */
+export async function generateStructured<S extends z.ZodType>(req: StructuredRequest<S>): Promise<StructuredResponse<z.infer<S>>> {
+  const anthropic = getClient();
+  await enforceBudget(req.userId);
+
+  const model = resolveModel(req.model);
+  const supportsFallbacks = MODEL_PRICING[model]?.supportsFallbacks ?? false;
+  const systemBlocks: Array<{ type: "text"; text: string; cache_control?: { type: "ephemeral" } }> = [
+    { type: "text", text: `${req.system}\n\n${UNTRUSTED_RULES}`, cache_control: { type: "ephemeral" } },
+  ];
+  if (req.context) systemBlocks.push({ type: "text", text: req.context, cache_control: { type: "ephemeral" } });
+
+  const started = Date.now();
+  let lastUsage: UsageTokens = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const userContent =
+      attempt === 1
+        ? req.user
+        : `${req.user}\n\nYour previous answer did not satisfy the required output schema. Return output that strictly matches the schema.`;
+    try {
+      const params = {
+        model,
+        max_tokens: req.maxTokens ?? 16000,
+        system: systemBlocks,
+        messages: [{ role: "user" as const, content: userContent }],
+        output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "medium" },
+      };
+      const message = supportsFallbacks
+        ? await anthropic.beta.messages.parse({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+        : await anthropic.messages.parse(params);
+
+      lastUsage = usageFrom(message as unknown as { usage: Record<string, unknown> });
+      const latencyMs = Date.now() - started;
+      const requestId = (message as unknown as { _request_id?: string | null })._request_id ?? null;
+
+      if (message.stop_reason === "refusal") {
+        await recordUsage({ ...req, model, usage: lastUsage, latencyMs, status: "REFUSAL", requestId });
+        throw new AppError("AI_REFUSAL", "Claude declined this request. Rephrase the input and try again.");
+      }
+      if (message.stop_reason === "max_tokens") {
+        await recordUsage({ ...req, model, usage: lastUsage, latencyMs, status: "INVALID_OUTPUT", errorCode: "max_tokens", requestId });
+        throw new AppError("AI_INVALID_OUTPUT", "The response was cut off (output too long). Try a shorter request.");
+      }
+
+      const validated = validateOutput(req.schema, message.parsed_output);
+      if (!validated.ok) {
+        await recordUsage({ ...req, model, usage: lastUsage, latencyMs, status: "INVALID_OUTPUT", errorCode: "schema", requestId });
+        if (attempt === 1) continue;
+        throw new AppError("AI_INVALID_OUTPUT", "Claude returned an invalid response twice. Please retry.");
+      }
+
+      const usageId = await recordUsage({ ...req, model, usage: lastUsage, latencyMs, status: "SUCCESS", requestId });
+      return {
+        data: validated.data,
+        model: (message as unknown as { model?: string }).model ?? model,
+        usage: lastUsage,
+        costUsd: estimateCostUsd(model, lastUsage),
+        usageId,
+        latencyMs,
+      };
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      const mapped = mapError(error);
+      await recordUsage({
+        ...req,
+        model,
+        usage: lastUsage,
+        latencyMs: Date.now() - started,
+        status: "ERROR",
+        errorCode: error instanceof Anthropic.APIError ? String(error.status ?? "api") : "network",
+      });
+      logger.warn("ai.call_failed", { feature: req.feature, code: mapped.code });
+      throw mapped;
+    }
+  }
+  throw new AppError("AI_INVALID_OUTPUT", "Claude returned an invalid response. Please retry.");
+}
+
+export function aiMetadata(res: StructuredResponse<unknown>, extra: Record<string, unknown> = {}) {
+  return {
+    model: res.model,
+    usageId: res.usageId,
+    inputTokens: res.usage.inputTokens,
+    outputTokens: res.usage.outputTokens,
+    costUsd: res.costUsd,
+    latencyMs: res.latencyMs,
+    generatedAt: new Date().toISOString(),
+    ...extra,
+  };
+}
