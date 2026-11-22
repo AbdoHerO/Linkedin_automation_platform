@@ -377,6 +377,11 @@ enum AIFeature {
   STORY_INTERVIEW
   REPORT
   WORKFLOW
+  POST_IMAGE
+  CV_ANALYSIS
+  JOB_MATCH
+  CAREER_DOCS
+  INTERVIEW_PREP
 }
 
 enum AIUsageStatus {
@@ -541,26 +546,46 @@ model User {
   storyEntries        StoryBankEntry[]
   advocacyPlans       AdvocacyPlan[]
   reports             Report[]
+  careerProfile       CareerProfile?
+  jobs                JobOpportunity[]
 }
 
 model UserSettings {
-  id                  String          @id @default(cuid())
-  userId              String          @unique
-  timezone            String          @default("UTC")
-  uiLocale            String          @default("en")
-  defaultLanguage     ContentLanguage @default(EN)
-  defaultTone         String?
-  linkedinHandle      String?
+  id                    String          @id @default(cuid())
+  userId                String          @unique
+  timezone              String          @default("UTC")
+  uiLocale              String          @default("en")
+  defaultLanguage       ContentLanguage @default(EN)
+  defaultTone           String?
+  linkedinHandle        String?
   // Model override for this user (falls back to ANTHROPIC_MODEL).
-  aiModel             String?
-  aiEffort            String          @default("medium")
-  monthlyAiBudgetUsd  Decimal?        @db.Decimal(10, 2)
-  maxPublishesPerDay  Int             @default(5)
+  aiModel               String?
+  aiEffort              String          @default("medium")
+  monthlyAiBudgetUsd    Decimal?        @db.Decimal(10, 2)
+  maxPublishesPerDay    Int             @default(5)
   // "POSTS" (LinkedIn Posts API, default) or "UGC" (legacy ugcPosts API, documented on the Share on LinkedIn page).
-  linkedinPublishApi  String          @default("POSTS")
-  ugcFallbackOnDenied Boolean         @default(true)
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  linkedinPublishApi    String          @default("POSTS")
+  ugcFallbackOnDenied   Boolean         @default(true)
+  // ---- Content workspace (one global switch + daily generation) ----
+  /// Global Auto Publish switch. OFF: generated posts wait for review. ON: posts that pass the rules below are
+  /// approved and scheduled automatically; the others wait for review.
+  autoPublish           Boolean         @default(false)
+  autoPublishEnabledAt  DateTime?
+  autoPublishMinQuality Int             @default(80)
+  autoPublishMinHuman   Int             @default(70)
+  /// Generate one post on each posting day.
+  dailyGeneration       Boolean         @default(false)
+  /// Posting days, 0 = Sunday … 6 = Saturday (in `timezone`).
+  postingDays           Int[]           @default([2, 3, 4])
+  /// Local posting time "HH:MM".
+  postingTime           String          @default("08:30")
+  /// Topics the daily generation draws from (one per entry).
+  contentTopics         String[]        @default([])
+  /// Image for generated posts: "auto" (AI picks template or AI image), "template", "ai", "none".
+  imageMode             String          @default("auto")
+  lastDailyGenerationAt DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -688,31 +713,31 @@ model StoryBankEntry {
 // =====================================================================
 
 model ConnectedAccount {
-  id                    String           @id @default(cuid())
-  userId                String
-  provider              Provider         @default(LINKEDIN)
-  accountType           AccountType      @default(PERSONAL)
+  id                   String           @id @default(cuid())
+  userId               String
+  provider             Provider         @default(LINKEDIN)
+  accountType          AccountType      @default(PERSONAL)
   /// OIDC `sub` returned by /v2/userinfo.
-  providerAccountId     String
+  providerAccountId    String
   /// urn:li:person:{sub}
-  memberUrn             String
-  displayName           String?
-  email                 String?
-  pictureUrl            String?
-  scopes                String[]
-  status                ConnectionStatus @default(CONNECTED)
+  memberUrn            String
+  displayName          String?
+  email                String?
+  pictureUrl           String?
+  scopes               String[]
+  status               ConnectionStatus @default(CONNECTED)
   /// The owner must confirm the authorized member is their own personal profile before publishing.
-  ownershipConfirmedAt  DateTime?
-  connectedAt           DateTime         @default(now())
-  expiresAt             DateTime?
-  lastHealthCheckAt     DateTime?
-  lastHealthStatus      String?
-  lastError             String?
+  ownershipConfirmedAt DateTime?
+  connectedAt          DateTime         @default(now())
+  expiresAt            DateTime?
+  lastHealthCheckAt    DateTime?
+  lastHealthStatus     String?
+  lastError            String?
   /// Multi-account publishing is disabled unless explicitly enabled (Module 20).
-  publishingEnabled     Boolean          @default(true)
-  disconnectedAt        DateTime?
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  publishingEnabled    Boolean          @default(true)
+  disconnectedAt       DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   credential         OAuthCredential?
@@ -759,19 +784,19 @@ model OAuthState {
 }
 
 model Integration {
-  id                  String            @id @default(cuid())
-  userId              String
-  type                IntegrationType
-  enabled             Boolean           @default(false)
-  status              IntegrationStatus @default(NOT_CONFIGURED)
-  config              Json?
-  lastCheckedAt       DateTime?
-  lastError           String?
+  id                   String            @id @default(cuid())
+  userId               String
+  type                 IntegrationType
+  enabled              Boolean           @default(false)
+  status               IntegrationStatus @default(NOT_CONFIGURED)
+  config               Json?
+  lastCheckedAt        DateTime?
+  lastError            String?
   /// Optional providers (e.g. Apify) stay disabled until a compliance review is recorded.
   complianceReviewedAt DateTime?
-  complianceNotes     String?
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  complianceNotes      String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   user        User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   credentials IntegrationCredential[]
@@ -800,30 +825,30 @@ model IntegrationCredential {
 // =====================================================================
 
 model Post {
-  id                 String           @id @default(cuid())
+  id                 String          @id @default(cuid())
   userId             String
   connectedAccountId String?
   title              String
-  status             PostStatus       @default(DRAFT)
-  origin             PostOrigin       @default(MANUAL)
-  format             PostFormat       @default(TEXT)
-  category           ContentCategory  @default(OTHER)
-  language           ContentLanguage  @default(EN)
+  status             PostStatus      @default(DRAFT)
+  origin             PostOrigin      @default(MANUAL)
+  format             PostFormat      @default(TEXT)
+  category           ContentCategory @default(OTHER)
+  language           ContentLanguage @default(EN)
   tone               String?
   length             PostLength?
   targetAudience     String?
-  currentVersionId   String?          @unique
+  currentVersionId   String?         @unique
   qualityScore       Int?
   humanScore         Int?
   scheduledAt        DateTime?
   publishedAt        DateTime?
-  linkedinPostUrn    String?          @unique
+  linkedinPostUrn    String?         @unique
   linkedinPostUrl    String?
   sourceType         String?
   sourceRef          String?
-  carouselId         String?          @unique
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  carouselId         String?         @unique
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
   deletedAt          DateTime?
 
   user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -847,31 +872,31 @@ model Post {
 
 /// Immutable content versions. Edits create a new row; approvals bind to a version + content hash.
 model PostVersion {
-  id                 String        @id @default(cuid())
-  postId             String
-  userId             String
-  versionNumber      Int
-  content            String
-  hookAlternatives   Json?
-  selectedHookIndex  Int?
-  cta                String?
-  hashtags           String[]
+  id                String        @id @default(cuid())
+  postId            String
+  userId            String
+  versionNumber     Int
+  content           String
+  hookAlternatives  Json?
+  selectedHookIndex Int?
+  cta               String?
+  hashtags          String[]
   /// SHA-256 over the normalized publishable content (text + hashtags + asset ids).
-  contentHash        String
-  source             VersionSource @default(MANUAL_EDIT)
-  changeNote         String?
-  aiMetadata         Json?
-  humanizerReport    Json?
-  detectorReport     Json?
-  auditReport        Json?
-  humanScore         Int?
-  qualityScore       Int?
-  createdAt          DateTime      @default(now())
+  contentHash       String
+  source            VersionSource @default(MANUAL_EDIT)
+  changeNote        String?
+  aiMetadata        Json?
+  humanizerReport   Json?
+  detectorReport    Json?
+  auditReport       Json?
+  humanScore        Int?
+  qualityScore      Int?
+  createdAt         DateTime      @default(now())
 
-  post      Post       @relation("PostVersions", fields: [postId], references: [id], onDelete: Cascade)
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  currentOf Post?      @relation("PostCurrentVersion")
-  approvals Approval[]
+  post               Post                @relation("PostVersions", fields: [postId], references: [id], onDelete: Cascade)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentOf          Post?               @relation("PostCurrentVersion")
+  approvals          Approval[]
   publishingAttempts PublishingAttempt[]
 
   @@unique([postId, versionNumber])
@@ -879,24 +904,24 @@ model PostVersion {
 }
 
 model PostAsset {
-  id                String          @id @default(cuid())
-  userId            String
-  postId            String?
-  carouselId        String?
-  kind              AssetKind
-  storageProvider   StorageProvider
-  storageKey        String
-  fileName          String
-  mimeType          String
-  sizeBytes         Int
-  sha256            String
-  altText           String?
-  title             String?
+  id                 String          @id @default(cuid())
+  userId             String
+  postId             String?
+  carouselId         String?
+  kind               AssetKind
+  storageProvider    StorageProvider
+  storageKey         String
+  fileName           String
+  mimeType           String
+  sizeBytes          Int
+  sha256             String
+  altText            String?
+  title              String?
   /// urn:li:image:..., urn:li:video:..., urn:li:document:... once uploaded to LinkedIn.
-  linkedinAssetUrn  String?
+  linkedinAssetUrn   String?
   linkedinUploadedAt DateTime?
-  createdAt         DateTime        @default(now())
-  deletedAt         DateTime?
+  createdAt          DateTime        @default(now())
+  deletedAt          DateTime?
 
   user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   post     Post?      @relation(fields: [postId], references: [id], onDelete: SetNull)
@@ -920,19 +945,19 @@ model AssetBlob {
 // =====================================================================
 
 model ContentIdea {
-  id             String           @id @default(cuid())
-  userId         String
-  title          String
-  angle          String?
-  notes          String?
-  theme          String?
-  category       ContentCategory?
-  hookFormulaId  Int?
-  source         IdeaSource       @default(MANUAL)
-  status         IdeaStatus       @default(NEW)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  deletedAt      DateTime?
+  id            String           @id @default(cuid())
+  userId        String
+  title         String
+  angle         String?
+  notes         String?
+  theme         String?
+  category      ContentCategory?
+  hookFormulaId Int?
+  source        IdeaSource       @default(MANUAL)
+  status        IdeaStatus       @default(NEW)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  deletedAt     DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -966,25 +991,25 @@ model ContentPlan {
 }
 
 model ContentCalendarItem {
-  id               String             @id @default(cuid())
-  userId           String
-  planId           String?
-  postId           String?            @unique
-  scheduledFor     DateTime
-  slotType         PlanSlotType
-  category         ContentCategory?
-  theme            String?
-  angle            String
-  hookFormulaId    Int?
-  format           PostFormat         @default(TEXT)
-  targetAudience   String?
-  ctaSuggestion    String?
-  status           CalendarItemStatus @default(PLANNED)
+  id             String             @id @default(cuid())
+  userId         String
+  planId         String?
+  postId         String?            @unique
+  scheduledFor   DateTime
+  slotType       PlanSlotType
+  category       ContentCategory?
+  theme          String?
+  angle          String
+  hookFormulaId  Int?
+  format         PostFormat         @default(TEXT)
+  targetAudience String?
+  ctaSuggestion  String?
+  status         CalendarItemStatus @default(PLANNED)
   /// Where a recommended posting time came from (never invented).
-  timeSource       String?
-  sortOrder        Int                @default(0)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  timeSource     String?
+  sortOrder      Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan ContentPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
@@ -998,24 +1023,24 @@ model ContentCalendarItem {
 // =====================================================================
 
 model Approval {
-  id                 String         @id @default(cuid())
-  userId             String
-  action             ApprovalAction @default(PUBLISH_POST)
-  status             ApprovalStatus @default(PENDING)
-  postId             String?
-  postVersionId      String?
-  commentDraftId     String?
+  id                  String         @id @default(cuid())
+  userId              String
+  action              ApprovalAction @default(PUBLISH_POST)
+  status              ApprovalStatus @default(PENDING)
+  postId              String?
+  postVersionId       String?
+  commentDraftId      String?
   /// Hash of the exact content reviewed. Publishing re-computes and compares it.
-  contentHash        String
-  requestedBy        ActorType      @default(USER)
+  contentHash         String
+  requestedBy         ActorType      @default(USER)
   workflowExecutionId String?
-  decidedById        String?
-  decidedAt          DateTime?
-  decisionNote       String?
-  invalidatedAt      DateTime?
-  invalidationReason String?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  decidedById         String?
+  decidedAt           DateTime?
+  decisionNote        String?
+  invalidatedAt       DateTime?
+  invalidationReason  String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
 
   user               User                @relation("ApprovalOwner", fields: [userId], references: [id], onDelete: Cascade)
   decidedBy          User?               @relation("ApprovalDecider", fields: [decidedById], references: [id], onDelete: SetNull)
@@ -1068,27 +1093,27 @@ model PublishingAttempt {
 // =====================================================================
 
 model CommentDraft {
-  id                    String       @id @default(cuid())
-  userId                String
-  sourcePostUrl         String?
-  sourcePostUrn         String?
-  sourcePostText        String
-  sourceAuthorName      String?
-  sourceAuthorRole      String?
-  analysis              Json?
-  options               Json
-  selectedIndex         Int?
-  selectedText          String?
-  commentType           CommentType?
-  status                DraftStatus  @default(DRAFT)
-  isFollowUp            Boolean      @default(false)
-  parentId              String?
-  humanScore            Int?
-  publishedCommentUrn   String?
-  aiMetadata            Json?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
-  deletedAt             DateTime?
+  id                  String       @id @default(cuid())
+  userId              String
+  sourcePostUrl       String?
+  sourcePostUrn       String?
+  sourcePostText      String
+  sourceAuthorName    String?
+  sourceAuthorRole    String?
+  analysis            Json?
+  options             Json
+  selectedIndex       Int?
+  selectedText        String?
+  commentType         CommentType?
+  status              DraftStatus  @default(DRAFT)
+  isFollowUp          Boolean      @default(false)
+  parentId            String?
+  humanScore          Int?
+  publishedCommentUrn String?
+  aiMetadata          Json?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  deletedAt           DateTime?
 
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   parent    CommentDraft?  @relation("CommentFollowUps", fields: [parentId], references: [id], onDelete: SetNull)
@@ -1155,25 +1180,25 @@ model MessageDraft {
 }
 
 model ConversationImport {
-  id               String             @id @default(cuid())
-  userId           String
-  batchId          String
-  source           String             @default("MANUAL_PASTE")
-  participantName  String
-  participantRole  String?
-  rawText          String
-  bucket           InboxBucket?
-  summary          String?
-  suggestedReply   String?
-  sequenceTells    String[]
-  priority         Int                @default(0)
-  followUpAt       DateTime?
-  status           ConversationStatus @default(NEW)
-  leadId           String?
-  aiMetadata       Json?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  deletedAt        DateTime?
+  id              String             @id @default(cuid())
+  userId          String
+  batchId         String
+  source          String             @default("MANUAL_PASTE")
+  participantName String
+  participantRole String?
+  rawText         String
+  bucket          InboxBucket?
+  summary         String?
+  suggestedReply  String?
+  sequenceTells   String[]
+  priority        Int                @default(0)
+  followUpAt      DateTime?
+  status          ConversationStatus @default(NEW)
+  leadId          String?
+  aiMetadata      Json?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  deletedAt       DateTime?
 
   user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -1187,22 +1212,22 @@ model ConversationImport {
 // =====================================================================
 
 model Carousel {
-  id          String         @id @default(cuid())
-  userId      String
-  topic       String
-  title       String
-  language    ContentLanguage @default(EN)
-  direction   TextDirection  @default(LTR)
-  templateId  String         @default("minimal-light")
-  theme       Json?
-  handle      String?
-  postText    String?
-  status      CarouselStatus @default(DRAFT)
-  pdfAssetId  String?
-  aiMetadata  Json?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  deletedAt   DateTime?
+  id         String          @id @default(cuid())
+  userId     String
+  topic      String
+  title      String
+  language   ContentLanguage @default(EN)
+  direction  TextDirection   @default(LTR)
+  templateId String          @default("minimal-light")
+  theme      Json?
+  handle     String?
+  postText   String?
+  status     CarouselStatus  @default(DRAFT)
+  pdfAssetId String?
+  aiMetadata Json?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  deletedAt  DateTime?
 
   user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   slides CarouselSlide[]
@@ -1232,25 +1257,25 @@ model CarouselSlide {
 // =====================================================================
 
 model Lead {
-  id                String     @id @default(cuid())
-  userId            String
-  fullName          String
-  linkedinUrl       String?
-  company           String?
-  jobTitle          String?
-  industry          String?
-  location          String?
-  source            LeadSource @default(MANUAL)
-  notes             String?
-  status            LeadStatus @default(NEW)
-  lastInteractionAt DateTime?
-  followUpAt        DateTime?
-  aiSummary         String?
+  id                 String     @id @default(cuid())
+  userId             String
+  fullName           String
+  linkedinUrl        String?
+  company            String?
+  jobTitle           String?
+  industry           String?
+  location           String?
+  source             LeadSource @default(MANUAL)
+  notes              String?
+  status             LeadStatus @default(NEW)
+  lastInteractionAt  DateTime?
+  followUpAt         DateTime?
+  aiSummary          String?
   aiSuggestedActions Json?
-  aiUpdatedAt       DateTime?
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
-  deletedAt         DateTime?
+  aiUpdatedAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  deletedAt          DateTime?
 
   user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   tags          LeadTag[]
@@ -1309,16 +1334,16 @@ model AutomationWorkflow {
 }
 
 model WorkflowStep {
-  id          String             @id @default(cuid())
-  workflowId  String
-  position    Int
-  actionType  WorkflowActionType
-  name        String?
-  config      Json?
-  onFailure   StepFailurePolicy  @default(STOP)
-  maxRetries  Int                @default(2)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  id         String             @id @default(cuid())
+  workflowId String
+  position   Int
+  actionType WorkflowActionType
+  name       String?
+  config     Json?
+  onFailure  StepFailurePolicy  @default(STOP)
+  maxRetries Int                @default(2)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
 
   workflow AutomationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
 
@@ -1326,24 +1351,24 @@ model WorkflowStep {
 }
 
 model WorkflowExecution {
-  id                String          @id @default(cuid())
+  id                String              @id @default(cuid())
   workflowId        String
   userId            String
   triggerType       WorkflowTriggerType
-  triggeredBy       TriggerSource   @default(USER)
-  status            ExecutionStatus @default(QUEUED)
-  idempotencyKey    String          @unique
-  currentStep       Int             @default(0)
-  attempt           Int             @default(1)
+  triggeredBy       TriggerSource       @default(USER)
+  status            ExecutionStatus     @default(QUEUED)
+  idempotencyKey    String              @unique
+  currentStep       Int                 @default(0)
+  attempt           Int                 @default(1)
   parentExecutionId String?
   externalRunId     String?
   context           Json?
   error             String?
-  cancelRequested   Boolean         @default(false)
+  cancelRequested   Boolean             @default(false)
   startedAt         DateTime?
   finishedAt        DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
 
   workflow AutomationWorkflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
   user     User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1612,4 +1637,96 @@ model Report {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type, createdAt])
+}
+
+// =====================================================================
+// Career: CV analysis and personal job search (job seeker, never recruiting)
+// =====================================================================
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+  UNKNOWN
+}
+
+enum JobSource {
+  MANUAL
+  JSEARCH
+}
+
+/// NEW = found, SAVED = kept, APPLIED / INTERVIEW / OFFER / REJECTED = application tracker, DISMISSED = not interested.
+enum JobStage {
+  NEW
+  SAVED
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+  DISMISSED
+}
+
+/// The owner's CV and career targets, used to match jobs and tailor applications.
+model CareerProfile {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  cvFileName         String?
+  /// Text extracted from the uploaded CV (the file itself is not kept).
+  cvText             String?
+  /// Claude's structured reading of the CV (see src/services/career.ts CvAnalysis).
+  analysis           Json?
+  analyzedAt         DateTime?
+  targetRoles        String[]  @default([])
+  targetLocations    String[]  @default([])
+  /// REMOTE | HYBRID | ONSITE | ANY
+  workModePreference String    @default("ANY")
+  salaryMin          Int?
+  salaryCurrency     String?
+  /// e.g. "junior", "mid", "senior", "lead"
+  experienceLevel    String?
+  lastSearchAt       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// One job the owner found, saved or applied to, with its match analysis and tailored documents.
+model JobOpportunity {
+  id             String    @id @default(cuid())
+  userId         String
+  source         JobSource @default(MANUAL)
+  /// Provider id (JSearch job_id); null for pasted jobs.
+  externalId     String?
+  url            String?
+  applyUrl       String?
+  title          String
+  company        String?
+  location       String?
+  workMode       WorkMode  @default(UNKNOWN)
+  employmentType String?
+  salaryMin      Int?
+  salaryMax      Int?
+  salaryCurrency String?
+  salaryPeriod   String?
+  description    String
+  postedAt       DateTime?
+  stage          JobStage  @default(NEW)
+  matchScore     Int?
+  /// {summary, strengths[], gaps[], keywords[], recommendation}
+  matchAnalysis  Json?
+  tailoredCv     String?
+  coverLetter    String?
+  /// {questions: [{question, why, answer}], tips[]}
+  interviewPrep  Json?
+  appliedAt      DateTime?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, externalId])
+  @@index([userId, stage])
 }

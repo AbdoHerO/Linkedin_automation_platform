@@ -5,13 +5,12 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
+// Minimal settings (docs/REDESIGN_PLAN.md): voice and career facts moved to Profile; team advocacy is out of scope.
 const ITEMS = [
   { href: "/settings", label: "General" },
-  { href: "/settings/voice", label: "Voice profile" },
-  { href: "/settings/story-bank", label: "Story bank" },
-  { href: "/settings/policies", label: "Policies" },
-  { href: "/settings/advocacy", label: "Team advocacy" },
-  { href: "/settings/system", label: "System & audit" },
+  { href: "/integrations", label: "LinkedIn connection" },
+  { href: "/settings/policies", label: "Advanced: policies" },
+  { href: "/settings/system", label: "Advanced: system & audit" },
 ];
 
 export function SettingsNav() {

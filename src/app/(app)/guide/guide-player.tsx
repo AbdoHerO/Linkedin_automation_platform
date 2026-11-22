@@ -82,7 +82,7 @@ export function GuidePlayer({ available }: { available: boolean }) {
           </ol>
           <p className="mt-3 px-2 text-xs text-muted-foreground">
             The figures shown in the video are demo data. Open any page from the{" "}
-            <Link href="/overview" className="underline underline-offset-2">
+            <Link href="/content" className="underline underline-offset-2">
               sidebar
             </Link>{" "}
             to try it with your own.

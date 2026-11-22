@@ -16,7 +16,7 @@ const loginSchema = z.object({
 function safeNext(next: string | undefined): string {
   // Only allow same-site relative paths (prevents open redirects).
   if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) return next;
-  return "/overview";
+  return "/content";
 }
 
 export async function loginAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -73,7 +73,7 @@ export async function setupOwnerAction(_prev: ActionResult | null, formData: For
     await signIn("credentials", {
       email: parsed.data.email,
       password: parsed.data.password,
-      redirectTo: "/overview?welcome=1",
+      redirectTo: "/content?welcome=1",
     });
   } catch (error) {
     if (error instanceof AuthError) {

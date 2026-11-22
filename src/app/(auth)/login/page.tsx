@@ -39,7 +39,7 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
     );
   }
   if (!(await hasAnyUser())) redirect("/setup");
-  if (await getCurrentUser()) redirect("/overview");
+  if (await getCurrentUser()) redirect("/content");
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
   return <LoginForm next={next} />;

@@ -10,7 +10,7 @@ export async function NotificationBell() {
   const unread = await db.notification.count({ where: { userId: user.id, readAt: null } });
   return (
     <Button variant="ghost" size="icon" asChild aria-label={`Notifications (${unread} unread)`}>
-      <Link href="/overview#notifications" className="relative">
+      <Link href="/content#notifications" className="relative">
         <Bell />
         {unread > 0 ? (
           <span className="absolute end-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-[#0A66C2] px-1 text-[10px] font-semibold leading-4 text-white">

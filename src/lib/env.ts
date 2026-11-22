@@ -17,6 +17,8 @@ export type EnvGroup =
   | "LinkedIn OAuth"
   | "Security"
   | "Background Jobs"
+  | "Optional OpenAI (post images)"
+  | "Optional job search (JSearch)"
   | "Optional Apify Integration"
   | "Optional Publora Integration"
   | "Scheduled Jobs Security"
@@ -201,6 +203,33 @@ export const ENV_SPECS: EnvVarSpec[] = [
     description: "Trigger.dev project ref (proj_...).",
   },
   {
+    name: "OPENAI_API_KEY",
+    group: "Optional OpenAI (post images)",
+    requirement: "optional",
+    secret: true,
+    feature: "AI-illustrated post images (GPT Image). Without it, posts use the built-in image templates.",
+    description: "OpenAI API key (platform.openai.com). Billed per image by OpenAI.",
+    validate: minLength(20),
+  },
+  {
+    name: "OPENAI_IMAGE_MODEL",
+    group: "Optional OpenAI (post images)",
+    requirement: "optional",
+    secret: false,
+    feature: "Image model selection",
+    description: "OpenAI image model. Defaults to gpt-image-1.",
+    defaultValue: "gpt-image-1",
+  },
+  {
+    name: "JSEARCH_API_KEY",
+    group: "Optional job search (JSearch)",
+    requirement: "optional",
+    secret: true,
+    feature: "Automatic job discovery on the Jobs page. Without it, you add jobs by pasting an ad or a link.",
+    description: "RapidAPI key subscribed to the JSearch API (rapidapi.com, free tier available).",
+    validate: minLength(20),
+  },
+  {
     name: "APIFY_TOKEN",
     group: "Optional Apify Integration",
     requirement: "optional",
@@ -372,6 +401,8 @@ export const features = {
   s3: () =>
     Boolean(raw("S3_BUCKET") && raw("S3_ACCESS_KEY_ID") && raw("S3_SECRET_ACCESS_KEY") && raw("S3_REGION")),
   cron: () => Boolean(raw("CRON_SECRET")),
+  openaiImages: () => Boolean(raw("OPENAI_API_KEY")),
+  jobSearch: () => Boolean(raw("JSEARCH_API_KEY")),
 };
 
 export const appUrlSchema = z.string().url();
