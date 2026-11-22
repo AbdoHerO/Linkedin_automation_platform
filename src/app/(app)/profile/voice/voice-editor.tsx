@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { generateVoiceAction, saveVoiceAction } from "../actions";
+import { generateVoiceAction, saveVoiceAction } from "@/app/(app)/settings/actions";
 
 interface VoiceView {
   version: number;
@@ -110,7 +110,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel>What you sell / do, in one sentence</FieldLabel>
+              <FieldLabel>What you do, in one sentence</FieldLabel>
               <Input value={answers.whatISell} onChange={(e) => setAnswers({ ...answers, whatISell: e.target.value })} />
             </Field>
             <Field>
@@ -194,7 +194,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
               <Input value={v.targetAudience} onChange={(e) => set("targetAudience", e.target.value)} />
             </Field>
             <Field>
-              <FieldLabel>What you sell</FieldLabel>
+              <FieldLabel>What you do or offer</FieldLabel>
               <Input value={v.whatISell} onChange={(e) => set("whatISell", e.target.value)} />
             </Field>
             <Field>

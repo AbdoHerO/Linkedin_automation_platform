@@ -7,15 +7,15 @@ import { getVoiceProfile, VOICE_TEMPLATE } from "@/services/settings";
 
 import { VoiceEditor } from "./voice-editor";
 
-export const metadata = { title: "Voice profile" };
+export const metadata = { title: "My voice" };
 export const maxDuration = 300;
 
 export default function VoicePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Voice profile"
-        description="Every writer (posts, comments, replies, repurposing) reads this profile. Paste three of your own posts and Claude writes your voice.md — then edit it freely."
+        title="My voice"
+        description="Every AI writer (posts, comments, replies, messages) reads this. Paste three of your own posts and Claude writes your voice profile, then edit it freely."
       />
       <Suspense fallback={<PageSkeleton rows={3} />}>
         <VoiceContent />

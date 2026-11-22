@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { PendingButton } from "@/components/app/form-controls";
 import { EmptyState } from "@/components/app/states";
-import { humanizeEnum } from "@/components/app/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { captureAnswerAction, deleteStoryAction, nextQuestionAction, saveStoryAction } from "../actions";
+import { captureAnswerAction, deleteStoryAction, nextQuestionAction, saveStoryAction } from "@/app/(app)/settings/actions";
 
 type Kind = "ROLE" | "RECEIPT" | "TURNING_POINT" | "SCAR" | "POSITION";
 const KINDS: Array<{ value: Kind; label: string; hint: string }> = [
@@ -36,17 +35,17 @@ interface Story {
   updatedAt: string;
 }
 
-export function StoryBank({ stories, aiConfigured }: { stories: Story[]; aiConfigured: boolean }) {
+export function CareerFacts({ stories, aiConfigured }: { stories: Story[]; aiConfigured: boolean }) {
   const [draft, setDraft] = useState<{ kind: Kind; title: string; body: string; numbers: string }>({ kind: "RECEIPT", title: "", body: "", numbers: "" });
   const [transcript, setTranscript] = useState<Array<{ q: string; a: string }>>([]);
   const [question, setQuestion] = useState<{ question: string; why: string; pressed: boolean } | null>(null);
   const [answer, setAnswer] = useState("");
 
-  const save = useServerAction(saveStoryAction, { onSuccess: () => setDraft({ kind: draft.kind, title: "", body: "", numbers: "" }) });
-  const remove = useServerAction(deleteStoryAction);
+  const save = useServerAction(saveStoryAction, { success: "Career fact saved.", onSuccess: () => setDraft({ kind: draft.kind, title: "", body: "", numbers: "" }) });
+  const remove = useServerAction(deleteStoryAction, { success: "Career fact removed." });
   const next = useServerAction(nextQuestionAction, { success: null, onSuccess: (q) => setQuestion({ question: q.question, why: q.why, pressed: false }) });
   const capture = useServerAction(captureAnswerAction, {
-    success: (r) => (r.saved ? `Saved ${r.saved} entr${r.saved === 1 ? "y" : "ies"} to your bank.` : "Noted."),
+    success: (r) => (r.saved ? `Saved ${r.saved} career fact${r.saved === 1 ? "" : "s"}.` : "Noted."),
     onSuccess: (r) => {
       const asked = question!;
       setTranscript((t) => [...t, { q: asked.question, a: answer }]);
@@ -60,7 +59,7 @@ export function StoryBank({ stories, aiConfigured }: { stories: Story[]; aiConfi
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-4">
         {stories.length === 0 ? (
-          <EmptyState title="Your story bank is empty" description="Add entries manually or run a short interview. Writers ask for missing facts instead of inventing them." />
+          <EmptyState title="No career facts yet" description="Add them by hand or answer a short interview. Writers ask for missing facts instead of inventing them." />
         ) : (
           KINDS.map((k) => {
             const items = stories.filter((s) => s.kind === k.value);
@@ -78,7 +77,7 @@ export function StoryBank({ stories, aiConfigured }: { stories: Story[]; aiConfi
                         <p dir="auto" className="whitespace-pre-wrap text-sm">{s.body}</p>
                         {s.numbers ? <Badge variant="outline">{s.numbers}</Badge> : null}
                       </div>
-                      <Button size="icon" variant="ghost" aria-label="Delete entry" onClick={() => remove.run({ id: s.id })}>
+                      <Button size="icon" variant="ghost" aria-label="Delete this fact" onClick={() => remove.run({ id: s.id })}>
                         <Trash2 />
                       </Button>
                     </CardContent>
@@ -153,11 +152,11 @@ export function StoryBank({ stories, aiConfigured }: { stories: Story[]; aiConfi
               disabled={!draft.title.trim() || !draft.body.trim()}
               onClick={() => save.run({ kind: draft.kind, title: draft.title, body: draft.body, numbers: draft.numbers || null })}
             >
-              Save to bank
+              Save fact
             </PendingButton>
           </CardFooter>
         </Card>
-        <p className="text-xs text-muted-foreground">{humanizeEnum("STORY_BANK")} entries are used by the Post Writer, Repurposer and workflows (least-used first).</p>
+        <p className="text-xs text-muted-foreground">Your career facts are used by the post writer, the repurposer and daily generation (least-used first).</p>
       </div>
     </div>
   );

@@ -38,6 +38,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Pages merged into the four sections (docs/REDESIGN_PLAN.md §3) keep working from old links and bookmarks.
+  // Temporary (307) while the redesign settles. Query strings are passed through to the destination.
+  async redirects() {
+    return [
+      // Profile: the voice profile and the story bank moved out of Settings.
+      { source: "/settings/voice", destination: "/profile/voice", permanent: false },
+      { source: "/settings/story-bank", destination: "/profile/facts", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;
