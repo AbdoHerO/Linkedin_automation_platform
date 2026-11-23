@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, CornerDownRight, ExternalLink, Send, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, CornerDownRight, ExternalLink, Send, ShieldCheck, ThumbsUp, Trash2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { CopyButton } from "@/components/app/copy-button";
@@ -8,7 +8,7 @@ import { CharCount, PendingButton } from "@/components/app/form-controls";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ContentTextarea } from "@/components/engagement/content-textarea";
 import { DetectorDetails, FlagList, NeedsInputList } from "@/components/engagement/detector-details";
-import { commentTypeLabel, formatUtc, textDir } from "@/lib/engagement/formats";
+import { commentTypeLabel, formatUtc, likeHint, textDir } from "@/lib/engagement/formats";
 import type { CommentDraftView, CommentPublishingView } from "@/components/engagement/types";
 import {
   AlertDialog,
@@ -54,7 +54,7 @@ export function CommentDraftCard({
   const editable = draft.status === "DRAFT" || draft.status === "APPROVED";
   const posted = draft.status === "POSTED_MANUALLY" || draft.status === "PUBLISHED";
   const select = useServerAction(selectCommentOptionAction, { success: "Option selected." });
-  const markPosted = useServerAction(markCommentPostedAction, { success: "Marked as posted manually." });
+  const markPosted = useServerAction(markCommentPostedAction, { success: "Marked as posted by you." });
   const discard = useServerAction(discardCommentAction, { success: "Draft discarded." });
   const dir = textDir(draft.language);
   const title = draft.isFollowUp
@@ -71,7 +71,7 @@ export function CommentDraftCard({
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate font-medium">{title}</span>
-              <StatusBadge status={draft.status} label={draft.status === "POSTED_MANUALLY" ? "Posted manually" : undefined} />
+              <StatusBadge status={draft.status} label={draft.status === "POSTED_MANUALLY" ? "Posted by you" : undefined} />
               {draft.mode === "batch" && draft.postNumber ? <Badge variant="outline">Batch · post {draft.postNumber}</Badge> : null}
               {draft.commentType ? <Badge variant="secondary">{commentTypeLabel(draft.commentType)}</Badge> : null}
               {draft.alreadyThisWeek > 0 || draft.duplicateInBatch ? (
@@ -120,11 +120,7 @@ export function CommentDraftCard({
             </div>
           ) : null}
 
-          {draft.skipSuggestion ? (
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs">
-              <strong>Consider skipping:</strong> {draft.skipSuggestion}
-            </p>
-          ) : null}
+          <LikeHintNote draft={draft} />
           {draft.alreadyThisWeek > 0 || draft.duplicateInBatch ? (
             <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs">
               {draft.duplicateInBatch ? "This author appears more than once in this round. " : ""}
@@ -190,13 +186,13 @@ export function CommentDraftCard({
           {draft.selectedText ? (
             <SelectedComment key={`${draft.selectedText}-${draft.status}`} draft={draft} editable={editable} />
           ) : editable ? (
-            <p className="text-xs text-muted-foreground">Choose an option (“Use this”) to edit it and mark it as posted.</p>
+            <p className="text-xs text-muted-foreground">Choose one (“Use this”), copy it, post it on LinkedIn, then press “I posted it”.</p>
           ) : null}
 
           {editable ? (
             <div className="flex flex-wrap items-center gap-2 border-t pt-3">
               <PendingButton size="sm" pending={markPosted.pending} disabled={!draft.selectedText} onClick={() => markPosted.run({ id: draft.id })}>
-                <Check /> Mark as posted manually
+                <Check /> I posted it
               </PendingButton>
               <PendingButton size="sm" variant="ghost" pending={discard.pending} onClick={() => discard.run({ id: draft.id })}>
                 <Trash2 /> Discard
@@ -223,6 +219,21 @@ export function CommentDraftCard({
         </CardContent>
       ) : null}
     </Card>
+  );
+}
+
+/** "Worth a like?": honest advice only. The app cannot like a post; the owner does it on LinkedIn. */
+function LikeHintNote({ draft }: { draft: CommentDraftView }) {
+  const hint = likeHint(draft);
+  if (!hint) return null;
+  const likeOnly = hint.kind === "LIKE_ONLY";
+  return (
+    <div className={cn("flex gap-2 rounded-lg border p-2 text-xs", likeOnly ? "border-amber-500/30 bg-amber-500/5" : "border-sky-500/30 bg-sky-500/5")}>
+      <ThumbsUp className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+      <p>
+        <span className="text-muted-foreground">Worth a like?</span> <strong>{hint.title}.</strong> {hint.detail} <span className="text-muted-foreground">You like posts on LinkedIn yourself: the app cannot.</span>
+      </p>
+    </div>
   );
 }
 

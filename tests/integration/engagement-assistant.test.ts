@@ -11,7 +11,7 @@ import {
   triageInbox,
   triageReplies,
 } from "@/agents/engagement-agent";
-import { toCommentDraftView, toReplyDraftView } from "@/app/(app)/engagement-assistant/views";
+import { toCommentDraftView, toReplyDraftView } from "@/app/(app)/engagement/views";
 import { toConversationView, toMessageDraftView } from "@/app/(app)/inbox/views";
 import { toHookTemplateView } from "@/app/(app)/studio/hooks/views";
 import { parseConversations, parsePastedComments } from "@/lib/engagement/formats";

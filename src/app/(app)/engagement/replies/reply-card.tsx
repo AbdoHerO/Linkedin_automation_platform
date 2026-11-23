@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { useServerAction } from "@/hooks/use-server-action";
 import { cn } from "@/lib/utils";
 
-import { createLeadFromReplyAction, discardReplyAction, editReplyAction, markReplyPostedAction, selectReplyAction } from "./actions";
+import { createLeadFromReplyAction, discardReplyAction, editReplyAction, markReplyPostedAction, selectReplyAction } from "../actions";
 
 export function ReplyCard({ reply }: { reply: ReplyDraftView }) {
   const editable = reply.status === "DRAFT" || reply.status === "APPROVED";

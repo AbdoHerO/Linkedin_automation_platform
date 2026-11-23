@@ -18,7 +18,7 @@ import { ThreadCheckForm, ThreadResult } from "./thread-check-form";
 
 const TABS = ["engagers", "threads", "apify"] as const;
 
-export async function EngagementContent({ searchParams }: { searchParams: PageProps<"/engagement">["searchParams"] }) {
+export async function EngagementMonitor({ searchParams }: { searchParams: PageProps<"/engagement/people">["searchParams"] }) {
   const user = await requireUser();
   const params = await searchParams;
   const requested = Array.isArray(params.tab) ? params.tab[0] : params.tab;

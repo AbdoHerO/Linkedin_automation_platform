@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { createEngagementImportAction } from "./actions";
+import { createEngagementImportAction } from "./monitor-actions";
 
 const ENGAGER_PLACEHOLDER = `One person per line: Name — Headline
 Jane Doe — Head of Growth at Acme SaaS

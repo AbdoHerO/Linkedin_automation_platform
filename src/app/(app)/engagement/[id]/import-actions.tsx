@@ -10,7 +10,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { analyzeEngagementAction, deleteEngagementImportAction } from "../actions";
+import { analyzeEngagementAction, deleteEngagementImportAction } from "../people/monitor-actions";
 
 export function AnalyzeForm({ importId, defaultIcp, analysed, people }: { importId: string; defaultIcp: string | null; analysed: boolean; people: number }) {
   const [icp, setIcp] = useState("");
@@ -50,7 +50,7 @@ export function AnalyzeForm({ importId, defaultIcp, analysed, people }: { import
 
 export function DeleteImportButton({ importId }: { importId: string }) {
   const router = useRouter();
-  const remove = useServerAction(deleteEngagementImportAction, { onSuccess: () => router.push("/engagement") });
+  const remove = useServerAction(deleteEngagementImportAction, { onSuccess: () => router.push("/engagement/people") });
   return (
     <Button
       variant="ghost"

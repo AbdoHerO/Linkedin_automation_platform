@@ -45,6 +45,9 @@ const nextConfig: NextConfig = {
       // Profile: the voice profile and the story bank moved out of Settings.
       { source: "/settings/voice", destination: "/profile/voice", permanent: false },
       { source: "/settings/story-bank", destination: "/profile/facts", permanent: false },
+      // Engagement: Comments & Replies became the Comments and Replies tabs (the old ?tab= picks the tab).
+      { source: "/engagement-assistant", has: [{ type: "query", key: "tab", value: "replies" }], destination: "/engagement/replies", permanent: false },
+      { source: "/engagement-assistant", destination: "/engagement", permanent: false },
     ];
   },
 };

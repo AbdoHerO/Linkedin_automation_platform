@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { fetchViaApifyAction } from "./actions";
+import { fetchViaApifyAction } from "./monitor-actions";
 
 const COST_PER_RESULT = 0.005;
 

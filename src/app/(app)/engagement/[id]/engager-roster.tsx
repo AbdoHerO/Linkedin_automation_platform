@@ -10,8 +10,8 @@ import { PendingButton } from "@/components/app/form-controls";
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { addEngagerToCrmAction } from "../actions";
-import { TIER_LABELS, TierBadge } from "../stage-badge";
+import { addEngagerToCrmAction } from "../people/monitor-actions";
+import { TIER_LABELS, TierBadge } from "../people/stage-badge";
 
 export interface RosterRow {
   index: number;

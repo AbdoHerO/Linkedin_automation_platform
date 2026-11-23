@@ -2,21 +2,21 @@ import { Suspense } from "react";
 
 import { PageHeader, PageSkeleton } from "@/components/app/states";
 
-import { EngagementContent } from "./content";
+import { CommentsContent } from "./comments-content";
 
-export const metadata = { title: "Engagement Monitor" };
-// ICP analysis and thread follow-up drafts call Claude from this page's Server Actions.
+export const metadata = { title: "Comments" };
+// Drafting calls Claude (Server Actions inherit the page's maximum duration).
 export const maxDuration = 300;
 
-export default function EngagementPage({ searchParams }: PageProps<"/engagement">) {
+export default function EngagementCommentsPage({ searchParams }: PageProps<"/engagement">) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Engagement Monitor"
-        description="See who engaged with your own posts, how they fit your ICP, which comments still need your reply, and when to follow up on threads you joined. Every follow-up is a suggestion you act on yourself — nothing is sent automatically."
+        title="Comments"
+        description="Paste a post you want to comment on and get suggestions in your voice. Copy one, post it on LinkedIn yourself, then press “I posted it”."
       />
       <Suspense fallback={<PageSkeleton rows={4} />}>
-        <EngagementContent searchParams={searchParams} />
+        <CommentsContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

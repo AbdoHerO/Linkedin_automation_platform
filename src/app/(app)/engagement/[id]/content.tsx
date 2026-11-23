@@ -11,7 +11,7 @@ import { AppError } from "@/lib/errors";
 import { APIFY_DATA_LABEL } from "@/lib/integrations/apify";
 import { getDefaultIcp, getEngagementImport, readAnalysis, readItems } from "@/services/engagement-monitor";
 
-import { SourceBadge, TIER_LABELS } from "../stage-badge";
+import { SourceBadge, TIER_LABELS } from "../people/stage-badge";
 import { EngagerRoster, type RosterRow } from "./engager-roster";
 import { AnalyzeForm, DeleteImportButton } from "./import-actions";
 

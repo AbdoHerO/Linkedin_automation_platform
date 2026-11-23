@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { triageRepliesAction } from "./actions";
+import { triageRepliesAction } from "../actions";
 
 const PASTE_PLACEHOLDER = `Sarah Chen — VP Sales at Acme
 We have the same problem with proposals. How did you fix the pricing part?
@@ -61,7 +61,7 @@ export function ReplyComposer({
     onSuccess: (d) => {
       setPasted("");
       setRows([{ name: "", role: "", text: "" }]);
-      router.replace(`/engagement-assistant?tab=replies&batch=${d.batchId}`, { scroll: false });
+      router.replace(`/engagement/replies?batch=${d.batchId}`, { scroll: false });
     },
   });
 

@@ -2,110 +2,195 @@
 
 import { z } from "zod";
 
-import { analyzeEngagementImport, checkThread } from "@/agents/insights-agent";
+import { draftComment, draftCommentBatch, draftFollowUpComment, editCommentText, triageReplies } from "@/agents/engagement-agent";
+import { MAX_COMMENTS_PER_BATCH, parseBatchPosts, parsePastedComments } from "@/lib/engagement/formats";
 import { runAction } from "@/lib/actions";
-import { addEngagerToCrm, createEngagementImport, deleteEngagementImport, fetchEngagementViaApify } from "@/services/engagement-monitor";
+import { AppError } from "@/lib/errors";
+import {
+  approveCommentPublication,
+  discardCommentDraft,
+  markCommentPostedManually,
+  publishCommentViaApi,
+  requestCommentApproval,
+  selectCommentOption,
+} from "@/services/comments";
+import { createLeadFromReply, discardReplyDraft, markReplyPostedManually, saveReplyEdit, selectReplySuggestion } from "@/services/replies";
 
-const id = z.string().min(1).max(64);
-const optionalText = (max: number) => z.string().max(max).optional();
+const languageEnum = z.enum(["EN", "FR", "AR", "DARIJA"]);
+const idSchema = z.string().trim().min(1).max(64);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v ? v : null));
 
-const importSchema = z.object({
-  kind: z.enum(["ENGAGERS", "COMMENT_THREAD"]),
-  postUrl: optionalText(500),
-  postText: optionalText(10_000),
-  rawText: z.string().min(1, "Paste the engagement data").max(100_000, "Pasted text is limited to 100,000 characters"),
-  ownerName: optionalText(120),
-  defaultType: z.enum(["liker", "commenter", "reposter", "unknown"]).optional(),
+// ---------------------------------------------------------------------------------------------
+// Comments (Module 10)
+// ---------------------------------------------------------------------------------------------
+
+const commentSchema = z.object({
+  postText: z.string().trim().min(20, "Paste the post text (at least a sentence).").max(6000),
+  postUrl: optionalText(2000),
+  authorName: optionalText(120),
+  authorRole: optionalText(200),
+  angle: optionalText(2000),
+  language: languageEnum,
+  optionCount: z.union([z.literal(2), z.literal(3)]).default(2),
 });
 
-export async function createEngagementImportAction(input: unknown) {
+export async function draftCommentAction(input: z.input<typeof commentSchema>) {
   return runAction(
     async (user) => {
-      const data = importSchema.parse(input);
-      const row = await createEngagementImport(user.id, { ...data, postUrl: data.postUrl || null, postText: data.postText || null, ownerName: data.ownerName || null });
-      return { id: row.id };
+      const data = commentSchema.parse(input);
+      return draftComment({ userId: user.id }, data);
     },
-    { message: "Engagement saved" },
+    { refresh: false },
   );
 }
 
-export async function analyzeEngagementAction(importId: string, input: unknown) {
+const batchSchema = z.object({
+  raw: z.string().max(80_000),
+  angle: optionalText(2000),
+  language: languageEnum,
+});
+
+export async function draftCommentBatchAction(input: z.input<typeof batchSchema>) {
   return runAction(
     async (user) => {
-      const { icp } = z.object({ icp: optionalText(3000) }).parse(input ?? {});
-      const analysis = await analyzeEngagementImport({ userId: user.id }, id.parse(importId), { icp: icp || null });
-      return { tiers: analysis.tiers };
+      const data = batchSchema.parse(input);
+      const { posts } = parseBatchPosts(data.raw);
+      return draftCommentBatch({ userId: user.id }, { posts, angle: data.angle, language: data.language });
     },
-    { message: "ICP analysis ready" },
+    { refresh: false },
   );
 }
 
-export async function addEngagerToCrmAction(importId: string, index: number) {
+const followUpSchema = z.object({
+  parentId: idSchema,
+  reply: z.string().trim().min(2, "Paste the reply you got.").max(3000),
+  replierName: optionalText(120),
+});
+
+export async function draftFollowUpAction(input: z.input<typeof followUpSchema>) {
   return runAction(async (user) => {
-    const res = await addEngagerToCrm(user.id, id.parse(importId), z.number().int().min(1).max(10_000).parse(index));
-    return { leadId: res.lead.id, alreadyAdded: res.alreadyAdded };
+    const data = followUpSchema.parse(input);
+    return draftFollowUpComment({ userId: user.id }, data);
   });
 }
 
-export async function deleteEngagementImportAction(importId: string) {
-  return runAction(
-    async (user) => {
-      await deleteEngagementImport(user.id, id.parse(importId));
-      return null;
-    },
-    { message: "Import deleted" },
-  );
-}
-
-const isoDate = z.string().refine((v) => !Number.isNaN(new Date(v).getTime()), "Enter a valid date and time");
-
-const threadSchema = z.object({
-  postUrl: optionalText(500),
-  postAuthor: z.string().trim().min(1, "Who wrote the post?").max(120),
-  postAuthorHeadline: optionalText(300),
-  postText: optionalText(10_000),
-  myComment: z.string().trim().min(1, "Paste your comment").max(3000),
-  commentedAt: isoDate,
-  authorReply: optionalText(3000),
-  authorRepliedAt: z.union([z.literal(""), isoDate]).optional(),
-  myRepliesInThread: z.number().int().min(0).max(20).default(0),
-  authorDeletedReply: z.boolean().default(false),
-  language: z.enum(["EN", "FR", "AR", "DARIJA"]).default("EN"),
-});
-
-export async function checkThreadAction(input: unknown) {
+export async function selectCommentOptionAction(input: { id: string; index: number }) {
   return runAction(async (user) => {
-    const data = threadSchema.parse(input);
-    return checkThread(
-      { userId: user.id },
-      {
-        ...data,
-        postUrl: data.postUrl || null,
-        postText: data.postText || null,
-        postAuthorHeadline: data.postAuthorHeadline || null,
-        authorReply: data.authorReply || null,
-        commentedAt: new Date(data.commentedAt),
-        authorRepliedAt: data.authorRepliedAt ? new Date(data.authorRepliedAt) : null,
-      },
-    );
+    const data = z.object({ id: idSchema, index: z.number().int().min(0).max(5) }).parse(input);
+    await selectCommentOption(user.id, data.id, data.index);
   });
 }
 
-const fetchSchema = z.object({
-  kind: z.enum(["ENGAGERS", "COMMENT_THREAD"]),
-  postUrl: z.string().trim().min(1, "Enter your post URL").max(500),
-  ownPostConfirmed: z.boolean(),
-  maxItems: z.number().int().min(1).max(200).default(50),
-  ownerName: optionalText(120),
+export async function editCommentAction(input: { id: string; text: string }) {
+  return runAction(async (user) => {
+    const data = z.object({ id: idSchema, text: z.string().trim().min(1, "The comment cannot be empty.").max(1250) }).parse(input);
+    await editCommentText({ userId: user.id }, data.id, data.text);
+  });
+}
+
+export async function markCommentPostedAction(input: { id: string }) {
+  return runAction(async (user) => {
+    await markCommentPostedManually(user.id, idSchema.parse(input.id));
+  });
+}
+
+export async function discardCommentAction(input: { id: string }) {
+  return runAction(async (user) => {
+    await discardCommentDraft(user.id, idSchema.parse(input.id));
+  });
+}
+
+export async function requestCommentApprovalAction(input: { id: string }) {
+  return runAction(async (user) => {
+    const approval = await requestCommentApproval(user.id, idSchema.parse(input.id));
+    return { approvalId: approval.id };
+  });
+}
+
+export async function approveCommentAction(input: { approvalId: string; expectedText: string }) {
+  return runAction(async (user) => {
+    const data = z.object({ approvalId: idSchema, expectedText: z.string().max(1250) }).parse(input);
+    await approveCommentPublication(user.id, data.approvalId, data.expectedText);
+  });
+}
+
+export async function publishCommentAction(input: { id: string; confirmed: boolean }) {
+  return runAction(async (user) => {
+    const data = z.object({ id: idSchema, confirmed: z.literal(true, { error: "Confirm before publishing." }) }).parse(input);
+    return publishCommentViaApi(user.id, data.id, { confirmed: data.confirmed });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Replies (Module 11)
+// ---------------------------------------------------------------------------------------------
+
+const rowSchema = z.object({
+  name: z.string().trim().min(1, "Name is required.").max(120),
+  role: optionalText(200),
+  text: z.string().trim().min(1, "Comment text is required.").max(3000),
 });
 
-export async function fetchViaApifyAction(input: unknown) {
+const repliesSchema = z.object({
+  postId: optionalText(64),
+  postText: optionalText(6000),
+  threadUrl: optionalText(2000),
+  mode: z.enum(["paste", "rows"]),
+  pasted: z.string().max(200_000).optional(),
+  rows: z.array(rowSchema).max(MAX_COMMENTS_PER_BATCH).optional(),
+  language: languageEnum,
+});
+
+export async function triageRepliesAction(input: z.input<typeof repliesSchema>) {
   return runAction(
     async (user) => {
-      const data = fetchSchema.parse(input);
-      const row = await fetchEngagementViaApify(user.id, { ...data, ownerName: data.ownerName || null });
-      return { id: row.id };
+      const data = repliesSchema.parse(input);
+      const comments = data.mode === "paste" ? parsePastedComments(data.pasted ?? "").comments : (data.rows ?? []);
+      if (!comments.length) throw new AppError("VALIDATION", "No comments found. Use one block per comment: first line \"Name — Role\", then the comment.");
+      return triageReplies(
+        { userId: user.id },
+        { postId: data.postId, postText: data.postText, threadUrl: data.threadUrl, comments, language: data.language },
+      );
     },
-    { message: "Fetched via Apify (third-party data)" },
+    { refresh: false },
   );
+}
+
+export async function selectReplyAction(input: { id: string; index: number }) {
+  return runAction(async (user) => {
+    const data = z.object({ id: idSchema, index: z.number().int().min(0).max(3) }).parse(input);
+    await selectReplySuggestion(user.id, data.id, data.index);
+  });
+}
+
+export async function editReplyAction(input: { id: string; text: string }) {
+  return runAction(async (user) => {
+    const data = z.object({ id: idSchema, text: z.string().trim().min(1).max(1250) }).parse(input);
+    await saveReplyEdit(user.id, data.id, data.text);
+  });
+}
+
+export async function markReplyPostedAction(input: { id: string }) {
+  return runAction(async (user) => {
+    await markReplyPostedManually(user.id, idSchema.parse(input.id));
+  });
+}
+
+export async function discardReplyAction(input: { id: string }) {
+  return runAction(async (user) => {
+    await discardReplyDraft(user.id, idSchema.parse(input.id));
+  });
+}
+
+export async function createLeadFromReplyAction(input: { id: string }) {
+  return runAction(async (user) => {
+    const lead = await createLeadFromReply(user.id, idSchema.parse(input.id));
+    return { leadId: lead.id, fullName: lead.fullName };
+  });
 }

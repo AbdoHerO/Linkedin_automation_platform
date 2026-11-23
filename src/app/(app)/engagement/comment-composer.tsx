@@ -18,7 +18,7 @@ import { useServerAction } from "@/hooks/use-server-action";
 
 import { draftCommentAction, draftCommentBatchAction } from "./actions";
 
-const BATCH_PLACEHOLDER = `Author: Sarah Chen — VP Sales at Acme
+const BATCH_PLACEHOLDER = `Author: Sarah Chen — Engineering Manager at Acme
 URL: https://www.linkedin.com/posts/…-activity-7448…
 The post text…
 ---
@@ -39,14 +39,14 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
   const preview = useMemo(() => parseBatchPosts(raw), [raw]);
 
   const single = useServerAction(draftCommentAction, {
-    success: (d) => `${d.options} comment options drafted and humanized.`,
+    success: (d) => `${d.options} comment suggestions ready. Copy one, post it on LinkedIn, then press “I posted it”.`,
     onSuccess: (d) => {
       setPostText("");
       setPostUrl("");
       setAuthorName("");
       setAuthorRole("");
       setAngle("");
-      router.replace(`/engagement-assistant?tab=comments&focus=${d.id}`, { scroll: false });
+      router.replace(`/engagement?focus=${d.id}`, { scroll: false });
     },
   });
   const batch = useServerAction(draftCommentBatchAction, {
@@ -54,7 +54,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
     onSuccess: (d) => {
       if (d.warnings.length) toast.warning(`${d.warnings.length} author(s) you already commented on this week. Check the warnings.`);
       setRaw("");
-      router.replace(`/engagement-assistant?tab=comments&round=${d.batchId}`, { scroll: false });
+      router.replace(`/engagement?round=${d.batchId}`, { scroll: false });
     },
   });
 
@@ -62,11 +62,11 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <MessageSquarePlus className="size-5 text-[#0A66C2]" /> Draft a comment
+          <MessageSquarePlus className="size-5 text-[#0A66C2]" /> Suggest comments on a post
         </CardTitle>
         <CardDescription>
-          Paste someone else&apos;s post. You get options of different comment types (li-comment&apos;s nine), each humanized and scored, plus the one to
-          post. You post it yourself.
+          Paste someone else&apos;s post. You get two or three different comments in your voice, each checked for AI tells, and the one worth posting.
+          LinkedIn does not let apps comment for you: you post it yourself.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -82,7 +82,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
             One post
           </ToggleGroupItem>
           <ToggleGroupItem value="batch" className="px-3">
-            <Layers /> Engagement round (5-10 posts)
+            <Layers /> Several posts at once
           </ToggleGroupItem>
         </ToggleGroup>
 
@@ -98,7 +98,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
                 placeholder="Paste the full text of the post you want to comment on…"
                 maxLength={6000}
               />
-              <FieldDescription>Paste the text: the app never opens or scrapes LinkedIn.</FieldDescription>
+              <FieldDescription>Paste the text itself: the app cannot open a LinkedIn link or read your feed.</FieldDescription>
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
@@ -107,13 +107,13 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
               </Field>
               <Field>
                 <FieldLabel htmlFor="comment-role">Author role</FieldLabel>
-                <Input id="comment-role" value={authorRole} onChange={(e) => setAuthorRole(e.target.value)} maxLength={200} placeholder="VP Sales at Acme" />
+                <Input id="comment-role" value={authorRole} onChange={(e) => setAuthorRole(e.target.value)} maxLength={200} placeholder="Engineering Manager at Acme" />
               </Field>
             </div>
             <Field>
               <FieldLabel htmlFor="comment-url">Post URL (optional)</FieldLabel>
               <Input id="comment-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} maxLength={2000} placeholder="https://www.linkedin.com/posts/…" />
-              <FieldDescription>Used to identify the post (activity, share or ugcPost URN). Never fetched.</FieldDescription>
+              <FieldDescription>Kept with the suggestion so you can open the post again. Never fetched.</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="comment-angle">Your angle (optional)</FieldLabel>
@@ -160,7 +160,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
                 })
               }
             >
-              Draft comment options
+              Suggest comments
             </PendingButton>
           </FieldGroup>
         ) : (

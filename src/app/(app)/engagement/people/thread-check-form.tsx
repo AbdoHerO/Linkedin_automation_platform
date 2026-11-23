@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { ThreadCheckAnalysis, ThreadStage } from "@/services/engagement-monitor";
 
-import { checkThreadAction } from "./actions";
+import { checkThreadAction } from "./monitor-actions";
 import { StageBadge } from "./stage-badge";
 
 const TIMING_NOTE =

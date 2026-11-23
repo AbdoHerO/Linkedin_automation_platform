@@ -8,7 +8,9 @@ import {
   trimToLimit,
 } from "@/agents/engagement-agent";
 import {
+  LIKE_ONLY_AFTER_COMMENTS_THIS_WEEK,
   conversationFromMessages,
+  likeHint,
   parseBatchPosts,
   parseConversations,
   parsePastedComments,
@@ -382,5 +384,29 @@ describe("engagement prompts", () => {
     };
     expect(commentWriterSchema.safeParse(valid).success).toBe(true);
     expect(commentWriterSchema.safeParse({ ...valid, options: [{ type: "GREAT_POST", text: "t", reason: "r" }] }).success).toBe(false);
+  });
+});
+
+describe("worth a like? (advice only, the app never likes a post)", () => {
+  const base = { isFollowUp: false, skipSuggestion: null, alreadyThisWeek: 0, authorName: "Sarah Chen" };
+
+  it("says a like is enough when Claude flagged the post as not worth a comment", () => {
+    expect(likeHint({ ...base, skipSuggestion: "  Sponsored listicle, nothing specific to add.  " })).toEqual({
+      kind: "LIKE_ONLY",
+      title: "A like is enough here",
+      detail: "Sponsored listicle, nothing specific to add.",
+    });
+  });
+
+  it("suggests a like instead of another comment on the same author this week", () => {
+    const hint = likeHint({ ...base, alreadyThisWeek: LIKE_ONLY_AFTER_COMMENTS_THIS_WEEK });
+    expect(hint?.kind).toBe("LIKE_ONLY");
+    expect(hint?.detail).toContain("Sarah Chen's posts");
+    expect(likeHint({ ...base, alreadyThisWeek: 1 })?.kind).toBe("COMMENT");
+  });
+
+  it("recommends a comment otherwise, and stays silent on follow-ups (they say it themselves)", () => {
+    expect(likeHint(base)?.kind).toBe("COMMENT");
+    expect(likeHint({ ...base, isFollowUp: true, skipSuggestion: "x" })).toBeNull();
   });
 });

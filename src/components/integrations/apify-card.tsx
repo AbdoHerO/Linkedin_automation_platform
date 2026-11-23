@@ -3,7 +3,7 @@
 import { ShieldAlert } from "lucide-react";
 import { useState } from "react";
 
-import { recordApifyReviewAction, setApifyEnabledAction } from "@/app/(app)/engagement/apify-actions";
+import { recordApifyReviewAction, setApifyEnabledAction } from "@/app/(app)/engagement/people/apify-actions";
 import { PendingButton } from "@/components/app/form-controls";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
