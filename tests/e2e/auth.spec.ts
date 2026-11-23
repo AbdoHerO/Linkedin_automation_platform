@@ -21,19 +21,19 @@ test.describe("authentication", () => {
   });
 
   test("sign in returns to the requested page, sign out ends the session", async ({ page }) => {
-    await login(page, "/approvals");
-    await expect(page).toHaveURL(/\/approvals$/);
+    await login(page, "/jobs");
+    await expect(page).toHaveURL(/\/jobs$/);
 
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
 
-    await page.goto("/overview");
-    await expect(page).toHaveURL(/\/login\?next=%2Foverview/);
+    await page.goto("/jobs/cv");
+    await expect(page).toHaveURL(/\/login\?next=%2Fjobs%2Fcv/);
   });
 
   test("open redirects are refused after sign in", async ({ page }) => {
     await login(page, "//evil.example");
-    await expect(page).toHaveURL(/\/overview/);
+    await expect(page).toHaveURL(/\/content$/);
   });
 });

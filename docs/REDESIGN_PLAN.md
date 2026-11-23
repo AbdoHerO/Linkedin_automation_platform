@@ -1,6 +1,6 @@
 # Redesign plan: personal LinkedIn career assistant
 
-Status: proposal, implementation in phases. Date: 2026-11-22.
+Status: implemented (phases 1-6 done, phase 7 except the video guide update). Plan dated 2026-11-22, updated 2026-11-23.
 Source requests: "Product Redirection: LinkedIn Career Assistant" and "Simplify the Existing Application" (both from the owner).
 
 ## 1. Goal
@@ -109,16 +109,17 @@ LinkedIn connection · Auto Publish + rules · Daily generation (topics, posts/w
 ## 5. Technical approach
 
 - No rewrite: new pages compose existing services (`posts`, `approvals`, `publishing`, `planner`, `workflows`, `comments`, `replies`, `inbox`, `leads`, `profile`, `storage`).
-- New data only where nothing exists: `CareerProfile` (CV analysis), `JobPosting`, `JobApplication` (+ an `IMAGE` asset per post, already supported by `PostAsset`). One Prisma migration, additive only.
+- New data only where nothing exists: `CareerProfile` (CV, its analysis, targets) and `JobOpportunity` (one row per job: source, match score and reasons, stage, tailored CV, cover letter, interview prep), plus Content settings on `UserSettings` (Auto Publish, daily generation). Post images use the existing `PostAsset` (kind `IMAGE`). One Prisma migration, additive only (`20261122120000_content_workspace_and_career`).
 - Old routes redirect to their new home (bookmarks keep working).
 - LinkedIn OAuth, callback URL and scopes unchanged.
 - Tests: unit tests for new services; Playwright journeys for *generate → review → approve → schedule*, *Auto Publish rules*, *CV → job match → cover letter*, *analyze profile*.
 
 ## 6. Decisions needed from the owner
 
-1. **Job source** for automatic discovery (pasting a job ad or URL always works).
-2. **Image engine**: built-in HTML templates (free) or OpenAI GPT Image (API key, paid per image).
-3. **Deployment**: deploy after each phase, or at the end.
+Decided by the owner on 2026-11-22:
+1. **Job source**: JSearch (RapidAPI, `JSEARCH_API_KEY`). Pasting a job ad or a public link always works without it.
+2. **Image engine**: both. Built-in templates (free; Latin and Arabic) and OpenAI GPT Image (`OPENAI_API_KEY`) when the key is set; "AI picks the best style" chooses per post and falls back to a template.
+3. **Deployment**: once, at the end.
 
 ## 7. Phases
 
@@ -128,4 +129,4 @@ LinkedIn connection · Auto Publish + rules · Daily generation (topics, posts/w
 4. Profile workspace (Analyze My Profile, voice, career facts).
 5. Jobs (CV, matching, tracker, CV/cover letter, interview prep).
 6. Engagement consolidation.
-7. Tests, documentation, video guide update, deploy.
+7. Tests, documentation, deploy. The video guide still shows the old pages (its page says where they moved); re-recording it is a follow-up.
