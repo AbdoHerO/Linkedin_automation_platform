@@ -23,7 +23,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 md:px-4">
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-3 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 md:px-5">
       <SidebarTrigger className="-ms-1" />
       <Separator orientation="vertical" className="me-1 h-4" />
       <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>

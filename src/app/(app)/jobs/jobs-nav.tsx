@@ -17,7 +17,7 @@ export function ActiveJobsNav() {
 
 export function JobsNav({ pathname }: { pathname: string | null }) {
   return (
-    <nav className="flex flex-wrap gap-1 border-b pb-2" aria-label="Jobs sections">
+    <nav className={"inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1"} aria-label="Jobs sections">
       {ITEMS.map((item) => {
         const active = pathname === null ? false : item.href === "/jobs" ? pathname !== "/jobs/cv" : pathname.startsWith(item.href);
         return (
@@ -25,7 +25,7 @@ export function JobsNav({ pathname }: { pathname: string | null }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={cn("rounded-md px-3 py-1.5 text-sm transition", active ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/60")}
+            className={cn("rounded-lg px-3.5 py-1.5 text-sm transition", active ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground hover:bg-background/70 hover:text-foreground")}
           >
             {item.label}
           </Link>

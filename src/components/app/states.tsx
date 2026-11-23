@@ -15,10 +15,10 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
-      <div className="min-w-0 space-y-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="max-w-3xl text-sm text-muted-foreground">{description}</p> : null}
+    <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+      <div className="min-w-0 space-y-1.5">
+        <h1 className="font-heading text-[1.75rem] leading-tight font-semibold tracking-tight md:text-[2rem]">{title}</h1>
+        {description ? <p className="max-w-3xl text-[0.95rem] leading-relaxed text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -41,12 +41,12 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-8 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/50 p-10 text-center",
         className,
       )}
     >
-      <div className="flex size-10 items-center justify-center rounded-full bg-muted">
-        <Icon className="size-5 text-muted-foreground" />
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-primary/15">
+        <Icon className="size-5 text-primary" />
       </div>
       <div className="space-y-1">
         <p className="font-medium">{title}</p>

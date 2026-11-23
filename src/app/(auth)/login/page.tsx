@@ -16,7 +16,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <Card>
       <CardHeader>
         <CardTitle>Sign in</CardTitle>
-        <CardDescription>Use the owner account you created during setup.</CardDescription>
+        <CardDescription>Sign in with your email and password. New here? Use the invitation link you received.</CardDescription>
       </CardHeader>
       <CardContent>
         <Suspense fallback={<Skeleton className="h-48 w-full" />}>

@@ -131,7 +131,7 @@ async function ContentWorkspace({ searchParams }: { searchParams: PageProps<"/co
             <Link
               key={f}
               href={`/content?filter=${f}`}
-              className={cn("rounded-full border px-3 py-1 text-sm transition", f === filter ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              className={cn("rounded-full border px-3.5 py-1.5 text-sm font-medium transition", f === filter ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25" : "border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")}
             >
               {FILTER_LABELS[f]}
               {f !== "all" && counts[f] ? <span className="ms-1.5 opacity-80">{counts[f]}</span> : null}
@@ -162,13 +162,21 @@ async function ContentWorkspace({ searchParams }: { searchParams: PageProps<"/co
 
 function TodayTile({ href, icon: Icon, label, value, hint, highlight }: { href: string; icon: typeof Send; label: string; value: React.ReactNode; hint: string; highlight?: boolean }) {
   return (
-    <Link href={href} className="group">
-      <Card className={cn("h-full gap-1 py-4 transition group-hover:border-primary/40", highlight && "border-amber-300 dark:border-amber-800")}>
-        <CardContent className="space-y-1">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Icon className="size-4" /> {label}
+    <Link href={href} className="group rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <Card
+        className={cn(
+          "h-full gap-1 py-4 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-card-hover group-hover:ring-primary/30",
+          highlight && "ring-amber-300 dark:ring-amber-800",
+        )}
+      >
+        <CardContent className="space-y-2">
+          <div className="flex items-center gap-2.5 text-xs font-medium text-muted-foreground">
+            <span className={cn("flex size-8 items-center justify-center rounded-xl", highlight ? "bg-amber-500/12 text-amber-600 dark:text-amber-400" : "bg-primary/10 text-primary")}>
+              <Icon className="size-4" />
+            </span>
+            {label}
           </div>
-          <div className="text-xl font-semibold">{value}</div>
+          <div className="text-2xl font-semibold tracking-tight">{value}</div>
           <p className="truncate text-xs text-muted-foreground">{hint}</p>
         </CardContent>
       </Card>
