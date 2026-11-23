@@ -1,38 +1,52 @@
 # User Guide
 
-**Video guide:** sidebar → Help → *Video guide* (`/guide`) plays a 14-minute walkthrough of every page (French voice-over, Arabic subtitles, French captions in the player menu), with a clickable chapter list.
+Your personal LinkedIn career assistant. Four sections in the sidebar, plus Settings and the video guide at the bottom.
+
+```
+Content (home)   Jobs   Engagement   Profile        ⚙ Settings · ▶ Video guide
+```
+
+Rule that never changes: nothing is published, commented, sent or changed on LinkedIn unless you approve it — or you turned on **Auto Publish** for your daily posts and the post passed your rules. Comments, messages and invitations are always drafts you send yourself (LinkedIn does not allow apps to do it).
 
 ## First run
-1. Open the app → **/setup** → create the owner account (email + strong password). In production you also need the `SETUP_TOKEN`.
-2. **Settings → Voice profile**: paste three of your own LinkedIn posts → "Write my voice.md from these" → review and save. Everything the AI writes reads this.
-3. **Settings → Story bank** (optional but powerful): add real receipts or run the interview — the writers use these facts instead of placeholders.
-4. **Integrations → Connect LinkedIn** → approve on LinkedIn → confirm "this is my personal profile" → optionally run the connections-only test post and delete it.
+1. **/setup** → create the owner account (email + strong password; in production also the `SETUP_TOKEN` from CloudForge → Secrets).
+2. **Settings → LinkedIn connection** → *Connect LinkedIn* → approve on LinkedIn → confirm "this is my personal profile".
+3. **Profile → My voice**: paste three of your own posts → *Write my voice.md* → review and save. Every writer uses it.
+4. **Profile → My career facts** (recommended): real roles, results with numbers, turning points, lessons, positions. Posts, CVs and cover letters use these instead of inventing.
+5. **Jobs → My CV** (if you are looking): upload your CV (PDF) or paste it.
 
-## Daily loop (the original li-post loop)
-1. **AI Content Studio** → describe one specific idea → *Generate draft*. You get three hooks (click to switch line 1), a humanized draft and its five-check score. Missing facts appear as `{{your number}}` and must be filled before approval.
-2. Edit → *Save new version* (every save is a version you can restore).
-3. **Humanize** tab → *Run humanizer* (optionally with Claude rewriting flagged lines) → accept/reject each change → apply.
-4. **Audit** tab → 12-criteria quality review (not a virality prediction).
-5. *Request approval* → **Approval Center** → Approve / Reject / Edit / Regenerate / Save as draft.
-6. Approved posts → *Publish now* (confirmation dialog with live pre-flight checks) or *Schedule*.
+## Content — one place from idea to publication
+- **Today** (top): posts waiting for you, your next scheduled post, what was published this week, new job matches, and notifications.
+- **Generate post**: type an idea — or leave it empty and the AI picks from your plan, idea bank or topics. Choose the language (English, French, Arabic, Darija) and whether you want an image:
+  - *AI picks the best style*, *Template* (a clean card with a quote, a number or a list from your post — free), or *AI illustration* (OpenAI GPT Image, needs a key, paid per image).
+  - More options: length and post type. Other starting points: *From an article or video*, *Carousel (PDF)*, *Learn from a post I like*, *Plan my week*.
+- **The feed**: filter *Needs review · Ready to publish · Scheduled · Published · Failed · All*. Each card shows the image, the text, the scores and the one action that fits:
+  - **Approve** (disabled while a missing fact `{{…}}` is left — fill it with *Edit*),
+  - **Publish now** (live checks first) or **Schedule**,
+  - **Unschedule**, **View on LinkedIn**, and on failure the error in plain words.
+  - The **…** menu: rewrite the text, new template or AI image, remove the image, delete.
+- **Edit** opens the full editor: the three hooks, text, hashtags, humanizer, quality audit, media and version history. Every save is a new version; changing anything after approval means approving again.
+- **Calendar view** shows the same posts by day.
 
-## Planning
-**Content Planner** → week or month, posts per week (4 recommended), what you sell, themes, what happened this week, people to engage → *Generate plan*. Each slot has a type (Proof/Opinion/Teach/Story/Offer), an angle and a hook formula; *Draft* writes the post. Times come from your preferred time or the li-plan default (Tue–Thu ~8:00 audience time) — the source is shown. **Calendar** → drag slots between days; click a slot to edit or draft it.
+### Daily posts and Auto Publish
+- **Daily posts** (button at the top of Content): posting days, time, topics, image style, and the Auto Publish rules. On each posting day the AI writes one post (and its image) about two hours before your posting time.
+- **Auto Publish: OFF** (default): daily posts wait in *Needs review*.
+- **Auto Publish: ON**: a daily post that passes **all** your rules — quality ≥ your minimum, human score ≥ your minimum, no missing facts, LinkedIn connected — is approved by the system (recorded as such) and scheduled for your posting time. Anything else waits for you, with the reason. Turning it off cancels the automatic schedules (those posts stay approved). Posts you generate yourself always wait for you.
 
-## Automations
-Start from a template (e.g. *Weekly content engine*: Monday ideas → plan → drafts → humanize → audit → approval queue). Templates start **disabled**. Enable to let the trigger run; *Run now* to test. *Schedule approved drafts* only works if you enable automatic publishing for that workflow (typed confirmation) **and** set Settings → Policies → Publish post = Automatic. Execution history shows every step's log; cancel/retry from there.
+## Jobs
+Upload or paste your CV once; set what you're looking for (roles, places, remote/hybrid/on-site, minimum salary, level). *Find jobs* searches automatically when the JSearch key is configured; you can always *Add a job* by pasting an ad or a link. Each job gets a match score with reasons and missing keywords. Save the good ones and track them: Saved → Applied → Interview → Offer / Rejected. For any job: *Tailor my CV*, *Write cover letter*, *Prepare interview* — built only from your real facts.
 
-## Engagement (drafts you post yourself)
-- **Comments & Replies**: paste a post → two comment options of different types; paste the comments under your post → triage (lead/substance/peer/support/noise) and replies. Mark them as posted after you post them on LinkedIn.
-- **Inbox Assistant**: paste conversations → triage (lead/recruiter/peer/ask/spam) + replies; **DM assistant**: invite note (≤200 chars), first message, two follow-ups.
-- **Engagement Monitor**: paste likers/commenters of a post → ICP grouping and follow-up ideas; add people to the CRM with a click.
-- **Leads & CRM**: statuses, tags, follow-up dates, CSV import/export, AI summaries.
+## Engagement (drafts you send yourself)
+- **Comments**: paste someone's post → *Suggest comments* → copy one, post it on LinkedIn, mark it as posted.
+- **Replies**: paste the comments under your post → sorted by priority with two reply options each.
+- **People**: people worth knowing for your career (from who engaged with you, or added by you), follow-ups and connection notes.
+- **Messages**: paste conversations → sorted, with suggested replies.
 
-## Other tools
-**Hook extractor** (AI Content Studio → *Hook extractor*: paste a post you admire → its hook formula, a blank template and what not to copy, saved to your swipe file), **Profile Optimizer** (score /100 + rewrites to paste), **Carousel Studio** (slides → PDF → document post through approvals), **Repurposing** (video transcript/newsletter/article/PDF → a week of posts), **Analytics** (import LinkedIn's analytics export or enter metrics; content audit), **Settings** (model & budget, publishing API, timezone, policies, team advocacy planning, system & audit trail).
+## Profile
+**Analyze My Profile**: upload LinkedIn's "Save to PDF" export of your profile or paste its sections → score out of 100, missing keywords for your target roles, and improved headline, About and experience side by side with *Copy* (LinkedIn has no API to change your profile: you paste the text yourself). Also **My voice** and **My career facts**.
+
+## Settings
+Language and timezone of your posts, monthly AI budget, and the LinkedIn connection. Technical options (AI model, publishing API, policies, system & audit) are folded under *Advanced* — you normally never need them.
 
 ## Arabic and Darija
-Choose the language per post. Arabic/Darija text areas switch to right-to-left automatically; the top bar's language icon switches the whole interface to RTL. The humanizer keeps Arabic bidi marks and marks English-only checks as not applicable.
-
-## What the app will never do
-Post, comment, like, message or invite without your explicit action; scrape LinkedIn; invent numbers, clients or stories; present a score as proof that text is human-written.
+Choose the language per post. Arabic/Darija text and images are right to left; the top bar's language icon switches the whole interface to right-to-left.

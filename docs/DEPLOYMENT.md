@@ -78,6 +78,8 @@ Images are tagged `b<build>`; the five newest are kept, and `current` is the one
 | `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `SETUP_TOKEN` | Generated for production only (never reuse local values) |
 | `LINKEDIN_REDIRECT_URI` | `https://auto-link.abdocloud.com/api/integrations/linkedin/callback` |
 | `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Filled in by the owner in CloudForge |
+| `OPENAI_API_KEY` (optional) | AI post images (GPT Image). Without it, template images only |
+| `JSEARCH_API_KEY` (optional) | Automatic job search (RapidAPI JSearch). Without it, jobs are added by pasting |
 
 **First start:**
 1. Open `https://auto-link.abdocloud.com/setup`.
