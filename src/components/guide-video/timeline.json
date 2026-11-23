@@ -1,0 +1,1341 @@
+{
+ "version": 2,
+ "voice": "fr",
+ "duration": 537.4,
+ "chapters": [
+  {
+   "id": "intro",
+   "num": null,
+   "scene": "intro",
+   "icon": "sparkles",
+   "titleFr": "Votre assistant de carrière LinkedIn",
+   "titleAr": "مساعدك المهني على LinkedIn",
+   "preroll": 1.6,
+   "duration": 24.449,
+   "audio": "/guide/audio/00-intro.d6acdaa1c5.mp3",
+   "segments": [
+    {
+     "id": "in1",
+     "start": 2.2,
+     "end": 5.943,
+     "fr": "Bienvenue dans le guide de votre assistant de carrière LinkedIn.",
+     "ar": "مرحبًا بك في دليل مساعدك المهني على LinkedIn."
+    },
+    {
+     "id": "in2",
+     "start": 6.363,
+     "end": 13.288,
+     "fr": "Il vous aide à publier régulièrement, à trouver le bon poste, à entretenir votre réseau et à améliorer votre profil.",
+     "ar": "يساعدك على النشر بانتظام، وإيجاد الوظيفة المناسبة، والعناية بشبكة علاقاتك، وتحسين ملفك الشخصي."
+    },
+    {
+     "id": "in3",
+     "start": 13.708,
+     "end": 17.839,
+     "fr": "Tout tient en quatre espaces : Content, Jobs, Engagement et Profile.",
+     "ar": "كل شيء في أربعة أقسام: Content وJobs وEngagement وProfile."
+    },
+    {
+     "id": "in4",
+     "start": 18.259,
+     "end": 23.429,
+     "fr": "Et une règle ne change jamais : rien n'est publié ni envoyé sur LinkedIn sans votre accord.",
+     "ar": "وقاعدة واحدة لا تتغير أبدًا: لا يُنشر ولا يُرسل أي شيء على LinkedIn دون موافقتك."
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "num": 1,
+   "scene": "page",
+   "icon": "rocket",
+   "titleFr": "Premiers pas",
+   "titleAr": "الخطوات الأولى",
+   "preroll": 2.4,
+   "duration": 54.523,
+   "audio": "/guide/audio/01-start.6648d4a71d.mp3",
+   "segments": [
+    {
+     "id": "fp1",
+     "start": 2.4,
+     "end": 10.757,
+     "fr": "À la première visite, créez le compte propriétaire : votre nom, votre e-mail, un mot de passe solide et, en production, le jeton d'installation.",
+     "ar": "عند أول زيارة، أنشئ حساب المالك: اسمك، وبريدك الإلكتروني، وكلمة مرور قوية، وفي بيئة الإنتاج رمز التثبيت.",
+     "shot": "setup",
+     "box": [
+      496,
+      161,
+      448,
+      638
+     ]
+    },
+    {
+     "id": "fp2",
+     "start": 11.177,
+     "end": 18.108,
+     "fr": "Vous arrivez sur Content. La barre latérale montre les quatre espaces ; Settings et ce guide vidéo sont en bas.",
+     "ar": "تصل بعد ذلك إلى Content. يعرض الشريط الجانبي الأقسام الأربعة، وتجد Settings وهذا الدليل المرئي في الأسفل.",
+     "shot": "content",
+     "box": [
+      8,
+      72,
+      239,
+      128
+     ],
+     "label": "Content · Jobs · Engagement · Profile"
+    },
+    {
+     "id": "fp3",
+     "start": 18.528,
+     "end": 28.201,
+     "fr": "Dans Settings, LinkedIn connection : cliquez sur Connect LinkedIn, acceptez sur LinkedIn, puis confirmez qu'il s'agit bien de votre profil personnel.",
+     "ar": "في Settings ثم LinkedIn connection: اضغط Connect LinkedIn، ووافق على LinkedIn، ثم أكّد أنه ملفك الشخصي.",
+     "shot": "connection",
+     "box": [
+      296,
+      196,
+      242,
+      32
+     ],
+     "label": "Settings → LinkedIn connection"
+    },
+    {
+     "id": "fp4",
+     "start": 28.621,
+     "end": 35.478,
+     "fr": "L'application demande seulement le droit de publier en votre nom. Elle ne lit pas vos messages et ne touche pas à votre réseau.",
+     "ar": "لا يطلب التطبيق إلا صلاحية النشر باسمك. لا يقرأ رسائلك ولا يمس شبكة علاقاتك.",
+     "shot": "connection",
+     "box": [
+      296,
+      366,
+      1104,
+      20
+     ]
+    },
+    {
+     "id": "fp5",
+     "start": 35.898,
+     "end": 44.972,
+     "fr": "Ensuite, dans Profile, My voice : collez trois de vos posts. L'IA en tire votre style, dans un fichier voice.md que vous relisez.",
+     "ar": "بعد ذلك، في Profile ثم My voice: الصق ثلاثة من منشوراتك. يستخرج الذكاء الاصطناعي أسلوبك في ملف voice.md تراجعه بنفسك.",
+     "shot": "profile-voice",
+     "box": [
+      296,
+      261,
+      1104,
+      22
+     ],
+     "label": "Profile → My voice"
+    },
+    {
+     "id": "fp6",
+     "start": 45.392,
+     "end": 53.503,
+     "fr": "Dans My career facts, notez vos vrais rôles, vos résultats chiffrés et vos leçons. Posts, CV et lettres s'en servent au lieu d'inventer.",
+     "ar": "في My career facts، دوّن أدوارك الحقيقية ونتائجك بالأرقام والدروس التي تعلمتها. تعتمد عليها المنشورات والسير الذاتية والرسائل بدل اختلاق الوقائع.",
+     "shot": "profile-facts",
+     "box": [
+      280,
+      409,
+      712,
+      20
+     ],
+     "label": "Profile → My career facts"
+    }
+   ]
+  },
+  {
+   "id": "content",
+   "num": 2,
+   "scene": "page",
+   "icon": "sparkles",
+   "titleFr": "Content : de l'idée à la publication",
+   "titleAr": "Content: من الفكرة إلى النشر",
+   "preroll": 2.4,
+   "duration": 152.354,
+   "audio": "/guide/audio/02-content.756469b7f6.mp3",
+   "segments": [
+    {
+     "id": "ct1",
+     "start": 2.4,
+     "end": 7.777,
+     "fr": "Content est votre page d'accueil : tous vos posts, de l'idée à la publication, au même endroit.",
+     "ar": "Content هي صفحتك الرئيسية: كل منشوراتك، من الفكرة إلى النشر، في مكان واحد.",
+     "shot": "content",
+     "box": [
+      280,
+      80,
+      562,
+      32
+     ],
+     "zoom": 1.25
+    },
+    {
+     "id": "ct2",
+     "start": 8.197,
+     "end": 17.241,
+     "fr": "En haut, le résumé du jour : les posts qui attendent votre avis, le prochain post programmé, ce qui a été publié cette semaine et vos nouvelles offres d'emploi.",
+     "ar": "في الأعلى ملخص اليوم: المنشورات التي تنتظر رأيك، والمنشور المجدول التالي، وما نُشر هذا الأسبوع، وعروض العمل الجديدة.",
+     "shot": "content",
+     "box": [
+      296,
+      176,
+      1104,
+      16
+     ]
+    },
+    {
+     "id": "ct3",
+     "start": 17.661,
+     "end": 23.174,
+     "fr": "Juste en dessous, les notifications : un post prêt, une publication réussie, de nouvelles offres.",
+     "ar": "وتحته مباشرة الإشعارات: منشور جاهز، أو نشر ناجح، أو عروض جديدة.",
+     "shot": "content",
+     "box": [
+      280,
+      284,
+      1136,
+      96
+     ]
+    },
+    {
+     "id": "ct4",
+     "start": 23.594,
+     "end": 32.524,
+     "fr": "Pour créer un post, écrivez votre idée : un résultat, une leçon, une opinion. Laissez vide, et l'IA choisit dans votre plan, vos idées ou vos thèmes.",
+     "ar": "لإنشاء منشور، اكتب فكرتك: نتيجة، أو درسًا، أو رأيًا. اتركها فارغة وسيختار الذكاء الاصطناعي من خطتك أو أفكارك أو مواضيعك.",
+     "shot": "content",
+     "box": [
+      296,
+      464,
+      1104,
+      64
+     ],
+     "label": "New post"
+    },
+    {
+     "id": "ct5",
+     "start": 32.944,
+     "end": 37.785,
+     "fr": "Choisissez la langue, anglais, français, arabe ou darija, et si vous voulez une image.",
+     "ar": "اختر اللغة: الإنجليزية أو الفرنسية أو العربية أو الدارجة، وحدّد إن كنت تريد صورة.",
+     "shot": "content",
+     "box": [
+      296,
+      550,
+      558,
+      20
+     ]
+    },
+    {
+     "id": "ct6",
+     "start": 38.205,
+     "end": 49.678,
+     "fr": "Pour l'image : laissez l'IA choisir, prenez un template, une carte nette avec un chiffre, une citation ou une liste, gratuit, ou une illustration IA, avec une clé OpenAI, payée à l'image.",
+     "ar": "للصورة: دع الذكاء الاصطناعي يختار، أو استعمل قالبًا، أي بطاقة أنيقة برقم أو اقتباس أو قائمة مجانًا، أو رسمًا بالذكاء الاصطناعي بمفتاح OpenAI يُدفع ثمنه لكل صورة.",
+     "shot": "content",
+     "box": [
+      713,
+      550,
+      141,
+      20
+     ],
+     "zoom": 1.6
+    },
+    {
+     "id": "ct7",
+     "start": 50.098,
+     "end": 60.904,
+     "fr": "More options règle la longueur et le type de post. Et d'autres points de départ : un article ou une vidéo, un carrousel PDF, un post que vous aimez, ou le plan de la semaine.",
+     "ar": "يضبط More options طول المنشور ونوعه. وهناك نقاط انطلاق أخرى: مقال أو فيديو، أو عرض شرائح PDF، أو منشور أعجبك، أو خطة الأسبوع.",
+     "shot": "content",
+     "box": [
+      296,
+      592,
+      147,
+      56
+     ]
+    },
+    {
+     "id": "ct8",
+     "start": 61.324,
+     "end": 66.322,
+     "fr": "Cliquez sur Generate post : le texte arrive en une minute environ, puis l'image.",
+     "ar": "اضغط Generate post: يصل النص خلال دقيقة تقريبًا، ثم الصورة.",
+     "shot": "content",
+     "box": [
+      1263,
+      624,
+      137,
+      32
+     ],
+     "click": true,
+     "zoom": 1.6
+    },
+    {
+     "id": "ct9",
+     "start": 66.742,
+     "end": 71.804,
+     "fr": "Vous préférez écrire vous-même ? Write it myself crée un brouillon que vous rédigez seul.",
+     "ar": "تفضّل الكتابة بنفسك؟ يُنشئ Write it myself مسودة بدون ذكاء اصطناعي.",
+     "shot": "content",
+     "box": [
+      1273,
+      420,
+      127,
+      28
+     ],
+     "zoom": 1.6
+    },
+    {
+     "id": "ct10",
+     "start": 72.224,
+     "end": 79.311,
+     "fr": "Vos posts s'affichent en cartes, filtrées par statut : à revoir, prêts à publier, programmés, publiés, en échec, ou tous.",
+     "ar": "تظهر منشوراتك على شكل بطاقات مصنّفة حسب الحالة: للمراجعة، جاهزة للنشر، مجدولة، منشورة، فاشلة، أو الكل.",
+     "shot": "content",
+     "box": [
+      280,
+      160,
+      1136,
+      565
+     ]
+    },
+    {
+     "id": "ct11",
+     "start": 79.731,
+     "end": 88.018,
+     "fr": "Chaque carte montre l'image, le texte, les scores et le statut. En arabe et en darija, le texte et l'image s'écrivent de droite à gauche.",
+     "ar": "تعرض كل بطاقة الصورة والنص والتقييمات والحالة. وبالعربية والدارجة يُكتب النص والصورة من اليمين إلى اليسار.",
+     "shot": "content",
+     "box": [
+      280,
+      742,
+      560,
+      904
+     ]
+    },
+    {
+     "id": "ct12",
+     "start": 88.438,
+     "end": 96.411,
+     "fr": "Une seule action principale, celle qui convient : ici, Approve. Elle reste grisée tant qu'un fait manquant, entre accolades, n'est pas rempli.",
+     "ar": "إجراء رئيسي واحد هو المناسب للحالة: هنا Approve. ويبقى معطّلًا ما دامت هناك معلومة ناقصة بين أقواس معقوفة لم تُملأ بعد.",
+     "shot": "content",
+     "box": [
+      296,
+      1604,
+      90,
+      28
+     ],
+     "click": true,
+     "zoom": 1.7
+    },
+    {
+     "id": "ct13",
+     "start": 96.831,
+     "end": 103.597,
+     "fr": "Un post approuvé propose Publish now, avec des vérifications en direct, ou Schedule pour choisir la date.",
+     "ar": "المنشور المعتمد يقترح Publish now مع فحوصات مباشرة، أو Schedule لاختيار الموعد.",
+     "shot": "content-all",
+     "box": [
+      280,
+      742,
+      560,
+      924
+     ],
+     "label": "Publish now · Schedule"
+    },
+    {
+     "id": "ct14",
+     "start": 104.017,
+     "end": 111.471,
+     "fr": "Un post programmé peut être déprogrammé. Un post publié donne son lien LinkedIn, et un échec affiche l'erreur en clair.",
+     "ar": "يمكن إلغاء جدولة المنشور المجدول. والمنشور المنشور يعطيك رابطه على LinkedIn، والفشل يعرض الخطأ بوضوح.",
+     "shot": "content-all",
+     "box": [
+      856,
+      3414,
+      560,
+      360
+     ],
+     "label": "Unschedule"
+    },
+    {
+     "id": "ct15",
+     "start": 111.891,
+     "end": 118.986,
+     "fr": "Le menu à trois points : réécrire le texte, une nouvelle image, template ou IA, retirer l'image, ou supprimer le post.",
+     "ar": "قائمة النقاط الثلاث: إعادة كتابة النص، أو صورة جديدة بقالب أو بالذكاء الاصطناعي، أو إزالة الصورة، أو حذف المنشور.",
+     "shot": "content-menu",
+     "box": [
+      584,
+      1639,
+      240,
+      157
+     ],
+     "zoom": 1.5
+    },
+    {
+     "id": "ct16",
+     "start": 119.406,
+     "end": 123.968,
+     "fr": "Edit ouvre l'éditeur complet : trois accroches au choix, le texte et les hashtags.",
+     "ar": "يفتح Edit المحرر الكامل: ثلاث جمل افتتاحية للاختيار، والنص، والوسوم.",
+     "shot": "editor",
+     "box": [
+      296,
+      282,
+      660,
+      20
+     ],
+     "label": "Edit"
+    },
+    {
+     "id": "ct17",
+     "start": 124.388,
+     "end": 127.824,
+     "fr": "Plus l'humaniseur, l'audit de qualité et l'historique des versions.",
+     "ar": "إضافة إلى أداة جعل النص أكثر إنسانية، وتدقيق الجودة، وسجل النسخ.",
+     "shot": "editor",
+     "box": [
+      996,
+      184,
+      420,
+      32
+     ]
+    },
+    {
+     "id": "ct18",
+     "start": 128.244,
+     "end": 137.795,
+     "fr": "Chaque enregistrement crée une nouvelle version. Si vous modifiez un post déjà approuvé, l'approbation tombe : vous approuvez toujours ce qui sera vraiment publié.",
+     "ar": "كل حفظ يُنشئ نسخة جديدة. وإذا عدّلت منشورًا معتمدًا تسقط الموافقة: فأنت توافق دائمًا على ما سيُنشر فعلًا.",
+     "shot": "editor",
+     "box": [
+      296,
+      80,
+      1056,
+      1069
+     ]
+    },
+    {
+     "id": "ct19",
+     "start": 138.215,
+     "end": 141.122,
+     "fr": "Calendar view montre les mêmes posts, jour par jour.",
+     "ar": "يعرض Calendar view المنشورات نفسها يومًا بيوم.",
+     "shot": "calendar",
+     "box": [
+      281,
+      225,
+      1135,
+      29
+     ],
+     "label": "Calendar view"
+    },
+    {
+     "id": "ct20",
+     "start": 141.542,
+     "end": 151.334,
+     "fr": "Et les outils avancés restent à un clic : transformer un article ou une vidéo en posts, créer un carrousel, apprendre d'un post qui marche, planifier la semaine.",
+     "ar": "وتبقى الأدوات المتقدمة على بعد نقرة: تحويل مقال أو فيديو إلى منشورات، وإنشاء عرض شرائح، والتعلم من منشور ناجح، وتخطيط الأسبوع.",
+     "shot": "repurpose",
+     "box": [
+      280,
+      200,
+      1136,
+      693
+     ]
+    }
+   ]
+  },
+  {
+   "id": "daily",
+   "num": 3,
+   "scene": "page",
+   "icon": "calendar-clock",
+   "titleFr": "Posts quotidiens et Auto Publish",
+   "titleAr": "المنشورات اليومية والنشر التلقائي",
+   "preroll": 2.4,
+   "duration": 57.206,
+   "audio": "/guide/audio/03-daily.5d566f035e.mp3",
+   "segments": [
+    {
+     "id": "dp1",
+     "start": 2.4,
+     "end": 6.037,
+     "fr": "Le bouton Daily posts règle la fréquence de vos publications.",
+     "ar": "يضبط زر Daily posts وتيرة نشرك.",
+     "shot": "content",
+     "box": [
+      975,
+      88,
+      174,
+      32
+     ],
+     "click": true,
+     "zoom": 1.7
+    },
+    {
+     "id": "dp2",
+     "start": 6.457,
+     "end": 13.126,
+     "fr": "Choisissez vos jours et votre heure. Chaque jour prévu, l'IA écrit un post et son image, environ deux heures avant.",
+     "ar": "اختر أيامك وساعتك. في كل يوم مبرمج، يكتب الذكاء الاصطناعي منشورًا وصورته قبل الموعد بساعتين تقريبًا.",
+     "shot": "content-daily",
+     "box": [
+      480,
+      307,
+      480,
+      114
+     ]
+    },
+    {
+     "id": "dp3",
+     "start": 13.546,
+     "end": 19.257,
+     "fr": "Indiquez vos thèmes et le style d'image : ils servent quand votre plan et votre banque d'idées sont vides.",
+     "ar": "حدّد مواضيعك ونمط الصورة: تُستعمل عندما تكون خطتك وبنك أفكارك فارغين.",
+     "shot": "content-daily",
+     "box": [
+      480,
+      481,
+      480,
+      86
+     ]
+    },
+    {
+     "id": "dp4",
+     "start": 19.677,
+     "end": 24.428,
+     "fr": "Puis les règles d'Auto Publish : une qualité minimale et un score humain minimal.",
+     "ar": "ثم قواعد النشر التلقائي: حد أدنى للجودة وحد أدنى لدرجة الطابع الإنساني.",
+     "shot": "content-daily",
+     "box": [
+      493,
+      654,
+      454,
+      20
+     ]
+    },
+    {
+     "id": "dp5",
+     "start": 24.848,
+     "end": 30.494,
+     "fr": "Auto Publish est désactivé par défaut : vos posts quotidiens vous attendent alors dans Needs review.",
+     "ar": "النشر التلقائي معطّل افتراضيًا: تنتظرك منشوراتك اليومية في Needs review.",
+     "shot": "content",
+     "box": [
+      1214,
+      89,
+      189,
+      14
+     ],
+     "label": "Auto Publish: OFF",
+     "zoom": 1.7
+    },
+    {
+     "id": "dp6",
+     "start": 30.914,
+     "end": 42.182,
+     "fr": "Si vous l'activez, l'application vous rappelle les règles. Un post n'est approuvé et programmé tout seul que s'il les respecte toutes : qualité, score humain, aucun fait manquant, LinkedIn connecté.",
+     "ar": "إذا فعّلته، يذكّرك التطبيق بالقواعد. لا يُعتمد المنشور ويُجدول تلقائيًا إلا إذا احترمها كلها: الجودة، والطابع الإنساني، وعدم وجود معلومات ناقصة، واتصال LinkedIn.",
+     "shot": "content-auto",
+     "box": [
+      528,
+      339,
+      384,
+      323
+     ]
+    },
+    {
+     "id": "dp7",
+     "start": 42.602,
+     "end": 51.851,
+     "fr": "Sinon, il vous attend, avec la raison. L'approbation automatique est enregistrée comme telle, et couper Auto Publish annule les programmations automatiques.",
+     "ar": "وإلا فسينتظرك مع ذكر السبب. تُسجَّل الموافقة التلقائية بوصفها كذلك، وإيقاف النشر التلقائي يلغي الجدولات التلقائية.",
+     "shot": "content-auto",
+     "box": [
+      564,
+      493,
+      332,
+      20
+     ],
+     "zoom": 1.5
+    },
+    {
+     "id": "dp8",
+     "start": 52.271,
+     "end": 56.186,
+     "fr": "Les posts que vous générez vous-même attendent toujours votre validation.",
+     "ar": "أما المنشورات التي تنشئها بنفسك فتنتظر دائمًا موافقتك.",
+     "shot": "content",
+     "box": [
+      296,
+      176,
+      243,
+      16
+     ],
+     "zoom": 1.6
+    }
+   ]
+  },
+  {
+   "id": "jobs",
+   "num": 4,
+   "scene": "page",
+   "icon": "briefcase",
+   "titleFr": "Jobs : trouver le bon poste",
+   "titleAr": "Jobs: إيجاد الوظيفة المناسبة",
+   "preroll": 2.4,
+   "duration": 86.711,
+   "audio": "/guide/audio/04-jobs.2b5bbe60b3.mp3",
+   "segments": [
+    {
+     "id": "jb1",
+     "start": 2.4,
+     "end": 8.103,
+     "fr": "Dans Jobs, commencez par My CV : importez votre CV en PDF, ou collez le texte.",
+     "ar": "في Jobs، ابدأ بـ My CV: ارفع سيرتك الذاتية بصيغة PDF أو الصق نصها.",
+     "shot": "jobs-cv",
+     "box": [
+      280,
+      80,
+      1136,
+      41
+     ],
+     "label": "Jobs → My CV",
+     "zoom": 1.5
+    },
+    {
+     "id": "jb2",
+     "start": 8.523,
+     "end": 13.765,
+     "fr": "Claude le lit : compétences, expériences, niveau. Seul le texte est gardé, jamais le fichier.",
+     "ar": "يقرؤها Claude: المهارات والخبرات والمستوى. يُحفظ النص فقط، ولا يُحفظ الملف أبدًا.",
+     "shot": "jobs-cv",
+     "box": [
+      296,
+      347,
+      1104,
+      22
+     ]
+    },
+    {
+     "id": "jb3",
+     "start": 14.185,
+     "end": 17.082,
+     "fr": "Vous voyez vos points forts et les lacunes à travailler…",
+     "ar": "ترى نقاط قوتك والثغرات التي عليك العمل عليها…",
+     "shot": "jobs-cv",
+     "box": [
+      296,
+      661,
+      1104,
+      20
+     ]
+    },
+    {
+     "id": "jb4",
+     "start": 17.502,
+     "end": 21.023,
+     "fr": "…et les postes pour lesquels votre CV est compétitif aujourd'hui.",
+     "ar": "…والوظائف التي تجعل سيرتك الذاتية منافسة فيها اليوم.",
+     "shot": "jobs-cv",
+     "box": [
+      296,
+      1235,
+      1104,
+      20
+     ]
+    },
+    {
+     "id": "jb5",
+     "start": 21.443,
+     "end": 27.263,
+     "fr": "Précisez ce que vous cherchez : postes visés, villes, télétravail ou hybride, salaire minimum et niveau.",
+     "ar": "حدّد ما تبحث عنه: الوظائف المستهدفة، والمدن، والعمل عن بعد أو الهجين، والحد الأدنى للراتب، والمستوى.",
+     "shot": "jobs-cv",
+     "box": [
+      296,
+      1341,
+      1104,
+      22
+     ]
+    },
+    {
+     "id": "jb6",
+     "start": 27.683,
+     "end": 34.403,
+     "fr": "Dans Jobs and applications, Find jobs cherche des offres en direct avec JSearch, selon vos filtres.",
+     "ar": "في Jobs and applications، يبحث Find jobs عن عروض مباشرة عبر JSearch حسب معاييرك.",
+     "shot": "jobs",
+     "box": [
+      280,
+      245,
+      1136,
+      392
+     ],
+     "label": "Find jobs"
+    },
+    {
+     "id": "jb7",
+     "start": 34.823,
+     "end": 42.861,
+     "fr": "Vous pouvez aussi ajouter une offre vous-même : collez l'annonce, ou son lien public. Pour LinkedIn, copiez simplement le texte de l'annonce.",
+     "ar": "يمكنك أيضًا إضافة عرض بنفسك: الصق الإعلان أو رابطه العام. وبالنسبة لـ LinkedIn انسخ نص الإعلان ببساطة.",
+     "shot": "jobs-add",
+     "box": [
+      384,
+      327,
+      672,
+      345
+     ]
+    },
+    {
+     "id": "jb8",
+     "start": 43.281,
+     "end": 48.134,
+     "fr": "Chaque offre reçoit un score de compatibilité avec votre CV et vos objectifs.",
+     "ar": "يحصل كل عرض على درجة توافق مع سيرتك الذاتية وأهدافك.",
+     "shot": "jobs",
+     "box": [
+      451,
+      80,
+      66,
+      32
+     ]
+    },
+    {
+     "id": "jb9",
+     "start": 48.554,
+     "end": 53.231,
+     "fr": "Et vous suivez vos candidatures : sauvegardée, envoyée, entretien, offre ou refus.",
+     "ar": "وتتابع طلباتك: محفوظ، مُرسل، مقابلة، عرض، أو رفض.",
+     "shot": "jobs",
+     "box": [
+      280,
+      725,
+      707,
+      30
+     ]
+    },
+    {
+     "id": "jb10",
+     "start": 53.651,
+     "end": 60.632,
+     "fr": "Dans le détail d'une offre : le score, ce que vous apportez, ce qui manque, et les mots-clés de l'annonce absents de votre CV.",
+     "ar": "في تفاصيل العرض: الدرجة، وما تقدّمه، وما ينقصك، والكلمات المفتاحية للإعلان الغائبة عن سيرتك.",
+     "shot": "job",
+     "box": [
+      296,
+      301,
+      709,
+      392
+     ]
+    },
+    {
+     "id": "jb11",
+     "start": 61.052,
+     "end": 67.231,
+     "fr": "À droite, le suivi : l'étape, la date de candidature et vos notes. Rien n'est envoyé à l'employeur.",
+     "ar": "على اليمين المتابعة: المرحلة، وتاريخ التقديم، وملاحظاتك. لا يُرسل أي شيء إلى صاحب العمل.",
+     "shot": "job",
+     "box": [
+      1061,
+      301,
+      339,
+      22
+     ]
+    },
+    {
+     "id": "jb12",
+     "start": 67.651,
+     "end": 70.493,
+     "fr": "Enfin, vos documents : un CV adapté à l'offre…",
+     "ar": "وأخيرًا وثائقك: سيرة ذاتية مكيّفة مع العرض…",
+     "shot": "job",
+     "box": [
+      296,
+      903,
+      709,
+      110
+     ],
+     "label": "Tailored CV"
+    },
+    {
+     "id": "jb13",
+     "start": 70.913,
+     "end": 72.556,
+     "fr": "…une lettre de motivation…",
+     "ar": "…ورسالة تحفيزية…",
+     "shot": "job-letter",
+     "box": [
+      296,
+      903,
+      709,
+      511
+     ],
+     "label": "Cover letter"
+    },
+    {
+     "id": "jb14",
+     "start": 72.976,
+     "end": 79.752,
+     "fr": "…et une préparation d'entretien : les questions probables, des réponses tirées de vos vraies histoires, et les questions à poser.",
+     "ar": "…وتحضير للمقابلة: الأسئلة المحتملة، وأجوبة مبنية على قصصك الحقيقية، والأسئلة التي تطرحها أنت.",
+     "shot": "job-interview",
+     "box": [
+      296,
+      903,
+      709,
+      1105
+     ],
+     "label": "Interview"
+    },
+    {
+     "id": "jb15",
+     "start": 80.172,
+     "end": 85.691,
+     "fr": "Tout vient de vos faits réels. Ce que Claude ne sait pas devient un champ à remplir, entre accolades.",
+     "ar": "كل شيء مأخوذ من وقائعك الحقيقية. وما لا يعرفه Claude يصبح خانة تملؤها بنفسك بين أقواس معقوفة.",
+     "shot": "job-interview",
+     "box": [
+      331,
+      1046,
+      663,
+      20
+     ],
+     "zoom": 1.6
+    }
+   ]
+  },
+  {
+   "id": "engagement",
+   "num": 5,
+   "scene": "page",
+   "icon": "messages",
+   "titleFr": "Engagement : des brouillons que vous envoyez",
+   "titleAr": "Engagement: مسودات ترسلها بنفسك",
+   "preroll": 2.4,
+   "duration": 68.173,
+   "audio": "/guide/audio/05-engagement.2583d8c6c3.mp3",
+   "segments": [
+    {
+     "id": "en1",
+     "start": 2.4,
+     "end": 6.568,
+     "fr": "Engagement regroupe quatre onglets : Comments, Replies, People et Messages.",
+     "ar": "يضم Engagement أربعة تبويبات: Comments وReplies وPeople وMessages.",
+     "shot": "eng-comments",
+     "box": [
+      280,
+      80,
+      1136,
+      41
+     ],
+     "label": "Comments · Replies · People · Messages",
+     "zoom": 1.5
+    },
+    {
+     "id": "en2",
+     "start": 6.988,
+     "end": 15.646,
+     "fr": "LinkedIn ne permet pas aux applications de commenter ni d'envoyer messages ou invitations. Ici, tout est donc un brouillon que vous postez vous-même.",
+     "ar": "لا يسمح LinkedIn للتطبيقات بالتعليق أو إرسال الرسائل أو الدعوات. لذلك كل شيء هنا مسودة تنشرها بنفسك.",
+     "shot": "eng-comments",
+     "box": [
+      1131,
+      254,
+      274,
+      20
+     ],
+     "zoom": 1.5
+    },
+    {
+     "id": "en3",
+     "start": 16.066,
+     "end": 22.366,
+     "fr": "Comments : collez le post de quelqu'un, puis Suggest comments. Vous recevez deux ou trois commentaires dans votre voix.",
+     "ar": "في Comments: الصق منشور شخص ما ثم اضغط Suggest comments. ستحصل على تعليقين أو ثلاثة بأسلوبك.",
+     "shot": "eng-comments",
+     "box": [
+      296,
+      261,
+      760,
+      22
+     ]
+    },
+    {
+     "id": "en4",
+     "start": 22.786,
+     "end": 27.701,
+     "fr": "Copiez celui que vous préférez, publiez-le sur LinkedIn, puis indiquez-le comme posté.",
+     "ar": "انسخ التعليق الذي تفضله، وانشره على LinkedIn، ثم علّمه كمنشور.",
+     "shot": "eng-comments",
+     "box": [
+      280,
+      981,
+      1136,
+      28
+     ]
+    },
+    {
+     "id": "en5",
+     "start": 28.121,
+     "end": 35.27,
+     "fr": "Replies : collez les commentaires sous votre post. Ils sont triés par priorité, avec deux réponses proposées pour chacun.",
+     "ar": "في Replies: الصق التعليقات الموجودة تحت منشورك. تُرتّب حسب الأولوية مع ردّين مقترحين لكل تعليق.",
+     "shot": "eng-replies",
+     "box": [
+      280,
+      181,
+      768,
+      40
+     ],
+     "label": "Replies"
+    },
+    {
+     "id": "en6",
+     "start": 35.69,
+     "end": 41.134,
+     "fr": "Une opportunité de carrière passe en premier : une vraie réponse publique, puis une porte ouverte.",
+     "ar": "الفرصة المهنية تأتي أولًا: ردّ حقيقي علني، ثم باب مفتوح للتواصل.",
+     "shot": "eng-replies",
+     "box": [
+      318,
+      1239,
+      106,
+      24
+     ],
+     "zoom": 1.4
+    },
+    {
+     "id": "en7",
+     "start": 41.554,
+     "end": 48.501,
+     "fr": "People : les personnes qui comptent pour votre carrière, recruteurs, managers, pairs ou mentors, avec vos notes et vos relances.",
+     "ar": "في People: الأشخاص المهمون لمسارك المهني، من مسؤولي توظيف ومديرين وزملاء ومرشدين، مع ملاحظاتك ومواعيد المتابعة.",
+     "shot": "eng-people",
+     "box": [
+      281,
+      564,
+      1134,
+      492
+     ],
+     "label": "People"
+    },
+    {
+     "id": "en8",
+     "start": 48.921,
+     "end": 55.294,
+     "fr": "Ajoutez-les à la main, importez l'export CSV de LinkedIn, ou enregistrez ceux qui ont réagi à vos posts.",
+     "ar": "أضفهم يدويًا، أو استورد ملف CSV من LinkedIn، أو احفظ من تفاعلوا مع منشوراتك.",
+     "shot": "eng-people",
+     "box": [
+      280,
+      245,
+      257,
+      32
+     ],
+     "zoom": 1.5
+    },
+    {
+     "id": "en9",
+     "start": 55.714,
+     "end": 60.236,
+     "fr": "Messages : collez vos conversations ; elles sont triées, avec des réponses suggérées.",
+     "ar": "في Messages: الصق محادثاتك، فتُرتّب مع ردود مقترحة.",
+     "shot": "eng-messages",
+     "box": [
+      283,
+      333,
+      169,
+      25
+     ],
+     "label": "Messages"
+    },
+    {
+     "id": "en10",
+     "start": 60.656,
+     "end": 67.153,
+     "fr": "Et Write connection note rédige une note d'invitation de moins de deux cents caractères, que vous envoyez vous-même.",
+     "ar": "ويكتب Write connection note رسالة دعوة أقل من مئتي حرف، ترسلها أنت بنفسك.",
+     "shot": "eng-note",
+     "box": [
+      452,
+      333,
+      192,
+      25
+     ]
+    }
+   ]
+  },
+  {
+   "id": "profile",
+   "num": 6,
+   "scene": "page",
+   "icon": "id-card",
+   "titleFr": "Profile : un profil qui attire",
+   "titleAr": "Profile: ملف شخصي جذّاب",
+   "preroll": 2.4,
+   "duration": 34.865,
+   "audio": "/guide/audio/06-profile.003570ae3d.mp3",
+   "segments": [
+    {
+     "id": "pr1",
+     "start": 2.4,
+     "end": 6.417,
+     "fr": "Dans Profile, Analyze My Profile note votre profil sur cent.",
+     "ar": "في Profile، يقيّم Analyze My Profile ملفك الشخصي من مئة.",
+     "shot": "profile",
+     "box": [
+      293,
+      508,
+      165,
+      36
+     ],
+     "label": "Analyze My Profile",
+     "click": true,
+     "zoom": 1.6
+    },
+    {
+     "id": "pr2",
+     "start": 6.837,
+     "end": 13.176,
+     "fr": "Importez le PDF de votre profil, avec Save to PDF sur LinkedIn, ou collez ses sections.",
+     "ar": "ارفع ملف PDF لملفك الشخصي عبر Save to PDF على LinkedIn، أو الصق أقسامه.",
+     "shot": "profile",
+     "box": [
+      296,
+      365,
+      927,
+      22
+     ]
+    },
+    {
+     "id": "pr3",
+     "start": 13.596,
+     "end": 17.567,
+     "fr": "Vous obtenez un score honnête, et une estimation après les réécritures.",
+     "ar": "تحصل على تقييم صادق، وعلى تقدير بعد إعادة الكتابة.",
+     "shot": "profile",
+     "box": [
+      296,
+      597,
+      1104,
+      22
+     ]
+    },
+    {
+     "id": "pr4",
+     "start": 17.987,
+     "end": 20.697,
+     "fr": "Puis les mots-clés qui manquent pour les postes que vous visez…",
+     "ar": "ثم الكلمات المفتاحية الناقصة للوظائف التي تستهدفها…",
+     "shot": "profile",
+     "box": [
+      280,
+      181,
+      768,
+      40
+     ]
+    },
+    {
+     "id": "pr5",
+     "start": 21.117,
+     "end": 28.37,
+     "fr": "…et votre titre, votre section À propos et vos expériences réécrits, à côté du texte actuel, avec un bouton Copier.",
+     "ar": "…وعنوانك وقسم «نبذة عني» وخبراتك بعد إعادة كتابتها، بجانب النص الحالي، مع زر نسخ.",
+     "shot": "profile",
+     "box": [
+      296,
+      1803,
+      435,
+      16
+     ]
+    },
+    {
+     "id": "pr6",
+     "start": 28.79,
+     "end": 33.845,
+     "fr": "LinkedIn n'a pas d'API pour modifier un profil : c'est vous qui collez le nouveau texte.",
+     "ar": "لا يوفر LinkedIn واجهة لتعديل الملف الشخصي: أنت من يلصق النص الجديد.",
+     "shot": "profile",
+     "box": [
+      315,
+      254,
+      1090,
+      20
+     ],
+     "zoom": 1.4
+    }
+   ]
+  },
+  {
+   "id": "settings",
+   "num": 7,
+   "scene": "page",
+   "icon": "settings",
+   "titleFr": "Settings et interface",
+   "titleAr": "الإعدادات والواجهة",
+   "preroll": 2.4,
+   "duration": 33.097,
+   "audio": "/guide/audio/07-settings.f3b2c36ae7.mp3",
+   "segments": [
+    {
+     "id": "st1",
+     "start": 2.4,
+     "end": 12.164,
+     "fr": "Settings reste simple : la langue et le fuseau horaire de vos posts, le ton, votre identifiant LinkedIn affiché sur les images, et le budget mensuel pour l'IA.",
+     "ar": "تبقى Settings بسيطة: لغة منشوراتك ومنطقتها الزمنية، والنبرة، ومعرّفك على LinkedIn الظاهر على الصور، وميزانيتك الشهرية للذكاء الاصطناعي.",
+     "shot": "settings",
+     "box": [
+      280,
+      225,
+      732,
+      517
+     ]
+    },
+    {
+     "id": "st2",
+     "start": 12.584,
+     "end": 17.67,
+     "fr": "Les options techniques sont repliées sous Advanced : normalement, vous n'en avez jamais besoin.",
+     "ar": "الخيارات التقنية مطوية تحت Advanced: عادةً لن تحتاجها أبدًا.",
+     "shot": "settings",
+     "box": [
+      296,
+      641,
+      154,
+      20
+     ],
+     "zoom": 1.5
+    },
+    {
+     "id": "st3",
+     "start": 18.09,
+     "end": 27.353,
+     "fr": "LinkedIn connection montre l'état de votre compte et les services optionnels : GPT Image pour les illustrations, JSearch pour la recherche d'emploi.",
+     "ar": "يعرض LinkedIn connection حالة حسابك والخدمات الاختيارية: GPT Image للرسوم، وJSearch للبحث عن عمل.",
+     "shot": "connection",
+     "box": [
+      297,
+      830,
+      1102,
+      60
+     ]
+    },
+    {
+     "id": "st4",
+     "start": 27.773,
+     "end": 32.077,
+     "fr": "Enfin, l'icône de langue, en haut, passe toute l'interface de droite à gauche.",
+     "ar": "وأخيرًا، أيقونة اللغة في الأعلى تقلب الواجهة كلها من اليمين إلى اليسار.",
+     "shot": "content-rtl",
+     "box": [
+      56,
+      12,
+      32,
+      32
+     ],
+     "zoom": 1.6
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "num": null,
+   "scene": "outro",
+   "icon": "shield",
+   "titleFr": "À retenir",
+   "titleAr": "للتذكير",
+   "preroll": 0.8,
+   "duration": 26.022,
+   "audio": "/guide/audio/08-outro.4f767a677f.mp3",
+   "segments": [
+    {
+     "id": "ou1",
+     "start": 0.8,
+     "end": 9.471,
+     "fr": "En résumé : Content pour publier régulièrement, Jobs pour trouver le bon poste, Engagement pour entretenir votre réseau, Profile pour être trouvé.",
+     "ar": "باختصار: Content للنشر بانتظام، وJobs لإيجاد الوظيفة المناسبة، وEngagement للعناية بشبكتك، وProfile ليجدك الآخرون."
+    },
+    {
+     "id": "ou2",
+     "start": 9.891,
+     "end": 16.939,
+     "fr": "Rien n'est publié sans votre accord, sauf vos posts quotidiens si vous activez Auto Publish et qu'ils respectent vos règles.",
+     "ar": "لا يُنشر شيء دون موافقتك، باستثناء منشوراتك اليومية إذا فعّلت النشر التلقائي واحترمت قواعدك."
+    },
+    {
+     "id": "ou3",
+     "start": 17.359,
+     "end": 23.002,
+     "fr": "Commentaires, messages et invitations restent des brouillons que vous envoyez vous-même. Bonne recherche !",
+     "ar": "تبقى التعليقات والرسائل والدعوات مسودات ترسلها بنفسك. بالتوفيق في بحثك!"
+    }
+   ]
+  }
+ ],
+ "shots": {
+  "setup": {
+   "w": 1440,
+   "h": 900,
+   "src": "/guide/shots/setup.66485c8cc0.webp",
+   "url": "/setup"
+  },
+  "content": {
+   "w": 1440,
+   "h": 2300,
+   "src": "/guide/shots/content.28bcb2ab86.webp",
+   "url": "/content"
+  },
+  "connection": {
+   "w": 1440,
+   "h": 1500,
+   "src": "/guide/shots/connection.efc9f551cf.webp",
+   "url": "/integrations"
+  },
+  "profile-voice": {
+   "w": 1440,
+   "h": 2200,
+   "src": "/guide/shots/profile-voice.7a2c7d0d91.webp",
+   "url": "/profile/voice"
+  },
+  "profile-facts": {
+   "w": 1440,
+   "h": 1500,
+   "src": "/guide/shots/profile-facts.f7a6f31b0e.webp",
+   "url": "/profile/facts"
+  },
+  "content-all": {
+   "w": 1440,
+   "h": 4400,
+   "src": "/guide/shots/content-all.ed204a485d.webp",
+   "url": "/content"
+  },
+  "content-menu": {
+   "w": 1440,
+   "h": 2300,
+   "src": "/guide/shots/content-menu.93212a0c2c.webp",
+   "url": "/content"
+  },
+  "editor": {
+   "w": 1440,
+   "h": 1700,
+   "src": "/guide/shots/editor.e97d225d39.webp",
+   "url": "/studio/posts/cmwngm1qw000lo4f5vqh2oz3t"
+  },
+  "calendar": {
+   "w": 1440,
+   "h": 1150,
+   "src": "/guide/shots/calendar.ed0b272f12.webp",
+   "url": "/calendar"
+  },
+  "repurpose": {
+   "w": 1440,
+   "h": 1500,
+   "src": "/guide/shots/repurpose.8c7b8946e0.webp",
+   "url": "/repurpose"
+  },
+  "content-daily": {
+   "w": 1440,
+   "h": 1000,
+   "src": "/guide/shots/content-daily.215021bbcc.webp",
+   "url": "/content"
+  },
+  "content-auto": {
+   "w": 1440,
+   "h": 1000,
+   "src": "/guide/shots/content-auto.5baa73f891.webp",
+   "url": "/content"
+  },
+  "jobs-cv": {
+   "w": 1440,
+   "h": 2300,
+   "src": "/guide/shots/jobs-cv.d386e52115.webp",
+   "url": "/jobs/cv"
+  },
+  "jobs": {
+   "w": 1440,
+   "h": 1900,
+   "src": "/guide/shots/jobs.481d884b17.webp",
+   "url": "/jobs"
+  },
+  "jobs-add": {
+   "w": 1440,
+   "h": 1000,
+   "src": "/guide/shots/jobs-add.d788b2fa0f.webp",
+   "url": "/jobs"
+  },
+  "job": {
+   "w": 1440,
+   "h": 2700,
+   "src": "/guide/shots/job.dee6a7bb71.webp",
+   "url": "/jobs/cmwsxymz7000tcgf5xjelbma7"
+  },
+  "job-letter": {
+   "w": 1440,
+   "h": 2700,
+   "src": "/guide/shots/job-letter.15eaeb040a.webp",
+   "url": "/jobs/cmwsxymz7000tcgf5xjelbma7"
+  },
+  "job-interview": {
+   "w": 1440,
+   "h": 3000,
+   "src": "/guide/shots/job-interview.56b9cdc720.webp",
+   "url": "/jobs/cmwsxymz7000tcgf5xjelbma7"
+  },
+  "eng-comments": {
+   "w": 1440,
+   "h": 2000,
+   "src": "/guide/shots/eng-comments.44fb233de7.webp",
+   "url": "/engagement"
+  },
+  "eng-replies": {
+   "w": 1440,
+   "h": 2100,
+   "src": "/guide/shots/eng-replies.c298bdb158.webp",
+   "url": "/engagement/replies"
+  },
+  "eng-people": {
+   "w": 1440,
+   "h": 1500,
+   "src": "/guide/shots/eng-people.50a72d91ce.webp",
+   "url": "/engagement/people"
+  },
+  "eng-messages": {
+   "w": 1440,
+   "h": 2200,
+   "src": "/guide/shots/eng-messages.88d7d9318f.webp",
+   "url": "/engagement/messages"
+  },
+  "eng-note": {
+   "w": 1440,
+   "h": 2000,
+   "src": "/guide/shots/eng-note.11a8db99c5.webp",
+   "url": "/engagement/messages"
+  },
+  "profile": {
+   "w": 1440,
+   "h": 2800,
+   "src": "/guide/shots/profile.b3f3800f6d.webp",
+   "url": "/profile"
+  },
+  "settings": {
+   "w": 1440,
+   "h": 1300,
+   "src": "/guide/shots/settings.c98ffa5944.webp",
+   "url": "/settings"
+  },
+  "content-rtl": {
+   "w": 1440,
+   "h": 1000,
+   "src": "/guide/shots/content-rtl.f5f36d1be7.webp",
+   "url": "/content"
+  }
+ }
+}

@@ -1,29 +1,29 @@
 import { Suspense } from "react";
 
 import { PageHeader, PageSkeleton } from "@/components/app/states";
+import { GuideVideo } from "@/components/guide-video/guide-video";
 import { requireUser } from "@/lib/auth/session";
-import { guideVideoSize } from "@/lib/guide-video";
-
-import { GuidePlayer } from "./guide-player";
 
 export const metadata = { title: "Video guide" };
 
-export default function GuidePage() {
+export default function GuidePage({ searchParams }: PageProps<"/guide">) {
   return (
     <div className="space-y-6">
       <PageHeader
         title="Video guide"
-        description="A walkthrough of every feature — French voice-over, Arabic subtitles, about 14 minutes. Recorded before the November 2026 redesign: Overview, AI Content Studio, Approval Center and Publishing now live together in Content; Comments, Inbox and Leads in Engagement; Voice profile and Story bank in Profile."
+        description="Every section in about nine minutes: Content, Jobs, Engagement, Profile and Settings. French voice-over, Arabic or French subtitles. The video is rendered live by the app from its own screens, so there is no file to download."
       />
       <Suspense fallback={<PageSkeleton rows={4} />}>
-        <GuideContent />
+        <GuideContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function GuideContent() {
+/** `?t=95` opens the guide paused at 1:35 (shareable moments). */
+async function GuideContent({ searchParams }: { searchParams: PageProps<"/guide">["searchParams"] }) {
   await requireUser();
-  const size = await guideVideoSize();
-  return <GuidePlayer available={size !== null} />;
+  const sp = await searchParams;
+  const t = Number(Array.isArray(sp.t) ? sp.t[0] : sp.t);
+  return <GuideVideo startAt={Number.isFinite(t) && t >= 0 ? t : undefined} />;
 }

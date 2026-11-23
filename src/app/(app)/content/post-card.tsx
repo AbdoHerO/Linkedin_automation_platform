@@ -117,7 +117,7 @@ export function PostCard({ post, canPublish, aiImages }: { post: ContentCard; ca
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-60">
               {!locked ? (
                 <>
                   <DropdownMenuItem onSelect={() => regenerate.run({ postId: post.id })}>

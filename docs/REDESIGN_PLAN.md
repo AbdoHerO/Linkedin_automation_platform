@@ -1,6 +1,6 @@
 # Redesign plan: personal LinkedIn career assistant
 
-Status: implemented (phases 1-6 done, phase 7 except the video guide update). Plan dated 2026-11-22, updated 2026-11-23.
+Status: implemented (all phases). Plan dated 2026-11-22, updated 2026-11-23.
 Source requests: "Product Redirection: LinkedIn Career Assistant" and "Simplify the Existing Application" (both from the owner).
 
 ## 1. Goal
@@ -129,4 +129,4 @@ Decided by the owner on 2026-11-22:
 4. Profile workspace (Analyze My Profile, voice, career facts).
 5. Jobs (CV, matching, tracker, CV/cover letter, interview prep).
 6. Engagement consolidation.
-7. Tests, documentation, deploy. The video guide still shows the old pages (its page says where they moved); re-recording it is a follow-up.
+7. Tests, documentation, deploy, and a new video guide for the four sections, rendered by code in the browser (`src/components/guide-video/`) instead of an MP4.

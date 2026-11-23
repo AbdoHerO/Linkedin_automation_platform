@@ -50,3 +50,6 @@ Language and timezone of your posts, monthly AI budget, and the LinkedIn connect
 
 ## Arabic and Darija
 Choose the language per post. Arabic/Darija text and images are right to left; the top bar's language icon switches the whole interface to right-to-left.
+
+## Video guide
+**Video guide** (bottom of the sidebar): nine minutes over every section, French voice-over, Arabic or French subtitles (or none). It is rendered live by the app from its own screens, so there is nothing to download. Chapters and a clickable transcript sit next to it; `Space` plays or pauses, the arrows move 5 seconds, `F` is full screen, `C` changes the subtitles. A link like `/guide?t=95` opens it at 1:35.
