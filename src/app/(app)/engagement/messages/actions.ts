@@ -87,6 +87,7 @@ export async function setConversationStatusAction(input: { id: string; status: "
   return runAction(async (user) => {
     const data = z.object({ id: idSchema, status: z.enum(["REPLIED", "ARCHIVED", "TRIAGED"]) }).parse(input);
     await setConversationStatus(user.id, data.id, data.status);
+    return { status: data.status };
   });
 }
 

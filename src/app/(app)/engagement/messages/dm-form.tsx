@@ -19,20 +19,27 @@ import { draftDmAction } from "./actions";
 
 const NO_LEAD = "none";
 
+/**
+ * "Write connection note" (li-dm): the invite note, a first message and two follow-ups for one person.
+ * Opened from People with `initialLeadId`, the form starts with that person filled in.
+ */
 export function DmForm({
   leads,
   defaultLanguage,
   aiConfigured,
+  initialLeadId = null,
 }: {
   leads: Array<{ id: string; fullName: string; jobTitle: string | null; company: string | null }>;
   defaultLanguage: string;
   aiConfigured: boolean;
+  initialLeadId?: string | null;
 }) {
   const router = useRouter();
-  const [leadId, setLeadId] = useState(NO_LEAD);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [company, setCompany] = useState("");
+  const initial = leads.find((l) => l.id === initialLeadId) ?? null;
+  const [leadId, setLeadId] = useState(initial?.id ?? NO_LEAD);
+  const [name, setName] = useState(initial?.fullName ?? "");
+  const [role, setRole] = useState(initial?.jobTitle ?? "");
+  const [company, setCompany] = useState(initial?.company ?? "");
   const [reason, setReason] = useState("");
   const [goal, setGoal] = useState("");
   const [purpose, setPurpose] = useState("networking");
@@ -40,12 +47,12 @@ export function DmForm({
   const warning = reasonWarning(reason);
 
   const draft = useServerAction(draftDmAction, {
-    success: (d) => `Drafts ready. Invite note: ${d.inviteChars}/200 characters.`,
+    success: (d) => `Connection note ready (${d.inviteChars}/200 characters), with a first message and two follow-ups. Copy it and send it on LinkedIn yourself.`,
     onSuccess: (d) => {
       if (d.reasonWarning) toast.warning("Drafted with a {{specific reason}} placeholder: no reason was invented.");
       setReason("");
       setGoal("");
-      router.replace(`/inbox?tab=dm&focus=${d.id}`, { scroll: false });
+      router.replace(`/engagement/messages?tab=dm&focus=${d.id}`, { scroll: false });
     },
   });
 
@@ -63,11 +70,11 @@ export function DmForm({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Send className="size-5 text-[#0A66C2]" /> Write outreach for one person
+          <Send className="size-5 text-[#0A66C2]" /> Write a connection note
         </CardTitle>
         <CardDescription>
-          The 200-character invite note, the first message, and the two follow-ups (+4 and +10 days), humanized (li-dm). Neither is a pitch, and you send
-          each one yourself.
+          The invite note (200 characters max), a first message and two follow-ups (+4 and +10 days), in your voice and never a pitch. LinkedIn does not let
+          apps send invitations or messages: you send each one yourself.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -81,13 +88,13 @@ export function DmForm({
         <FieldGroup>
           {leads.length ? (
             <Field>
-              <FieldLabel>From your leads (optional)</FieldLabel>
+              <FieldLabel>From People (optional)</FieldLabel>
               <Select value={leadId} onValueChange={pickLead}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_LEAD}>Not linked to a lead</SelectItem>
+                  <SelectItem value={NO_LEAD}>Not linked to anyone in People</SelectItem>
                   {leads.map((l) => (
                     <SelectItem key={l.id} value={l.id}>
                       {l.fullName}
@@ -105,7 +112,7 @@ export function DmForm({
             </Field>
             <Field>
               <FieldLabel htmlFor="dm-role">Role</FieldLabel>
-              <Input id="dm-role" value={role} onChange={(e) => setRole(e.target.value)} maxLength={200} placeholder="VP Sales" />
+              <Input id="dm-role" value={role} onChange={(e) => setRole(e.target.value)} maxLength={200} placeholder="Engineering Manager" />
             </Field>
             <Field>
               <FieldLabel htmlFor="dm-company">Company</FieldLabel>
@@ -141,7 +148,7 @@ export function DmForm({
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               maxLength={1500}
-              placeholder="A conversation, a referral, a job, a sale… The message does not have to lead with it."
+              placeholder="A conversation, advice, a referral, an interview… The message does not have to lead with it."
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -181,7 +188,7 @@ export function DmForm({
               })
             }
           >
-            Draft invite note, message and follow-ups
+            Write connection note
           </PendingButton>
         </FieldGroup>
       </CardContent>

@@ -75,8 +75,8 @@ export function MessageDraftCard({ draft, defaultOpen = false }: { draft: Messag
             </p>
           )}
           {draft.lead ? (
-            <Link href={`/leads?focus=${draft.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
-              Lead: {draft.lead.fullName}
+            <Link href={`/engagement/people/${draft.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
+              In People: {draft.lead.fullName}
             </Link>
           ) : null}
           <div className="grid gap-3 lg:grid-cols-2">

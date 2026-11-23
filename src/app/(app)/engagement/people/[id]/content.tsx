@@ -1,13 +1,15 @@
-import { ExternalLink, Info, MessageSquare, Sparkles } from "lucide-react";
+import { ExternalLink, Info, MessageSquare, Send, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { PageHeader } from "@/components/app/states";
 import { StatusBadge, humanizeEnum } from "@/components/app/status-badge";
-import { formatDateTime, formatDay, leadToFormValues, sourceLabel, statusLabel } from "@/components/leads/constants";
+import { connectionNoteHref, formatDateTime, formatDay, leadToFormValues, sourceLabel, statusLabel } from "@/components/leads/constants";
 import { LeadHeaderActions, LogInteractionForm, SummarizeLeadButton } from "@/components/leads/lead-detail-actions";
 import { TagBadge } from "@/components/leads/tag-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/session";
@@ -75,13 +77,20 @@ export async function PersonDetailContent({ params }: { params: PageProps<"/enga
           </span>
         }
         actions={
-          <LeadHeaderActions
-            leadId={lead.id}
-            name={lead.fullName}
-            status={lead.status}
-            initial={leadToFormValues(lead)}
-            allTags={tags.map((t) => ({ name: t.name, color: t.color }))}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild>
+              <Link href={connectionNoteHref(lead.id)}>
+                <Send /> Write connection note
+              </Link>
+            </Button>
+            <LeadHeaderActions
+              leadId={lead.id}
+              name={lead.fullName}
+              status={lead.status}
+              initial={leadToFormValues(lead)}
+              allTags={tags.map((t) => ({ name: t.name, color: t.color }))}
+            />
+          </div>
         }
       />
 

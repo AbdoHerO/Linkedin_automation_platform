@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
       // Leads & CRM became People (same records); filters such as ?status= or ?followUp= are kept.
       { source: "/leads/:id", destination: "/engagement/people/:id", permanent: false },
       { source: "/leads", destination: "/engagement/people", permanent: false },
+      // Inbox Assistant became Messages (?tab=dm still opens the connection-note form).
+      { source: "/inbox", destination: "/engagement/messages", permanent: false },
     ];
   },
 };

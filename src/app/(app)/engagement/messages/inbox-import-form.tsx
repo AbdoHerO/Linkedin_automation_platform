@@ -47,14 +47,14 @@ export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { 
   const preview = useMemo(() => parseConversations(pasted, ownerName), [pasted, ownerName]);
 
   const triage = useServerAction(triageInboxAction, {
-    success: (d) => (d.triageError ? null : `${d.triaged} conversation(s) triaged.`),
+    success: (d) => (d.triageError ? null : `${d.triaged} conversation(s) sorted.`),
     onSuccess: (d) => {
-      if (d.triageError) toast.warning(`Conversations saved, but triage failed: ${d.triageError} Retry from the import.`);
+      if (d.triageError) toast.warning(`Conversations saved, but sorting failed: ${d.triageError} Retry from the import below.`);
       setPasted("");
       setFileName(null);
       setSource("MANUAL_PASTE");
       setMessages([{ fromMe: false, text: "", at: "" }]);
-      router.replace(`/inbox?tab=triage&batch=${d.batchId}`, { scroll: false });
+      router.replace(`/engagement/messages?batch=${d.batchId}`, { scroll: false });
     },
   });
 
@@ -83,11 +83,11 @@ export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { 
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Inbox className="size-5 text-[#0A66C2]" /> Import conversations
+          <Inbox className="size-5 text-[#0A66C2]" /> Sort your messages
         </CardTitle>
         <CardDescription>
-          Sorted into LEAD, RECRUITER, PEER, ASK and SPAM with counts first, sequence tells named, and replies drafted only where a reply is worth sending
-          (li-inbox).
+          Paste a few LinkedIn conversations. They are sorted into OPPORTUNITY, RECRUITER, PEER, ASK and SPAM, with a reply in your voice only where one is
+          worth sending. You send every reply yourself.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -217,7 +217,7 @@ export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { 
               )
             }
           >
-            Triage {mode === "paste" && preview.conversations.length ? preview.conversations.length : ""} conversation
+            Sort {mode === "paste" && preview.conversations.length ? preview.conversations.length : ""} conversation
             {mode === "paste" && preview.conversations.length === 1 ? "" : "s"}
           </PendingButton>
         </FieldGroup>

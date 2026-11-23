@@ -36,9 +36,11 @@ const REPLY_KIND_LABELS: Record<string, string> = {
 export function ConversationCard({ conversation }: { conversation: ConversationView }) {
   const c = conversation;
   const [reply, setReply] = useState(c.suggestedReply ?? "");
-  const status = useServerAction(setConversationStatusAction, { success: null });
+  const status = useServerAction(setConversationStatusAction, {
+    success: (d) => (d.status === "REPLIED" ? "Marked as replied by you." : d.status === "ARCHIVED" ? "Archived." : "Reopened."),
+  });
   const save = useServerAction(saveSuggestedReplyAction, { success: "Reply saved." });
-  const lead = useServerAction(createLeadFromConversationAction, { success: (d) => `Lead created: ${d.fullName}.` });
+  const lead = useServerAction(createLeadFromConversationAction, { success: (d) => `${d.fullName} saved to People.` });
   const remove = useServerAction(deleteConversationAction, { success: "Conversation removed." });
   const open = c.status === "NEW" || c.status === "TRIAGED";
   const spam = c.bucket === "SPAM";
@@ -126,12 +128,12 @@ export function ConversationCard({ conversation }: { conversation: ConversationV
           </PendingButton>
         )}
         {c.lead ? (
-          <Link href={`/leads?focus=${c.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
-            Lead: {c.lead.fullName}
+          <Link href={`/engagement/people/${c.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
+            In People: {c.lead.fullName}
           </Link>
         ) : !spam && c.bucket ? (
           <PendingButton size="sm" variant={c.bucket === "LEAD" ? "secondary" : "ghost"} pending={lead.pending} onClick={() => lead.run({ id: c.id })}>
-            <UserPlus /> Create lead
+            <UserPlus /> Save to People
           </PendingButton>
         ) : null}
         <PendingButton size="sm" variant="ghost" pending={remove.pending} onClick={() => remove.run({ id: c.id })} aria-label="Remove conversation">

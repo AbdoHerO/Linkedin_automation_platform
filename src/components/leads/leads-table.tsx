@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { formatDay, leadToFormValues, sourceLabel, statusLabel } from "./constants";
+import { connectionNoteHref, formatDay, leadToFormValues, sourceLabel, statusLabel } from "./constants";
 import { LeadFormDialog } from "./lead-form-dialog";
 import { TagList } from "./tag-badge";
 
@@ -130,6 +130,11 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
           const l = row.original;
           return (
             <div className="flex items-center justify-end gap-0.5">
+              <Button variant="ghost" size="icon-sm" asChild>
+                <Link href={connectionNoteHref(l.id)} aria-label={`Write a connection note to ${l.fullName}`} title="Write connection note">
+                  <Send />
+                </Link>
+              </Button>
               <LeadFormDialog
                 leadId={l.id}
                 initial={leadToFormValues(l)}

@@ -48,6 +48,11 @@ export const TAG_COLOR_CLASSES: Record<string, { badge: string; dot: string }> =
 
 export const TAG_COLOR_NAMES = Object.keys(TAG_COLOR_CLASSES);
 
+/** "Write connection note" reuses the DM assistant in Messages, with this person filled in. */
+export function connectionNoteHref(leadId: string): string {
+  return `/engagement/messages?tab=dm&person=${encodeURIComponent(leadId)}`;
+}
+
 export function statusLabel(status: string): string {
   return LEAD_STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status;
 }

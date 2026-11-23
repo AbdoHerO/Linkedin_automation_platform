@@ -12,7 +12,7 @@ import {
   triageReplies,
 } from "@/agents/engagement-agent";
 import { toCommentDraftView, toReplyDraftView } from "@/app/(app)/engagement/views";
-import { toConversationView, toMessageDraftView } from "@/app/(app)/inbox/views";
+import { toConversationView, toMessageDraftView } from "@/app/(app)/engagement/messages/views";
 import { toHookTemplateView } from "@/app/(app)/studio/hooks/views";
 import { parseConversations, parsePastedComments } from "@/lib/engagement/formats";
 import { db } from "@/lib/db";

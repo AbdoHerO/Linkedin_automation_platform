@@ -34,10 +34,12 @@ async function loadBatch(userId: string, batchId: string | null) {
   }
 }
 
-export async function InboxContent({ searchParams }: { searchParams: PageProps<"/inbox">["searchParams"] }) {
+/** Engagement → Messages: the former Inbox Assistant (triage, li-inbox) and DM assistant (connection notes, li-dm). */
+export async function MessagesContent({ searchParams }: { searchParams: PageProps<"/engagement/messages">["searchParams"] }) {
   const user = await requireUser();
   const params = await searchParams;
-  const tab = params.tab === "dm" ? "dm" : "triage";
+  const personId = param(params.person);
+  const tab = params.tab === "dm" || personId ? "dm" : "triage";
   const batchId = param(params.batch);
   const focusId = param(params.focus);
 
@@ -49,6 +51,11 @@ export async function InboxContent({ searchParams }: { searchParams: PageProps<"
     listLeadOptions(user.id),
     getMessagingPolicies(user.id),
   ]);
+  // "Write connection note" from People: make sure that person is in the picker even beyond the 200 most recent.
+  if (personId && !leads.some((l) => l.id === personId)) {
+    const person = await db.lead.findFirst({ where: { id: personId, userId: user.id, deletedAt: null }, select: { id: true, fullName: true, jobTitle: true, company: true } });
+    if (person) leads.unshift(person);
+  }
   const language = settings?.defaultLanguage ?? "EN";
   const aiConfigured = features.anthropic();
   const focused = drafts.find((d) => d.id === focusId) ?? null;
@@ -58,8 +65,8 @@ export async function InboxContent({ searchParams }: { searchParams: PageProps<"
     <UrlTabs
       defaultValue={tab}
       items={[
-        { value: "triage", label: "Inbox triage", icon: <Inbox /> },
-        { value: "dm", label: "DM assistant", icon: <Send /> },
+        { value: "triage", label: "Sort my messages", icon: <Inbox /> },
+        { value: "dm", label: "Write connection note", icon: <Send /> },
       ]}
     >
       <TabsContent value="triage" className="space-y-6">
@@ -67,14 +74,14 @@ export async function InboxContent({ searchParams }: { searchParams: PageProps<"
         {batchId ? rows ? <InboxBatchView rows={rows} /> : <ErrorState title="Import not found" description="It may belong to another account or was removed." /> : null}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <History className="size-4" /> Previous imports
+            <History className="size-4" /> Earlier imports
           </h2>
           {batches.length ? (
             <div className="grid gap-2">
               {batches.map((b) => (
                 <Link
                   key={b.batchId}
-                  href={`/inbox?tab=triage&batch=${b.batchId}`}
+                  href={`/engagement/messages?batch=${b.batchId}`}
                   scroll={false}
                   className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm hover:bg-muted/40 data-[active=true]:border-[#0A66C2]"
                   data-active={b.batchId === batchId}
@@ -95,28 +102,28 @@ export async function InboxContent({ searchParams }: { searchParams: PageProps<"
               ))}
             </div>
           ) : (
-            <EmptyState icon={Inbox} title="No imports yet" description="Paste a few conversations above (or upload a .txt) to sort leads from spam." />
+            <EmptyState icon={Inbox} title="Nothing sorted yet" description="Paste a few conversations above (or upload a .txt) to see which ones deserve a reply first." />
           )}
         </section>
       </TabsContent>
 
       <TabsContent value="dm" className="space-y-6">
         <ManualSendNotice sendDm={policies.sendDm} sendInvitation={policies.sendInvitation} />
-        <DmForm leads={leads} defaultLanguage={language} aiConfigured={aiConfigured} />
+        <DmForm key={personId ?? "none"} leads={leads} defaultLanguage={language} aiConfigured={aiConfigured} initialLeadId={personId} />
         {focused ? (
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Latest drafts</h2>
+            <h2 className="text-lg font-semibold">Your connection note</h2>
             <MessageDraftCard draft={toMessageDraftView(focused)} defaultOpen />
           </section>
         ) : null}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <History className="size-4" /> Message history
+            <History className="size-4" /> Earlier notes and messages
           </h2>
           {others.length ? (
             others.map((d) => <MessageDraftCard key={d.id} draft={toMessageDraftView(d)} />)
           ) : !focused ? (
-            <EmptyState icon={Send} title="No message drafts yet" description="Fill in who, the specific reason and what you want; you get the invite note, first message and both follow-ups." />
+            <EmptyState icon={Send} title="No connection note yet" description="Fill in who, the specific reason and what you want: you get the invite note, a first message and two follow-ups." />
           ) : null}
         </section>
       </TabsContent>
