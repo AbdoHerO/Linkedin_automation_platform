@@ -36,7 +36,7 @@ export async function analyzeEngagementAction(importId: string, input: unknown) 
       const analysis = await analyzeEngagementImport({ userId: user.id }, id.parse(importId), { icp: icp || null });
       return { tiers: analysis.tiers };
     },
-    { message: "ICP analysis ready" },
+    { message: "Grouped by who you want to reach" },
   );
 }
 

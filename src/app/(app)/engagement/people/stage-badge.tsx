@@ -18,7 +18,8 @@ const TIER_TONES: Record<string, string> = {
   OTHER: "bg-muted text-muted-foreground",
 };
 
-export const TIER_LABELS: Record<string, string> = { PROSPECT: "Prospect", PEER: "Peer", ASPIRATIONAL: "Aspirational", OTHER: "Other" };
+// The enum values stay as stored; PROSPECT means "matches who you want to reach" (recruiters, hiring managers…).
+export const TIER_LABELS: Record<string, string> = { PROSPECT: "Opportunity", PEER: "Peer", ASPIRATIONAL: "Senior / mentor", OTHER: "Other" };
 
 export function StageBadge({ stage }: { stage: string }) {
   return (

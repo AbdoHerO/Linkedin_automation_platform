@@ -22,7 +22,7 @@ export function ReplyCard({ reply }: { reply: ReplyDraftView }) {
   const select = useServerAction(selectReplyAction, { success: null });
   const markPosted = useServerAction(markReplyPostedAction, { success: "Marked as replied." });
   const discard = useServerAction(discardReplyAction, { success: "Skipped." });
-  const lead = useServerAction(createLeadFromReplyAction, { success: (d) => `Lead created: ${d.fullName}.` });
+  const lead = useServerAction(createLeadFromReplyAction, { success: (d) => `${d.fullName} saved to People.` });
   const dir = textDir(reply.language);
   const noise = reply.bucket === "NOISE";
 
@@ -108,12 +108,12 @@ export function ReplyCard({ reply }: { reply: ReplyDraftView }) {
         ) : null}
         {reply.bucket === "LEAD" ? (
           reply.lead ? (
-            <Link href={`/leads?focus=${reply.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
-              Lead: {reply.lead.fullName}
+            <Link href={`/engagement/people/${reply.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
+              In People: {reply.lead.fullName}
             </Link>
           ) : (
             <PendingButton size="sm" variant="outline" pending={lead.pending} onClick={() => lead.run({ id: reply.id })}>
-              <UserPlus /> Create lead
+              <UserPlus /> Save to People
             </PendingButton>
           )
         ) : null}

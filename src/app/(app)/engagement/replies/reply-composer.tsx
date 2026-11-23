@@ -57,7 +57,7 @@ export function ReplyComposer({
   const count = mode === "paste" ? preview.comments.length : validRows.length;
 
   const triage = useServerAction(triageRepliesAction, {
-    success: (d) => `${d.total} comments triaged: ${d.counts.LEAD} lead, ${d.counts.SUBSTANCE} substance, ${d.counts.PEER} peer, ${d.counts.SUPPORT} support, ${d.counts.NOISE} noise.`,
+    success: (d) => `${d.total} comments sorted: ${d.counts.LEAD} opportunity, ${d.counts.SUBSTANCE} substance, ${d.counts.PEER} peer, ${d.counts.SUPPORT} support, ${d.counts.NOISE} noise.`,
     onSuccess: (d) => {
       setPasted("");
       setRows([{ name: "", role: "", text: "" }]);
@@ -74,8 +74,8 @@ export function ReplyComposer({
           <MessagesSquare className="size-5 text-[#0A66C2]" /> Handle the replies under your post
         </CardTitle>
         <CardDescription>
-          Paste the comments. They are sorted into LEAD, SUBSTANCE, PEER, SUPPORT and NOISE (counts first), with two humanized replies each, in the order
-          worth answering (li-reply). You paste the replies yourself.
+          Paste the comments. They are sorted into OPPORTUNITY, SUBSTANCE, PEER, SUPPORT and NOISE, with two replies in your voice for each one worth
+          answering, in the order to answer them. LinkedIn does not let apps reply for you: you paste each reply yourself.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -224,7 +224,7 @@ export function ReplyComposer({
               })
             }
           >
-            Triage {count || ""} comment{count === 1 ? "" : "s"} and draft replies
+            Sort {count || ""} comment{count === 1 ? "" : "s"} and suggest replies
           </PendingButton>
         </FieldGroup>
       </CardContent>

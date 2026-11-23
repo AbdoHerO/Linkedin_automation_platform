@@ -45,7 +45,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{children}</p>;
 }
 
-export async function LeadDetailContent({ params }: { params: PageProps<"/leads/[id]">["params"] }) {
+export async function PersonDetailContent({ params }: { params: PageProps<"/engagement/people/[id]">["params"] }) {
   const user = await requireUser();
   const { id } = await params;
   let lead: Awaited<ReturnType<typeof getLead>>;
@@ -93,8 +93,8 @@ export async function LeadDetailContent({ params }: { params: PageProps<"/leads/
                 <Sparkles className="size-4" /> AI summary & suggested follow-ups
               </CardTitle>
               <CardDescription>
-                Built only from this record: your notes, logged interactions and linked drafts/conversations. Suggestions are things you do yourself — nothing is
-                sent.
+                Built only from this record: your notes, logged interactions and linked replies, messages and conversations. Suggestions are things you do
+                yourself: nothing is sent.
               </CardDescription>
               <CardAction>
                 <SummarizeLeadButton leadId={lead.id} hasSummary={Boolean(lead.aiSummary)} />
@@ -151,7 +151,7 @@ export async function LeadDetailContent({ params }: { params: PageProps<"/leads/
                   ) : null}
                 </>
               ) : (
-                <Empty>No summary yet. Add notes or log an interaction first — the AI only uses facts recorded here and never invents details.</Empty>
+                <Empty>No summary yet. Add notes or log an interaction first: the AI only uses facts recorded here and never invents details.</Empty>
               )}
             </CardContent>
           </Card>
@@ -159,15 +159,15 @@ export async function LeadDetailContent({ params }: { params: PageProps<"/leads/
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="size-4" /> Interactions
+                <MessageSquare className="size-4" /> What you exchanged
               </CardTitle>
-              <CardDescription>Reply drafts, message drafts and imported conversations linked to this lead by other modules.</CardDescription>
+              <CardDescription>Replies, messages and conversations linked to this person from Replies and Messages.</CardDescription>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="replies">
                 <TabsList>
-                  <TabsTrigger value="replies">Comments & replies ({lead.replyDrafts.length})</TabsTrigger>
-                  <TabsTrigger value="messages">Message drafts ({lead.messageDrafts.length})</TabsTrigger>
+                  <TabsTrigger value="replies">Replies ({lead.replyDrafts.length})</TabsTrigger>
+                  <TabsTrigger value="messages">Messages ({lead.messageDrafts.length})</TabsTrigger>
                   <TabsTrigger value="conversations">Conversations ({lead.conversations.length})</TabsTrigger>
                 </TabsList>
                 <TabsContent value="replies" className="space-y-3 pt-2">
@@ -195,7 +195,7 @@ export async function LeadDetailContent({ params }: { params: PageProps<"/leads/
                       </div>
                     ))
                   ) : (
-                    <Empty>No comment replies linked yet. The reply triage in Comments & Replies can link commenters to this lead.</Empty>
+                    <Empty>No reply linked yet. In Replies, “Save to People” links a commenter to this person.</Empty>
                   )}
                 </TabsContent>
                 <TabsContent value="messages" className="space-y-3 pt-2">
@@ -220,7 +220,7 @@ export async function LeadDetailContent({ params }: { params: PageProps<"/leads/
                       </div>
                     ))
                   ) : (
-                    <Empty>No message drafts linked. The DM Assistant drafts messages you send by hand.</Empty>
+                    <Empty>No message linked yet. “Write connection note” drafts the invite note and messages you send yourself.</Empty>
                   )}
                 </TabsContent>
                 <TabsContent value="conversations" className="space-y-3 pt-2">
@@ -245,7 +245,7 @@ export async function LeadDetailContent({ params }: { params: PageProps<"/leads/
                       </div>
                     ))
                   ) : (
-                    <Empty>No imported conversations linked. The Inbox Assistant can link triaged conversations here.</Empty>
+                    <Empty>No conversation linked yet. In Messages, “Save to People” links a sorted conversation here.</Empty>
                   )}
                 </TabsContent>
               </Tabs>

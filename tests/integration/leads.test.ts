@@ -149,7 +149,7 @@ describe("leads CSV import / export", () => {
     const report = await importLeadsCsv(user.id, csv);
     expect(report).toMatchObject({ committed: true, created: 2, restored: 1 });
     expect(report.skipped).toEqual([
-      { row: 3, reason: "Already in your CRM (Existing Person)" },
+      { row: 3, reason: "Already in People (Existing Person)" },
       { row: 6, reason: "Duplicate of row 2 (same LinkedIn URL)" },
     ]);
     expect(report.errors.map((e) => e.row)).toEqual([5, 8]);
@@ -163,7 +163,7 @@ describe("leads CSV import / export", () => {
     // Importing the same file again creates nothing new.
     const again = await importLeadsCsv(user.id, csv);
     expect(again.created).toBe(1); // only the URL-less row (dedupe is by LinkedIn URL)
-    expect(again.skipped.filter((s) => s.reason.startsWith("Already in your CRM"))).toHaveLength(3);
+    expect(again.skipped.filter((s) => s.reason.startsWith("Already in People"))).toHaveLength(3);
     expect(await db.auditLog.count({ where: { userId: user.id, action: "lead.csv_imported" } })).toBe(2);
   });
 

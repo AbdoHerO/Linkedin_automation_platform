@@ -48,6 +48,9 @@ const nextConfig: NextConfig = {
       // Engagement: Comments & Replies became the Comments and Replies tabs (the old ?tab= picks the tab).
       { source: "/engagement-assistant", has: [{ type: "query", key: "tab", value: "replies" }], destination: "/engagement/replies", permanent: false },
       { source: "/engagement-assistant", destination: "/engagement", permanent: false },
+      // Leads & CRM became People (same records); filters such as ?status= or ?followUp= are kept.
+      { source: "/leads/:id", destination: "/engagement/people/:id", permanent: false },
+      { source: "/leads", destination: "/engagement/people", permanent: false },
     ];
   },
 };

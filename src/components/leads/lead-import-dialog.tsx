@@ -3,7 +3,7 @@
 import { FileUp, Upload } from "lucide-react";
 import { useState } from "react";
 
-import { importLeadsAction, previewLeadImportAction } from "@/app/(app)/leads/actions";
+import { importLeadsAction, previewLeadImportAction } from "@/app/(app)/engagement/people/actions";
 import { PendingButton } from "@/components/app/form-controls";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -91,7 +91,7 @@ export function LeadImportDialog() {
 
   const preview = useServerAction(previewLeadImportAction, { onSuccess: (r) => setReport(r) });
   const commit = useServerAction(importLeadsAction, {
-    success: (r) => `Imported ${r.created} lead${r.created === 1 ? "" : "s"}${r.restored ? `, restored ${r.restored}` : ""}.`,
+    success: (r) => `Imported ${r.created} ${r.created === 1 ? "person" : "people"}${r.restored ? `, restored ${r.restored}` : ""}.`,
     onSuccess: (r) => setReport(r),
   });
 
@@ -129,7 +129,7 @@ export function LeadImportDialog() {
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Import leads from CSV</DialogTitle>
+          <DialogTitle>Import people from a CSV</DialogTitle>
           <DialogDescription>
             Works with this app&apos;s export and LinkedIn&apos;s connections export (Settings → Data privacy → Get a copy of your data). Rows are
             de-duplicated by LinkedIn URL; invalid rows are reported and skipped. Importing never contacts anyone.
@@ -160,7 +160,7 @@ export function LeadImportDialog() {
                   setFileName(null);
                   setReport(null);
                 }}
-                placeholder={"Name,LinkedIn URL,Company,Job title,Status,Tags\nAna Lima,https://www.linkedin.com/in/ana,Lima Co,CEO,qualified,prospect"}
+                placeholder={"Name,LinkedIn URL,Company,Job title,Status,Tags\nAna Lima,https://www.linkedin.com/in/ana,Lima Co,Engineering Manager,qualified,hiring-manager"}
                 className="font-mono text-xs"
               />
               {fileName ? <FieldDescription>Loaded {fileName}</FieldDescription> : null}
@@ -207,7 +207,7 @@ export function LeadImportDialog() {
                 disabled={!report || report.toCreate + report.toRestore === 0}
                 onClick={() => void commit.run({ csv, dateOrder })}
               >
-                Import {report ? formatCount(report.toCreate + report.toRestore) : ""} leads
+                Import {report ? formatCount(report.toCreate + report.toRestore) : ""} people
               </PendingButton>
             </>
           )}

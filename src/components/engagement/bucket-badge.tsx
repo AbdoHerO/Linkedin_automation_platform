@@ -24,10 +24,16 @@ export const BUCKET_GUIDANCE: Record<string, string> = {
   SPAM: "Archive, no reply. The tells show which script it came from.",
 };
 
+/**
+ * Display names. The stored bucket keys stay as the skills define them; LEAD reads as OPPORTUNITY for
+ * a career (someone who may hire, refer or work with the owner).
+ */
+export const BUCKET_LABELS: Record<string, string> = { LEAD: "OPPORTUNITY" };
+
 export function BucketBadge({ bucket, count, className }: { bucket: string; count?: number; className?: string }) {
   return (
     <Badge variant="secondary" className={cn("border-transparent font-semibold tracking-wide", TONES[bucket] ?? "bg-muted text-muted-foreground", className)}>
-      {bucket}
+      {BUCKET_LABELS[bucket] ?? bucket}
       {count !== undefined ? <span className="tabular-nums">{count}</span> : null}
     </Badge>
   );

@@ -25,24 +25,24 @@ export function AnalyzeForm({ importId, defaultIcp, analysed, people }: { import
       }}
     >
       <Field>
-        <FieldLabel htmlFor="icp">Your ICP</FieldLabel>
+        <FieldLabel htmlFor="icp">Who you want to reach</FieldLabel>
         <Textarea
           id="icp"
           rows={2}
           maxLength={3000}
           value={icp}
           onChange={(e) => setIcp(e.target.value)}
-          placeholder={defaultIcp ?? "Who you want to reach, e.g. Heads of growth at B2B SaaS companies with 20-200 people"}
+          placeholder={defaultIcp ?? "e.g. Recruiters and engineering managers hiring backend developers in fintech"}
           dir="auto"
         />
         <FieldDescription>
           {defaultIcp
-            ? "Leave empty to use the target audience from your voice profile (shown above as the placeholder)."
-            : "No target audience in your voice profile yet: describe your ICP here, or add it in Settings."}
+            ? "Leave empty to use the target audience from My voice (shown above as the placeholder)."
+            : "No target audience in My voice yet: describe who you want to reach here, or add it in Profile → My voice."}
         </FieldDescription>
       </Field>
       <PendingButton type="submit" pending={analyze.pending} disabled={needsIcp} variant={analysed ? "outline" : "default"}>
-        <Sparkles /> {analysed ? "Re-run ICP analysis" : `Analyze ICP fit of ${people} ${people === 1 ? "person" : "people"}`}
+        <Sparkles /> {analysed ? "Group them again" : `Group ${people} ${people === 1 ? "person" : "people"} by fit`}
       </PendingButton>
     </form>
   );
@@ -56,7 +56,7 @@ export function DeleteImportButton({ importId }: { importId: string }) {
       variant="ghost"
       disabled={remove.pending}
       onClick={() => {
-        if (window.confirm("Delete this import and its analysis? Leads already added to your CRM are kept.")) void remove.run(importId);
+        if (window.confirm("Delete this import and its analysis? People you already saved are kept.")) void remove.run(importId);
       }}
     >
       <Trash2 /> Delete import

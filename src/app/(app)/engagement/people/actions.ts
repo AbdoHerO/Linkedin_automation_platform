@@ -63,7 +63,7 @@ export async function createLeadAction(input: unknown) {
       const lead = await createLeadManually(user.id, toLeadInput(leadSchema.parse(input)));
       return { id: lead.id };
     },
-    { message: "Lead saved" },
+    { message: "Person saved" },
   );
 }
 
@@ -73,7 +73,7 @@ export async function updateLeadAction(leadId: string, input: unknown) {
       const lead = await updateLead(user.id, id.parse(leadId), toLeadInput(leadSchema.parse(input)));
       return { id: lead.id };
     },
-    { message: "Lead updated" },
+    { message: "Person updated" },
   );
 }
 
@@ -90,7 +90,7 @@ export async function deleteLeadAction(leadId: string) {
       await deleteLead(user.id, id.parse(leadId));
       return null;
     },
-    { message: "Lead deleted" },
+    { message: "Removed from People" },
   );
 }
 

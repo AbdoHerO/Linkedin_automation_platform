@@ -1,4 +1,5 @@
-import { Plus, Users } from "lucide-react";
+import { CalendarClock, Plus, Users } from "lucide-react";
+import Link from "next/link";
 
 import { EmptyState } from "@/components/app/states";
 import { LeadFilters, type LeadFilterValues } from "@/components/leads/lead-filters";
@@ -14,7 +15,11 @@ import { endOfTodayUtc, getLeadStats, LEAD_SOURCES, LEAD_STATUSES, listLeads, li
 
 const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-export async function LeadsContent({ searchParams }: { searchParams: PageProps<"/leads">["searchParams"] }) {
+/**
+ * Engagement → People: the owner's career network (recruiters, hiring managers, peers, mentors).
+ * Same Lead model, services and actions as the former Leads & CRM page; only the wording changed.
+ */
+export async function PeopleList({ searchParams }: { searchParams: PageProps<"/engagement/people">["searchParams"] }) {
   const user = await requireUser();
   const params = await searchParams;
   const status = pick(params.status);
@@ -59,55 +64,82 @@ export async function LeadsContent({ searchParams }: { searchParams: PageProps<"
   const tagOptions = tags.map((t) => ({ name: t.name, color: t.color }));
 
   const actions = (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <LeadFormDialog
         allTags={tagOptions}
         trigger={
           <Button>
-            <Plus /> Add lead
+            <Plus /> Add a person
           </Button>
         }
       />
       <LeadImportDialog />
       <TagManagerDialog tags={tags.map((t) => ({ id: t.id, name: t.name, color: t.color, leads: t._count.leads }))} />
+      <p className="basis-full text-xs text-muted-foreground">
+        LinkedIn does not let apps search people, send invitations or send messages. Add the people you meet, import LinkedIn&apos;s connections export (CSV), or
+        save the people who engaged with your posts (below).
+      </p>
     </div>
   );
 
   if (!stats.total) {
     return (
-      <div className="space-y-4">
+      <section className="space-y-4" aria-label="Your people">
         {actions}
         <EmptyState
           icon={Users}
-          title="No leads yet"
-          description="Add someone you are in a real conversation with, import a CSV (for example LinkedIn's connections export), or add engagers from the Engagement Monitor with one click."
+          title="Nobody saved yet"
+          description="Add a recruiter, a hiring manager, a peer or a mentor you are really in touch with. Set a follow-up date and the app reminds you here."
         />
-      </div>
+      </section>
     );
   }
 
   const tiles = [
-    { label: "Leads", value: stats.total },
-    { label: "Follow-ups due", value: stats.followUpsDue },
-    { label: "Interested", value: stats.byStatus.INTERESTED ?? 0 },
-    { label: "Converted", value: stats.byStatus.CONVERTED ?? 0 },
-  ];
+    { label: "People", value: stats.total, href: null },
+    { label: "Follow-ups due", value: stats.followUpsDue, href: "/engagement/people?followUp=due" },
+    { label: "In conversation", value: stats.byStatus.INTERESTED ?? 0, href: "/engagement/people?status=INTERESTED" },
+    { label: "Opportunities", value: stats.byStatus.CONVERTED ?? 0, href: "/engagement/people?status=CONVERTED" },
+  ] as const;
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-4" aria-label="Your people">
       {actions}
+      {stats.followUpsDue && filters.followUp !== "due" ? (
+        <Link
+          href="/engagement/people?followUp=due"
+          className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm hover:bg-amber-500/10"
+        >
+          <CalendarClock className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
+          <span>
+            <strong>
+              {stats.followUpsDue} follow-up{stats.followUpsDue === 1 ? "" : "s"} due
+            </strong>{" "}
+            · show who to get back to today
+          </span>
+        </Link>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <Card key={t.label} size="sm">
+        {tiles.map((t) => {
+          const body = (
             <CardContent className="space-y-1">
               <p className="text-sm text-muted-foreground">{t.label}</p>
               <p className="text-2xl font-semibold">{t.value.toLocaleString()}</p>
             </CardContent>
-          </Card>
-        ))}
+          );
+          return t.href ? (
+            <Link key={t.label} href={t.href} className="rounded-xl transition-colors hover:bg-muted/40">
+              <Card size="sm">{body}</Card>
+            </Link>
+          ) : (
+            <Card key={t.label} size="sm">
+              {body}
+            </Card>
+          );
+        })}
       </div>
       <LeadFilters filters={filters} tags={tags} total={rows.length} />
       <LeadsTable leads={rows} allTags={tagOptions} todayEnd={endOfTodayUtc().toISOString()} />
-    </div>
+    </section>
   );
 }

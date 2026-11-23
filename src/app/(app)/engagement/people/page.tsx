@@ -3,19 +3,23 @@ import { Suspense } from "react";
 import { PageHeader, PageSkeleton } from "@/components/app/states";
 
 import { EngagementMonitor } from "./engagement-monitor";
+import { PeopleList } from "./people-list";
 
-export const metadata = { title: "Engagement Monitor" };
-// ICP analysis and thread follow-up drafts call Claude from this page's Server Actions.
+export const metadata = { title: "People" };
+// Reading who engaged with a post and thread follow-ups call Claude from this page's Server Actions.
 export const maxDuration = 300;
 
 export default function EngagementPeoplePage({ searchParams }: PageProps<"/engagement/people">) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Engagement Monitor"
-        description="See who engaged with your own posts, how they fit your ICP, which comments still need your reply, and when to follow up on threads you joined. Every follow-up is a suggestion you act on yourself — nothing is sent automatically."
+        title="People"
+        description="Recruiters, hiring managers, peers and mentors worth staying in touch with: notes, follow-up dates and connection notes you send yourself."
       />
-      <Suspense fallback={<PageSkeleton rows={4} />}>
+      <Suspense fallback={<PageSkeleton rows={6} />}>
+        <PeopleList searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={<PageSkeleton rows={3} />}>
         <EngagementMonitor searchParams={searchParams} />
       </Suspense>
     </div>

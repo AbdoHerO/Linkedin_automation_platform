@@ -4,7 +4,7 @@ import { Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { deleteLeadAction, logInteractionAction, setLeadStatusAction, summarizeLeadAction } from "@/app/(app)/leads/actions";
+import { deleteLeadAction, logInteractionAction, setLeadStatusAction, summarizeLeadAction } from "@/app/(app)/engagement/people/actions";
 import { PendingButton } from "@/components/app/form-controls";
 import {
   AlertDialog,
@@ -42,11 +42,11 @@ export function LeadHeaderActions({
 }) {
   const router = useRouter();
   const changeStatus = useServerAction(setLeadStatusAction, { success: "Status updated" });
-  const remove = useServerAction(deleteLeadAction, { onSuccess: () => router.push("/leads") });
+  const remove = useServerAction(deleteLeadAction, { onSuccess: () => router.push("/engagement/people") });
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={status} onValueChange={(v) => void changeStatus.run(leadId, v)} disabled={changeStatus.pending}>
-        <SelectTrigger className="w-40" aria-label="Lead status">
+        <SelectTrigger className="w-40" aria-label="Status">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -69,15 +69,15 @@ export function LeadHeaderActions({
       />
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="ghost" aria-label={`Delete ${name}`}>
+          <Button variant="ghost" aria-label={`Remove ${name}`}>
             <Trash2 />
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+            <AlertDialogTitle>Remove {name} from People?</AlertDialogTitle>
             <AlertDialogDescription>
-              The lead is hidden from your CRM (soft delete). Linked drafts keep their history. Adding the same LinkedIn URL again restores it.
+              They are hidden from your list (nothing is deleted on LinkedIn). Linked drafts keep their history. Adding the same LinkedIn URL again brings them back.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -89,7 +89,7 @@ export function LeadHeaderActions({
                 void remove.run(leadId);
               }}
             >
-              Delete lead
+              Remove
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
