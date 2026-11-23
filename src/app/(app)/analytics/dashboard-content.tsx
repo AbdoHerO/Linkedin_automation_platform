@@ -29,7 +29,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
     <div className="space-y-6">
       <DateRangeFilter range={range.key} fromDay={range.fromDay} toDay={range.toDay} error={range.error} />
 
-      <section aria-label="Posts and publishing" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label="Posts and publishing" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatTile label="Posts created" value={d.posts.created} />
         <StatTile label="Posts published" value={d.posts.published} />
         <StatTile label="Drafts" value={d.posts.draftsCreated} hint={`${fmtInt(d.posts.draftsOpen)} open drafts in total`} />
@@ -37,7 +37,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
         <StatTile label="Publishing failures" value={d.publishing.failures} hint={d.publishing.failures ? <Link href="/publishing" className="underline">Review failures</Link> : undefined} />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Posts created and published</CardTitle>
@@ -63,7 +63,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
           </p>
         </div>
         <AnalyticsSourceNote />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatTile label="Impressions" value={d.engagement.totals.impressions} unavailableHint="No imported impressions" />
           <StatTile label="Reactions" value={d.engagement.totals.reactions} unavailableHint="No imported reactions" />
           <StatTile label="Comments" value={d.engagement.totals.comments} unavailableHint="No imported comments" />
@@ -77,7 +77,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
           />
         </div>
         {d.engagement.postsWithMetrics ? (
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Engagement rate</CardTitle>
@@ -179,7 +179,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
         </Card>
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>AI usage by feature</CardTitle>
@@ -214,7 +214,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
             <CardDescription>Automation runs started in this period</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StatTile label="Runs" value={d.workflows.total} />
               <StatTile label="Success rate" value={d.workflows.successRate} kind="pct" unavailableHint="No finished runs" />
               <div className="flex flex-col gap-1 rounded-xl bg-card p-4 ring-1 ring-foreground/10">

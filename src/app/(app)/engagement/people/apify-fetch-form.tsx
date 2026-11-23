@@ -42,7 +42,7 @@ export function ApifyFetchForm({ ownerName }: { ownerName: string }) {
           { value: "COMMENT_THREAD", label: "Comment thread" },
         ]}
       />
-      <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+      <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_10rem]">
         <Field>
           <FieldLabel htmlFor="apify-url">Your post URL</FieldLabel>
           <Input id="apify-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.linkedin.com/posts/…" inputMode="url" required />

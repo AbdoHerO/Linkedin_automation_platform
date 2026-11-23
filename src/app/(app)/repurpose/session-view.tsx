@@ -67,7 +67,7 @@ function IdeaRow({
 }) {
   const drafting = draftingId === idea.id && draftPending;
   return (
-    <div className="grid gap-3 p-3 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-start">
+    <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-start">
       <div className="text-sm font-semibold tabular-nums">{idea.day ?? `#${idea.order}`}</div>
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">

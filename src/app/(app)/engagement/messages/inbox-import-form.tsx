@@ -159,7 +159,7 @@ export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { 
               />
             </div>
             {messages.map((m, i) => (
-              <div key={i} className="grid gap-2 rounded-2xl bg-card/80 p-3 shadow-xs ring-1 ring-white/70 sm:grid-cols-[140px_170px_1fr_auto] dark:bg-white/5 dark:ring-white/10">
+              <div key={i} className="grid grid-cols-1 gap-2 rounded-2xl bg-card/80 p-3 shadow-xs ring-1 ring-white/70 sm:grid-cols-[140px_170px_1fr_auto] dark:bg-white/5 dark:ring-white/10">
                 <Select value={m.fromMe ? "me" : "them"} onValueChange={(v) => updateMessage(i, { fromMe: v === "me" })}>
                   <SelectTrigger className="w-full" aria-label={`Message ${i + 1} sender`}>
                     <SelectValue />

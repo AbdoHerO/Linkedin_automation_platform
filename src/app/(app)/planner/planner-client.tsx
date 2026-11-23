@@ -75,7 +75,7 @@ export function PlanForm({ aiConfigured, defaults }: { aiConfigured: boolean; de
         </CardTitle>
         <CardDescription>Four posts a week beats seven. Mix Proof, Opinion, Teach, Story and Offer — never two of the same type back to back.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
+      <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel>Period</FieldLabel>
           <Select value={f.period} onValueChange={(v) => setF({ ...f, period: v as "WEEK" | "MONTH" })}>
@@ -293,7 +293,7 @@ export function PlanView({ plan, aiConfigured }: { plan: PlanViewData; aiConfigu
         </div>
       )}
       {plan.timingSource ? <p className="text-xs text-muted-foreground">Posting times: {plan.timingSource}</p> : null}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {(["reach", "peers", "buyers"] as const).map((k) => (
           <Card key={k}>
             <CardHeader>

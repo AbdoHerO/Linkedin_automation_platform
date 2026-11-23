@@ -210,7 +210,7 @@ export function SourceInput({
           </TabsList>
 
           <TabsContent value="paste" className="space-y-4 pt-2">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Field>
                 <FieldLabel>What is it?</FieldLabel>
                 <Select value={kind} onValueChange={(v) => setKind(v as SourceType)}>
@@ -314,7 +314,7 @@ export function SourceInput({
               <AlertTitle>Transcripts come from you, not from YouTube</AlertTitle>
               <AlertDescription>{youtubeExplanation}</AlertDescription>
             </Alert>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="yt-url">Video link (for attribution)</FieldLabel>
                 <Input id="yt-url" type="url" value={ytUrl} maxLength={2000} onChange={(e) => setYtUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
@@ -410,7 +410,7 @@ export function SourceInput({
         </Tabs>
 
         <FieldGroup className="rounded-lg border p-3">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field>
               <FieldLabel>Language of the plan</FieldLabel>
               <LanguageSelect value={language} onValueChange={setLanguage} />

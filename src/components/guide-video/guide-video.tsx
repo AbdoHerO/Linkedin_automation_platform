@@ -457,7 +457,7 @@ const Transcript = memo(function Transcript({ activeId, activeChapter, onJump }:
                   <button
                     type="button"
                     onClick={() => onJump(CHAPTER_STARTS[ci] + seg.start)}
-                    className={cn("grid w-full gap-x-3 rounded-md px-2 py-1 text-left hover:bg-accent sm:grid-cols-[3rem_1fr_1fr]", seg.id === activeId && "bg-accent")}
+                    className={cn("grid grid-cols-1 w-full gap-x-3 rounded-md px-2 py-1 text-left hover:bg-accent sm:grid-cols-[3rem_1fr_1fr]", seg.id === activeId && "bg-accent")}
                   >
                     <span className="font-mono text-xs text-muted-foreground tabular-nums">{formatClock(CHAPTER_STARTS[ci] + seg.start)}</span>
                     <span>{seg.fr}</span>

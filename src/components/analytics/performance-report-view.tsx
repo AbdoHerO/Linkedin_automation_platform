@@ -74,19 +74,19 @@ export function PerformanceReportView({
         </CardHeader>
         <CardContent className="space-y-4">
           {report.summary ? <p className="text-sm">{report.summary}</p> : null}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile label="Posts created" value={d.postsCreated} />
             <StatTile label="Posts published" value={d.postsPublished} />
             <StatTile label="Publishing success rate" value={d.publishingSuccessRate} kind="pct" unavailableHint="No publishing attempts" />
             <StatTile label="Publishing failures" value={d.publishingFailures} />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile label="AI calls" value={d.ai?.calls} />
             <StatTile label="AI cost (estimate)" value={d.ai?.costUsd} kind="usd" />
             <StatTile label="Input tokens" value={d.ai?.inputTokens} kind="compact" />
             <StatTile label="Output tokens" value={d.ai?.outputTokens} kind="compact" />
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <StatusCounts title="Approvals" counts={d.approvals} />
             <StatusCounts title="Workflow executions" counts={d.workflowExecutions} />
           </div>
@@ -99,7 +99,7 @@ export function PerformanceReportView({
           <CardDescription>{d.metricsNote}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile label="Impressions" value={d.metrics?.impressions} unavailableHint="Not imported" />
             <StatTile label="Reactions" value={d.metrics?.reactions} unavailableHint="Not imported" />
             <StatTile label="Comments" value={d.metrics?.comments} unavailableHint="Not imported" />

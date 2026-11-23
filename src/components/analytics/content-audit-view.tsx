@@ -158,7 +158,7 @@ export function ContentAuditView({ report }: { report: { id: string; title: stri
           {d.ai ? (
             <>
               <p className="text-base font-medium">{d.ai.headline}</p>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="rounded-lg border p-3">
                   <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     <CircleSlash className="size-3.5" /> Stop
@@ -243,7 +243,7 @@ export function ContentAuditView({ report }: { report: { id: string; title: stri
       </Card>
 
       {c.top.length ? (
-        <div className="grid gap-6 2xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Top {c.top.length} by engagement rate</CardTitle>

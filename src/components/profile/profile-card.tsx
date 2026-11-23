@@ -27,11 +27,11 @@ export function ProfileCard({
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <IconBadge icon={icon} tone={tone} size="sm" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <h2 className="font-heading text-[1.05rem] leading-snug font-bold tracking-tight">{title}</h2>
             {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
           </div>
-          {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+          {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
         {children}
       </CardContent>

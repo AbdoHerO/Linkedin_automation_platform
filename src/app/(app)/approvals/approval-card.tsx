@@ -84,7 +84,7 @@ export function ApprovalCard({ item, focused, target, canPublish, aiConfigured }
           {item.version.content}
           {item.version.hashtags.length ? <p className="mt-2 text-[#0A66C2]">{item.version.hashtags.map((h) => `#${h}`).join(" ")}</p> : null}
         </div>
-        <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-2">
           <p>
             Target account: <span className="text-foreground">{target ?? "LinkedIn not connected"}</span> (personal profile)
           </p>

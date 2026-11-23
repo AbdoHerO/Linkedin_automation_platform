@@ -120,7 +120,7 @@ export function MetricsCsvImport() {
 
   return (
     <div className="space-y-4">
-      <FieldGroup className="grid gap-4 md:grid-cols-2">
+      <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="mcsv-file">LinkedIn analytics export (CSV)</FieldLabel>
           <Input
@@ -146,7 +146,7 @@ export function MetricsCsvImport() {
           </FieldDescription>
           {fileError ? <p className="text-sm text-destructive">{fileError}</p> : null}
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="mcsv-dates">Dates like 03/04/2026 mean</FieldLabel>
             <Select value={dateOrder} onValueChange={(v) => setDateOrder(v as "MDY" | "DMY")}>

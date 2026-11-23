@@ -161,7 +161,7 @@ export async function EngagementMonitor({ searchParams }: { searchParams: PagePr
         </TabsContent>
 
         <TabsContent value="apify">
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <ApifyCard status={apify} />
             <BentoCard icon={Unplug} tone="amber" title="Import engagement through Apify" subtitle="Third-party data, not the official LinkedIn API. Only for your own posts.">
               {apify.usable ? (

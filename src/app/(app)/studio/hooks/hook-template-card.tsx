@@ -124,7 +124,7 @@ export function HookTemplateCard({ item, defaultOpen = false }: { item: HookTemp
             </div>
           ) : null}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {item.structure.length ? (
               <div className="text-sm">
                 <p className="font-medium">Structure</p>

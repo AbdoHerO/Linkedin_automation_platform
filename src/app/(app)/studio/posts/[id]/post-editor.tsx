@@ -366,7 +366,7 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
                 </div>
                 <Textarea id="content" dir={dir} className="content-text min-h-72 font-[inherit] leading-relaxed" value={content} onChange={(e) => setContent(e.target.value)} disabled={locked} maxLength={3000} />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="hashtags">Hashtags (max 3)</FieldLabel>
                   <Input id="hashtags" value={hashtags} onChange={(e) => setHashtags(e.target.value)} disabled={locked} placeholder="sales, proposals" />
@@ -407,7 +407,7 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
             <CardHeader>
               <CardTitle>Details</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
+            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field className="sm:col-span-2">
                 <FieldLabel htmlFor="title">Working title</FieldLabel>
                 <Input id="title" value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} />

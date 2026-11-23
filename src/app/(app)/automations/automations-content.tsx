@@ -26,7 +26,7 @@ export async function AutomationsContent() {
         {workflows.length === 0 ? (
           <EmptyState icon={WorkflowIcon} title="No workflows yet" description="Start from a template below. Templates are created disabled, with automatic publishing off." />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {workflows.map((wf) => {
               const last = wf.executions[0];
               return (
@@ -70,7 +70,7 @@ export async function AutomationsContent() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Templates</h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {WORKFLOW_TEMPLATES.map((t) => (
             <Card key={t.key}>
               <CardHeader>

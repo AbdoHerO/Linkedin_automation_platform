@@ -118,7 +118,7 @@ export async function PeopleList({ searchParams }: { searchParams: PageProps<"/e
   return (
     <section className="space-y-5" aria-label="Your people">
       {header}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile href="/engagement/people" icon={Users} tone="blue" label="People" value={stats.total.toLocaleString()} hint={filtered ? "Clear the filters" : undefined} />
         <StatTile
           href="/engagement/people?followUp=due"

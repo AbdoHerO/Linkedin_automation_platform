@@ -32,7 +32,7 @@ function Logo({ size = "lg" }: { size?: "md" | "lg" }) {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <aside className="relative hidden overflow-hidden bg-[linear-gradient(140deg,oklch(0.93_0.05_255),oklch(0.94_0.045_295)_55%,oklch(0.95_0.04_175))] p-10 lg:flex lg:flex-col lg:justify-between xl:p-14 dark:bg-[linear-gradient(140deg,oklch(0.27_0.07_262),oklch(0.26_0.07_295)_55%,oklch(0.25_0.05_190))]">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute -top-32 -end-24 size-[460px] rounded-full bg-white/50 blur-3xl dark:bg-white/5" />
@@ -47,7 +47,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <br />
             <span className="bg-gradient-to-r from-[#2F6BFF] to-[#7C5CFF] bg-clip-text text-transparent dark:from-[#7FA4FF] dark:to-[#B39DFF]">Land the right job.</span>
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {SECTIONS.map((s) => (
               <li key={s.title} className="rounded-[1.375rem] bg-card/80 p-4 shadow-card ring-1 ring-white/70 backdrop-blur-sm dark:bg-white/[0.06] dark:ring-white/10">
                 <IconBadge icon={s.icon} tone={s.tone} />

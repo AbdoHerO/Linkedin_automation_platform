@@ -61,16 +61,16 @@ async function SystemContent() {
         }
       />
 
-      <section aria-label="This month" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="This month" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile icon={Activity} tone="blue" label="AI calls this month" value={usage._count} />
         <StatTile icon={Cpu} tone="violet" label="Tokens in / out" value={`${tokens(usage._sum.inputTokens ?? 0)} / ${tokens(usage._sum.outputTokens ?? 0)}`} hint={`${tokens(usage._sum.cacheReadTokens ?? 0)} input tokens from cache`} />
         <StatTile icon={CircleDollarSign} tone="green" label="Estimated cost" value={`$${cost.toFixed(2)}`} hint="Verify billing in the Anthropic Console" />
         <StatTile icon={Settings2} tone={problems ? "red" : "teal"} label="Configured" value={`${ok} / ${env.length}`} hint={problems ? `${problems} to fix` : undefined} />
       </section>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <SettingsCard icon={Settings2} tone="slate" title="Configuration" hint="From the server environment (see docs/ENVIRONMENT_SETUP.md).">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {groups.map((g) => (
               <div key={g} className="rounded-2xl bg-muted/40 p-3 dark:bg-white/[0.03]">
                 <p className="mb-2 text-sm font-semibold">{g}</p>

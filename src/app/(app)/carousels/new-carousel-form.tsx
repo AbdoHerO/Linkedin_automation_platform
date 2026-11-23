@@ -113,7 +113,7 @@ export function NewCarouselForm({
             />
             <FieldDescription>Steps, a countdown, a before/after progression or a framework with parts. Real numbers only; missing ones come back as {"{{placeholders}}"}.</FieldDescription>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field>
               <FieldLabel>Language</FieldLabel>
               <LanguageSelect value={language} onValueChange={setLanguage} />

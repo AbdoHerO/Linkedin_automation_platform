@@ -147,7 +147,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
               </PendingButton>
             </div>
             {more || angle || postUrl || optionCount === "3" ? (
-              <div id="comment-more" className="grid gap-2 rounded-2xl bg-card/50 p-3 ring-1 ring-white/70 sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-white/5 dark:ring-white/10">
+              <div id="comment-more" className="grid grid-cols-1 gap-2 rounded-2xl bg-card/50 p-3 ring-1 ring-white/70 sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-white/5 dark:ring-white/10">
                 <ContentTextarea
                   id="comment-angle"
                   language={language}

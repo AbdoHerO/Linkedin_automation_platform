@@ -56,7 +56,7 @@ export function GeneralSettingsForm({ initial, envModel, models }: { initial: Se
         </PendingButton>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="timezone">Timezone</Label>
           <Select value={s.timezone} onValueChange={(v) => set("timezone", v)}>
@@ -103,7 +103,7 @@ export function GeneralSettingsForm({ initial, envModel, models }: { initial: Se
         <CollapsibleTrigger className="group flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
           <ChevronDown className="size-4 transition group-data-[state=open]:rotate-180" aria-hidden /> Advanced (technical)
         </CollapsibleTrigger>
-        <CollapsibleContent className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
+        <CollapsibleContent className="grid grid-cols-1 gap-4 px-4 pb-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="ai-model">Claude model</Label>
             <Select value={s.aiModel || "env"} onValueChange={(v) => set("aiModel", v === "env" ? "" : v)}>

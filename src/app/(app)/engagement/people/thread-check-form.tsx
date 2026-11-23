@@ -103,7 +103,7 @@ export function ThreadCheckForm() {
           });
         }}
       >
-        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="thr-author">Post author</FieldLabel>
             <Input id="thr-author" value={postAuthor} onChange={(e) => setPostAuthor(e.target.value)} required maxLength={120} dir="auto" />

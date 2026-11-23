@@ -105,10 +105,10 @@ function StepConfigEditor({ step, onChange }: { step: StepView; onChange: (confi
   );
   switch (step.actionType) {
     case "GENERATE_IDEAS":
-      return <div className="grid gap-3 sm:grid-cols-2">{num("count", 1, 20, "Number of ideas")}{language}</div>;
+      return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{num("count", 1, 20, "Number of ideas")}{language}</div>;
     case "GENERATE_PLAN":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel>Period</FieldLabel>
             <Select value={String(c.period ?? "WEEK")} onValueChange={(v) => set("period", v)}>
@@ -128,7 +128,7 @@ function StepConfigEditor({ step, onChange }: { step: StepView; onChange: (confi
       );
     case "GENERATE_DRAFTS":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel>Source</FieldLabel>
             <Select value={String(c.source ?? "PLAN")} onValueChange={(v) => set("source", v)}>
@@ -168,7 +168,7 @@ function StepConfigEditor({ step, onChange }: { step: StepView; onChange: (confi
       return num("periodDays", 1, 90, "Report period (days)");
     case "NOTIFY":
       return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel>Title</FieldLabel>
             <Input value={String(c.title ?? "")} onChange={(e) => set("title", e.target.value)} />
@@ -287,7 +287,7 @@ export function WorkflowBuilder({
               <Zap className="size-4 text-[#0A66C2]" /> Trigger
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field className="sm:col-span-2">
               <Select value={wf.triggerType} onValueChange={(v) => setWf({ ...wf, triggerType: v, triggerConfig: {} })}>
                 <SelectTrigger className="w-full">
@@ -354,7 +354,7 @@ export function WorkflowBuilder({
                 </Select>
               </Field>
             ) : null}
-            <div className="grid gap-3 border-t pt-3 sm:col-span-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 border-t pt-3 sm:col-span-2 sm:grid-cols-3">
               <Field>
                 <FieldLabel>Skip if pending approvals exceed</FieldLabel>
                 <Input
@@ -406,7 +406,7 @@ export function WorkflowBuilder({
               </CardHeader>
               <CardContent className="space-y-3">
                 <StepConfigEditor step={step} onChange={(config) => setStep(i, { config })} />
-                <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 border-t pt-3 sm:grid-cols-2">
                   <Field>
                     <FieldLabel>On failure</FieldLabel>
                     <Select value={step.onFailure} onValueChange={(v) => setStep(i, { onFailure: v })}>

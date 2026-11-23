@@ -177,7 +177,7 @@ export function ReplyComposer({
         ) : (
           <div className="space-y-2">
             {rows.map((row, i) => (
-              <div key={i} className="grid gap-2 rounded-2xl bg-card/80 p-3 shadow-xs ring-1 ring-white/70 sm:grid-cols-[1fr_1fr_auto] dark:bg-white/5 dark:ring-white/10">
+              <div key={i} className="grid grid-cols-1 gap-2 rounded-2xl bg-card/80 p-3 shadow-xs ring-1 ring-white/70 sm:grid-cols-[1fr_1fr_auto] dark:bg-white/5 dark:ring-white/10">
                 <Input value={row.name} onChange={(e) => updateRow(i, { name: e.target.value })} placeholder="Name" maxLength={120} aria-label={`Comment ${i + 1} name`} dir="auto" />
                 <Input value={row.role} onChange={(e) => updateRow(i, { role: e.target.value })} placeholder="Role (optional)" maxLength={200} aria-label={`Comment ${i + 1} role`} dir="auto" />
                 <Button

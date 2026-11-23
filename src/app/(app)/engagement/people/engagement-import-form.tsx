@@ -64,7 +64,7 @@ export function EngagementImportForm({ ownerName }: { ownerName: string }) {
         className="content-text min-h-40 rounded-2xl font-mono text-xs"
         placeholder={kind === "ENGAGERS" ? ENGAGER_PLACEHOLDER : THREAD_PLACEHOLDER}
       />
-      <FieldGroup className="grid gap-4 md:grid-cols-2">
+      <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="eng-url">Your post URL (optional)</FieldLabel>
           <Input id="eng-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.linkedin.com/posts/…" inputMode="url" />

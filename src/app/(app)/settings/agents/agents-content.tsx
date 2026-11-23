@@ -128,7 +128,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
         </div>
       </HeroCard>
 
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <SettingsCard
           icon={KeyRound}
           tone="violet"
@@ -140,7 +140,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
             </Button>
           }
         >
-          <div className="grid gap-4 sm:grid-cols-[1fr_170px]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_170px]">
             <div className="space-y-1.5">
               <Label htmlFor="token-name">Name</Label>
               <Input id="token-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Claude on my laptop" />
@@ -163,7 +163,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
           </div>
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">Permissions</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {scopes.map((s) => (
                 <label
                   key={s.id}
@@ -263,7 +263,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
       </div>
 
       <SettingsCard icon={Wrench} tone="teal" title="What an agent can do" hint="LinkedIn does not let apps comment, message, invite or edit your profile: those tools return drafts.">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {scopes.map((s) => (
             <div key={s.id} className="space-y-2 rounded-2xl bg-muted/40 p-3 dark:bg-white/[0.03]">
               <p className="flex items-center gap-2 text-sm font-semibold">

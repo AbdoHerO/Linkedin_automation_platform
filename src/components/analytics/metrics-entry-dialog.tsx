@@ -76,7 +76,7 @@ export function MetricsEntryDialog({ target, label, trigger }: { target: { kind:
               </Field>
             ))}
           </FieldGroup>
-          <FieldGroup className="grid gap-3 sm:grid-cols-2">
+          <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="m-date">Numbers as of</FieldLabel>
               <Input id="m-date" type="date" value={capturedAt} onChange={(e) => setCapturedAt(e.target.value)} />

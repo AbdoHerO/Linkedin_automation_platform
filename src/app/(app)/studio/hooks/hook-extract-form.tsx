@@ -53,7 +53,7 @@ export function HookExtractForm({ defaultLanguage, aiConfigured }: { defaultLang
             <ContentTextarea id="hook-post" rows={9} value={postText} onChange={(e) => setPostText(e.target.value)} maxLength={6000} placeholder="Paste the full post text…" />
             <FieldDescription>Learn the structure, not the words: the template never carries the original&apos;s specifics.</FieldDescription>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="hook-url">Source URL (optional)</FieldLabel>
               <Input id="hook-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} maxLength={2000} placeholder="https://www.linkedin.com/posts/…" />

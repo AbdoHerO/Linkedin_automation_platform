@@ -117,7 +117,7 @@ export async function IntegrationsContent({ searchParams }: { searchParams: Page
         scopeInfo={SCOPE_INFO}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 2xl:grid-cols-3">
         <SettingsCard icon={KeyRound} tone="green" title="Permissions" hint={linkedin.accountId ? "What your LinkedIn authorization allows." : "Granted when you connect."}>
           <ul className="flex flex-wrap gap-1.5">
             {scopes.map((s) => {
@@ -164,7 +164,7 @@ export async function IntegrationsContent({ searchParams }: { searchParams: Page
             </span>
             <ChevronDown className="size-5 text-muted-foreground transition group-open:rotate-180" aria-hidden />
           </summary>
-          <CardContent className="grid items-start gap-4 pb-5 md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 items-start gap-4 pb-5 md:grid-cols-2">
             <OptionalKeyCard name="OpenAI GPT Image" configured={features.openaiImages()} summary="AI-illustrated images for your posts. Without it, posts use the built-in templates." variable="OPENAI_API_KEY" />
             <OptionalKeyCard name="JSearch (job discovery)" configured={features.jobSearch()} summary="Finds jobs that match your CV. Without it, you add jobs by pasting an ad or a link." variable="JSEARCH_API_KEY" />
             {board

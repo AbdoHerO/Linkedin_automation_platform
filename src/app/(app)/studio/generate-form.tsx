@@ -151,7 +151,7 @@ export function GenerateForm({
                 />
                 <FieldDescription>Thin ideas produce thin posts — missing numbers come back as {"{{your number}}"} placeholders, never invented.</FieldDescription>
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Field>
                   <FieldLabel>Language</FieldLabel>
                   <LanguageSelect value={language} onValueChange={setLanguage} />
@@ -201,7 +201,7 @@ export function GenerateForm({
                   </Select>
                 </Field>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="audience">Target audience</FieldLabel>
                   <Input id="audience" value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="e.g. agency owners doing $1–5M" />
@@ -253,7 +253,7 @@ export function GenerateForm({
             </div>
             {generate.pending ? <p className="text-sm text-muted-foreground">Writing three hooks and a full draft, then humanizing and scoring… this can take up to a minute.</p> : null}
             {angles.length ? (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {angles.map((a, i) => (
                   <button
                     key={i}
@@ -279,7 +279,7 @@ export function GenerateForm({
 
           <TabsContent value="manual" className="space-y-4 pt-2">
             <FieldGroup>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Field className="sm:col-span-1">
                   <FieldLabel htmlFor="mtitle">Working title</FieldLabel>
                   <Input id="mtitle" value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} />

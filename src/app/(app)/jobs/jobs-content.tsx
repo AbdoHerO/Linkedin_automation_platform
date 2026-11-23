@@ -239,7 +239,7 @@ function NewMatches({ views, newCount, searchConfigured, scoreButton }: { views:
         }
       />
       {top.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {top.map((job) => (
             <MatchCard key={job.id} job={job} />
           ))}
@@ -256,7 +256,7 @@ function NewMatches({ views, newCount, searchConfigured, scoreButton }: { views:
 function Board({ views, counts }: { views: JobCardView[]; counts: Record<JobStageValue, number> }) {
   return (
     <div className="space-y-3">
-      <section aria-label="Pipeline" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+      <section aria-label="Pipeline" className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {BOARD.map((col) => {
           const jobs = views.filter((v) => v.stage === col.stage);
           const extra = counts[col.stage] - Math.min(jobs.length, COLUMN_LIMIT);

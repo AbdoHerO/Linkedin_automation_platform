@@ -74,7 +74,7 @@ export function UsersContent({ me, users, invites, callbackUrl }: { me: { id: st
               <h2 className="font-heading text-lg font-bold">Invite someone</h2>
               <p className="text-sm text-muted-foreground">A one-time link, valid 7 days. Send it yourself: nothing is emailed.</p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_190px_auto] lg:items-end">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_190px_auto] lg:items-end">
               <div className="space-y-1.5">
                 <Label htmlFor="invite-name">Name</Label>
                 <Input id="invite-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className="border-white/80 shadow-card dark:border-white/10" />
@@ -114,7 +114,7 @@ export function UsersContent({ me, users, invites, callbackUrl }: { me: { id: st
         </div>
       </HeroCard>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <SettingsCard icon={Users} tone="blue" title={`People with an account (${users.length})`} hint="Disabling signs the person out and stops their agent tokens; their data is kept.">
           <ul className="space-y-2">
             {users.map((u) => {

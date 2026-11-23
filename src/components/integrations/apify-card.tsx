@@ -74,7 +74,7 @@ export function ApifyCard({ status }: { status: ApifyStatusView }) {
           <p className="text-xs text-muted-foreground">About $0.25 for 50 engagers and $1.00 for 200 (verify on apify.com). Each fetch is capped and never retried automatically.</p>
         </div>
 
-        <dl className="grid gap-2 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
           <div className="rounded-xl bg-muted/40 p-3 dark:bg-white/[0.03]">
             <dt className="text-xs text-muted-foreground">APIFY_TOKEN</dt>
             <dd className="font-medium">{status.tokenConfigured ? "Configured (never shown)" : "Not configured"}</dd>

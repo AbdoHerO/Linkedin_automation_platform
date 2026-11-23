@@ -68,7 +68,7 @@ export function ImportedPostDialog({
               patterns.
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="ip-text">Post text</FieldLabel>
               <Textarea id="ip-text" rows={6} value={values.text} onChange={(e) => set("text", e.target.value)} maxLength={10_000} dir="auto" className="content-text" />

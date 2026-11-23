@@ -77,7 +77,7 @@ export function ReplyCard({ reply }: { reply: ReplyDraftView }) {
               Like it on LinkedIn: reply to the first three support comments only
             </Pill>
           ) : null}
-          <div className="grid gap-2.5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             {reply.suggestions.map((s, i) => {
               const selected = reply.selectedText === s.text;
               return (

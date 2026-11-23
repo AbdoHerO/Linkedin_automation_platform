@@ -168,7 +168,7 @@ async function ContentWorkspace({
 
       <section
         aria-label="Today"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         <StatTile
           href="/content?filter=review"
@@ -428,7 +428,7 @@ function Board({
   return (
     <section
       aria-label="Posts"
-      className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4"
     >
       {columns.map((col) => {
         const posts = feed.filter((p) => col.statuses.includes(p.status));
@@ -532,7 +532,7 @@ function FocusList({
           description="Generate a post above, or open another status."
         />
       ) : (
-        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {feed.map((post) => (
             <PostCard
               key={post.id}

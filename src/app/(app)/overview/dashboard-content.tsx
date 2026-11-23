@@ -69,7 +69,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
             <CardTitle className="text-base">Setup checklist</CardTitle>
             <CardDescription>{d.checklist.length - incomplete.length} of {d.checklist.length} done</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {d.checklist.map((c) => (
               <Link key={c.label} href={c.href} className="flex items-center gap-2 rounded-lg border p-2 text-sm hover:bg-muted/50">
                 {c.done ? <CircleCheck className="size-4 text-emerald-600" /> : <CircleDashed className="size-4 text-muted-foreground" />}
@@ -80,7 +80,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
         </Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Posts created" value={d.stats.createdInRange} hint="in the selected period" icon={Sparkles} href="/studio" />
         <Stat label="Published" value={d.stats.publishedInRange} hint={`${d.stats.published} all time`} icon={Send} href="/publishing" />
         <Stat label="Scheduled" value={d.stats.scheduled} icon={CalendarClock} href="/publishing" />
@@ -91,7 +91,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
         <Stat label="Workflows active" value={`${d.workflows.enabled}/${d.workflows.total}`} hint={d.workflows.autoPublish ? `${d.workflows.autoPublish} with auto-publish` : "none auto-publish"} icon={Workflow} href="/automations" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Posts created per day</CardTitle>
@@ -119,7 +119,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Upcoming scheduled tasks</CardTitle>

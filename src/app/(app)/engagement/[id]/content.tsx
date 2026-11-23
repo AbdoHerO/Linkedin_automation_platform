@@ -86,7 +86,7 @@ export async function EngagementImportContent({ params }: { params: PageProps<"/
       <section aria-label="Fit with who you want to reach" className="space-y-4">
         {analysis ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {(["PROSPECT", "PEER", "ASPIRATIONAL", "OTHER"] as const).map((tier) => (
                 <StatTile
                   key={tier}

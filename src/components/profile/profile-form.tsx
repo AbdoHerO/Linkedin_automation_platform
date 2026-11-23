@@ -92,7 +92,7 @@ export function ProfileForm({
       {GROUPS.map((group) => (
         <section key={group.title} aria-label={group.title} className="space-y-3">
           <h3 className="font-heading text-sm font-bold tracking-tight text-muted-foreground">{group.title}</h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {group.sections.map((section) => (
               <div key={section.field} className={section.wide ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
                 <div className="flex items-center justify-between gap-2">

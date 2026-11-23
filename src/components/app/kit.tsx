@@ -49,7 +49,7 @@ export function PageTitle({ title, subtitle, actions, icon, tone = "blue", class
           {subtitle ? <p className="mt-1 text-base text-muted-foreground md:text-lg">{subtitle}</p> : null}
         </div>
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

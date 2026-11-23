@@ -176,7 +176,7 @@ export function CareerFacts({ stories, aiConfigured }: { stories: Story[]; aiCon
           {shown.length === 0 ? (
             <p className="rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">Nothing of this type yet.</p>
           ) : (
-            <ul className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {shown.map((s) => {
                 const kind = KIND_BY_VALUE[s.kind];
                 return (

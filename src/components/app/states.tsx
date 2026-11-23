@@ -20,7 +20,7 @@ export function PageHeader({
         <h1 className="font-heading text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.5rem]">{title}</h1>
         {description ? <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -81,7 +81,7 @@ export function ErrorState({
 export function PageSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-24 rounded-xl" />
         ))}

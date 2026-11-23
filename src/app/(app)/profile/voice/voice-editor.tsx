@@ -167,7 +167,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
               <h2 className="font-heading text-lg font-bold">Build from your own posts</h2>
               <p className="text-sm text-muted-foreground">Paste at least three posts you wrote yourself. Nothing is invented.</p>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {samples.map((s, i) => (
                 <div key={i} className="space-y-1.5">
                   <Label htmlFor={`sample-${i}`} className="text-xs text-muted-foreground">
@@ -189,7 +189,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
               <CollapsibleTrigger className="group inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
                 <ChevronDown className="size-4 transition group-data-[state=open]:rotate-180" aria-hidden /> About you (optional)
               </CollapsibleTrigger>
-              <CollapsibleContent className="mt-3 grid gap-3 sm:grid-cols-2">
+              <CollapsibleContent className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {ANSWER_FIELDS.map((f) => (
                   <div key={f.key} className={f.wide ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
                     <Label htmlFor={`answer-${f.key}`}>{f.label}</Label>
@@ -222,7 +222,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
 
       {v.gaps.length ? (
         <ProfileCard icon={Lightbulb} tone="amber" title="What your samples don't reveal">
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {v.gaps.map((g) => (
               <li key={g} className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">
                 {g}
@@ -232,7 +232,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
         </ProfileCard>
       ) : null}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <ProfileCard
           icon={FileText}
           tone="blue"

@@ -327,7 +327,7 @@ function InterviewDoc({
       </ol>
 
       {prep.questionsToAsk.length || prep.tips.length ? (
-        <div className="grid gap-4 md:grid-cols-2" dir={dir}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2" dir={dir}>
           {prep.questionsToAsk.length ? (
             <div className="space-y-2 rounded-2xl border p-4">
               <h3 className="text-sm font-bold">Questions to ask them</h3>

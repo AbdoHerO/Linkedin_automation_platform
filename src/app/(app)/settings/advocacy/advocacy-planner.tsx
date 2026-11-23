@@ -49,7 +49,7 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
             <h2 className="font-heading text-lg font-bold">New plan</h2>
             <p className="text-sm text-muted-foreground">14-day launch, cadence, KPIs and governance.</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
               <Label htmlFor="adv-org">Organization</Label>
               <Input id="adv-org" className={field} value={form.organizationName} onChange={(e) => setForm({ ...form, organizationName: e.target.value })} />
@@ -80,7 +80,7 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
       </HeroCard>
 
       {plans.length === 0 ? <EmptyState icon={Users} title="No advocacy plans yet" /> : null}
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         {plans.map((p) => {
           const c = p.plan as PlanContent;
           return (
@@ -141,7 +141,7 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
                   </div>
                 ) : null}
                 {c.kpis ? (
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {(["perPerson", "team", "business"] as const).map((k) => (
                       <div key={k} className="rounded-2xl bg-muted/40 p-3 dark:bg-white/[0.03]">
                         <p className="font-semibold capitalize">{k === "perPerson" ? "Per person" : k}</p>

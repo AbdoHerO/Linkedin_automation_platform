@@ -118,7 +118,7 @@ export function ProfileWorkspace({
       {analysis ? (
         <section className="space-y-6" aria-label="Analysis">
           <ScoreHero analysis={analysis} onEditText={() => setTextOpen(true)} />
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <SectionScores items={analysis.breakdown} />
             <KeywordsCard keywords={analysis.keywords} targetRoles={targetRoles} />
           </div>
@@ -129,7 +129,7 @@ export function ProfileWorkspace({
             accepting={accept.pending}
             onAccept={(section, text) => accept.run({ analysisId: analysis.id, section, text })}
           />
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <RescoreCard analysis={analysis} recommendationTemplate={recommendationTemplate} />
             <HistoryList items={history} selectedId={analysis.id} />
           </div>

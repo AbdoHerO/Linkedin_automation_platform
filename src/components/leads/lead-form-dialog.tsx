@@ -105,7 +105,7 @@ export function LeadFormDialog({
               A private record for your own follow-up: a recruiter, a hiring manager, a peer or a mentor. Nothing is sent to LinkedIn and no invitation or message goes out from here.
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <FieldGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="lead-name">Full name</FieldLabel>
               <Input id="lead-name" value={values.fullName} onChange={(e) => set("fullName", e.target.value)} maxLength={200} required dir="auto" />

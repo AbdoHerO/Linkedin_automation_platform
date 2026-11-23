@@ -113,7 +113,7 @@ export function BentoCard({
         {count !== undefined ? (
           <span className={cn("flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums", TONES[tone].badge)}>{count}</span>
         ) : null}
-        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
       </header>
       {children}
     </section>

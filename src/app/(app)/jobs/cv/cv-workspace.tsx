@@ -350,7 +350,7 @@ function AnalysisView({ analysis }: { analysis: CvAnalysis }) {
             <Stat label="Skills" value={analysis.skills.length} />
             <Stat label="Roles" value={analysis.roles.length} />
           </div>
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -381,7 +381,7 @@ function AnalysisView({ analysis }: { analysis: CvAnalysis }) {
       ) : null}
 
       {analysis.strengths.length || analysis.gaps.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <CardContent className="space-y-3">
               <CardHeading icon={CircleCheck} tone="green" title="Strengths" />
@@ -525,7 +525,7 @@ function TargetsForm({ targets, suggestions }: { targets: CareerTargetsInput; su
       <CardContent>
         <form onSubmit={submit} className="space-y-4">
           <CardHeading icon={Target} tone="blue" title="What you are looking for" />
-          <div className="grid gap-4 @xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="target-roles">Target roles (one per line)</Label>
               <Textarea id="target-roles" dir="auto" rows={4} value={roles} onChange={(e) => setRoles(e.target.value)} placeholder={"Data analyst\nBusiness intelligence analyst"} />
@@ -549,7 +549,7 @@ function TargetsForm({ targets, suggestions }: { targets: CareerTargetsInput; su
               <Textarea id="target-locations" dir="auto" rows={4} value={locations} onChange={(e) => setLocations(e.target.value)} placeholder={"Casablanca, Morocco\nParis, France"} />
             </div>
           </div>
-          <div className="grid gap-4 @xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="target-mode">Work mode</Label>
               <SimpleSelect id="target-mode" value={workMode} onValueChange={(v) => setWorkMode(v as WorkModePreference)} options={WORK_MODES} />

@@ -86,7 +86,7 @@ export function MessageDraftCard({ draft, defaultOpen = false }: { draft: Messag
               In People: {draft.lead.fullName}
             </Link>
           ) : null}
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             {FIELDS.map((f) => (
               <MessageField key={`${f.field}-${draft[f.field]}`} draft={draft} editable={editable} {...f} />
             ))}

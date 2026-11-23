@@ -242,7 +242,7 @@ function MatchHero({ job, hasCv, aiConfigured, defaultLanguage, gmail }: { job: 
 function MatchCards({ match }: { match: MatchAnalysisRecord }) {
   if (!match.strengths.length && !match.gaps.length && !match.keywords.length) return null;
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Card>
         <CardContent className="space-y-3">
           <div className="flex items-center gap-2.5">
