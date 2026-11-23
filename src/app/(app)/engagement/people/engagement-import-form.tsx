@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PendingButton } from "@/components/app/form-controls";
+import { Segmented } from "@/components/engagement/hero-controls";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
 
 import { createEngagementImportAction } from "./monitor-actions";
@@ -43,21 +43,31 @@ export function EngagementImportForm({ ownerName }: { ownerName: string }) {
         void save.run({ kind, postUrl, postText, rawText, ownerName: owner, defaultType });
       }}
     >
-      <ToggleGroup
-        type="single"
-        variant="outline"
+      <Segmented
+        label="What are you pasting?"
+        className="bg-muted/60 shadow-none dark:bg-white/[0.04]"
         value={kind}
-        onValueChange={(v) => v && setKind(v as typeof kind)}
-        aria-label="What are you pasting?"
-      >
-        <ToggleGroupItem value="ENGAGERS">Likers & commenters list</ToggleGroupItem>
-        <ToggleGroupItem value="COMMENT_THREAD">Comment thread</ToggleGroupItem>
-      </ToggleGroup>
+        onValueChange={setKind}
+        items={[
+          { value: "ENGAGERS", label: "Likers & commenters list" },
+          { value: "COMMENT_THREAD", label: "Comment thread" },
+        ]}
+      />
+      <Textarea
+        id="eng-raw"
+        value={rawText}
+        onChange={(e) => setRawText(e.target.value)}
+        rows={8}
+        maxLength={100_000}
+        dir="auto"
+        aria-label={kind === "ENGAGERS" ? "Paste the people who engaged" : "Paste the comment thread"}
+        className="content-text min-h-40 rounded-2xl font-mono text-xs"
+        placeholder={kind === "ENGAGERS" ? ENGAGER_PLACEHOLDER : THREAD_PLACEHOLDER}
+      />
       <FieldGroup className="grid gap-4 md:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="eng-url">Your post URL (optional)</FieldLabel>
           <Input id="eng-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.linkedin.com/posts/…" inputMode="url" />
-          <FieldDescription>Stored for reference only. Nothing is fetched from LinkedIn.</FieldDescription>
         </Field>
         {kind === "ENGAGERS" ? (
           <Field>
@@ -78,33 +88,19 @@ export function EngagementImportForm({ ownerName }: { ownerName: string }) {
           <Field>
             <FieldLabel htmlFor="eng-owner">Your name as shown on LinkedIn</FieldLabel>
             <Input id="eng-owner" value={owner} onChange={(e) => setOwner(e.target.value)} maxLength={120} dir="auto" />
-            <FieldDescription>Used to recognise your own replies in the thread.</FieldDescription>
           </Field>
         )}
         <Field className="md:col-span-2">
           <FieldLabel htmlFor="eng-post">Your post text (optional, improves the analysis)</FieldLabel>
-          <Textarea id="eng-post" value={postText} onChange={(e) => setPostText(e.target.value)} rows={3} maxLength={10_000} dir="auto" className="content-text" />
-        </Field>
-        <Field className="md:col-span-2">
-          <FieldLabel htmlFor="eng-raw">{kind === "ENGAGERS" ? "Paste the people who engaged" : "Paste the comment thread"}</FieldLabel>
-          <Textarea
-            id="eng-raw"
-            value={rawText}
-            onChange={(e) => setRawText(e.target.value)}
-            rows={10}
-            maxLength={100_000}
-            dir="auto"
-            className="content-text font-mono text-xs"
-            placeholder={kind === "ENGAGERS" ? ENGAGER_PLACEHOLDER : THREAD_PLACEHOLDER}
-          />
-          <FieldDescription>
-            Only paste engagement from your own posts. LinkedIn UI noise (&quot;View profile&quot;, &quot;• 2nd&quot;, &quot;Like&quot;, &quot;Reply&quot;) is ignored.
-          </FieldDescription>
+          <Textarea id="eng-post" value={postText} onChange={(e) => setPostText(e.target.value)} rows={2} maxLength={10_000} dir="auto" className="content-text" />
         </Field>
       </FieldGroup>
-      <PendingButton type="submit" pending={save.pending} disabled={!rawText.trim()}>
-        Save and review
-      </PendingButton>
+      <div className="flex flex-wrap items-center gap-3">
+        <FieldDescription className="min-w-0 flex-1 text-xs">Only engagement from your own posts. Nothing is fetched from LinkedIn.</FieldDescription>
+        <PendingButton type="submit" pending={save.pending} disabled={!rawText.trim()}>
+          Save and review
+        </PendingButton>
+      </div>
     </form>
   );
 }

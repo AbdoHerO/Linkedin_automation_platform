@@ -1,20 +1,20 @@
 "use client";
 
-import { Layers, MessageSquarePlus, TriangleAlert } from "lucide-react";
+import { BriefcaseBusiness, Layers, Lightbulb, Link2, MessageSquareText, SlidersHorizontal, Sparkles, TriangleAlert, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { LanguageSelect, PendingButton } from "@/components/app/form-controls";
+import { PendingButton } from "@/components/app/form-controls";
+import { HeroCard } from "@/components/app/kit";
+import { HeroHeading, Note } from "@/components/engagement/bento";
 import { ContentTextarea } from "@/components/engagement/content-textarea";
-import { MAX_POSTS_PER_COMMENT_BATCH, parseBatchPosts } from "@/lib/engagement/formats";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { HERO_CHIP, HeroLanguageSelect, HeroTextarea, PillInput, Segmented } from "@/components/engagement/hero-controls";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
+import { MAX_POSTS_PER_COMMENT_BATCH, parseBatchPosts } from "@/lib/engagement/formats";
+import { cn } from "@/lib/utils";
 
 import { draftCommentAction, draftCommentBatchAction } from "./actions";
 
@@ -25,6 +25,7 @@ The post text…
 Author: Marcus Webb
 The next post…`;
 
+/** The Comments hero: paste a post, get comment suggestions. "Several posts at once" stays one click away. */
 export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLanguage: string; aiConfigured: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<"single" | "batch">("single");
@@ -35,6 +36,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
   const [authorRole, setAuthorRole] = useState("");
   const [angle, setAngle] = useState("");
   const [optionCount, setOptionCount] = useState<"2" | "3">("2");
+  const [more, setMore] = useState(false);
   const [raw, setRaw] = useState("");
   const preview = useMemo(() => parseBatchPosts(raw), [raw]);
 
@@ -59,123 +61,143 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageSquarePlus className="size-5 text-[#0A66C2]" /> Suggest comments on a post
-        </CardTitle>
-        <CardDescription>
-          Paste someone else&apos;s post. You get two or three different comments in your voice, each checked for AI tells, and the one worth posting.
-          LinkedIn does not let apps comment for you: you post it yourself.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <HeroCard>
+      <div className="space-y-4">
+        <HeroHeading
+          icon={MessageSquareText}
+          title="Comment on a post"
+          subtitle={mode === "single" ? "Paste a post and get comment ideas in your voice." : "One comment per post, with a warning for people you already commented on this week."}
+          actions={
+            <Segmented
+              label="How many posts"
+              value={mode}
+              onValueChange={setMode}
+              items={[
+                { value: "single", label: "One post" },
+                { value: "batch", label: "Several posts at once", icon: Layers },
+              ]}
+            />
+          }
+        />
         {!aiConfigured ? (
-          <Alert>
-            <TriangleAlert />
-            <AlertTitle>Claude is not configured</AlertTitle>
-            <AlertDescription>Add ANTHROPIC_API_KEY to .env.local to draft comments.</AlertDescription>
-          </Alert>
+          <Note tone="amber" icon={TriangleAlert}>
+            <strong>Claude is not configured.</strong> Add ANTHROPIC_API_KEY to .env.local to draft comments.
+          </Note>
         ) : null}
-        <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(v) => v && setMode(v as "single" | "batch")}>
-          <ToggleGroupItem value="single" className="px-3">
-            One post
-          </ToggleGroupItem>
-          <ToggleGroupItem value="batch" className="px-3">
-            <Layers /> Several posts at once
-          </ToggleGroupItem>
-        </ToggleGroup>
 
         {mode === "single" ? (
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="comment-post">The post</FieldLabel>
-              <ContentTextarea
-                id="comment-post"
-                rows={7}
-                value={postText}
-                onChange={(e) => setPostText(e.target.value)}
-                placeholder="Paste the full text of the post you want to comment on…"
-                maxLength={6000}
+          <>
+            <HeroTextarea
+              id="comment-post"
+              rows={4}
+              value={postText}
+              onChange={(e) => setPostText(e.target.value)}
+              placeholder="Paste the post you want to comment on"
+              aria-label="The post"
+              maxLength={6000}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <PillInput
+                icon={UserRound}
+                id="comment-author"
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                maxLength={120}
+                placeholder="Author name (optional)"
+                aria-label="Author name"
+                dir="auto"
+                className="w-full sm:w-52"
               />
-              <FieldDescription>Paste the text itself: the app cannot open a LinkedIn link or read your feed.</FieldDescription>
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="comment-author">Author name</FieldLabel>
-                <Input id="comment-author" value={authorName} onChange={(e) => setAuthorName(e.target.value)} maxLength={120} placeholder="Sarah Chen" />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="comment-role">Author role</FieldLabel>
-                <Input id="comment-role" value={authorRole} onChange={(e) => setAuthorRole(e.target.value)} maxLength={200} placeholder="Engineering Manager at Acme" />
-              </Field>
+              <PillInput
+                icon={BriefcaseBusiness}
+                id="comment-role"
+                value={authorRole}
+                onChange={(e) => setAuthorRole(e.target.value)}
+                maxLength={200}
+                placeholder="Role (optional)"
+                aria-label="Author role"
+                dir="auto"
+                className="w-full sm:w-56"
+              />
+              <span aria-hidden className="mx-1 hidden h-7 w-px bg-foreground/10 sm:block" />
+              <HeroLanguageSelect value={language} onValueChange={setLanguage} className="w-40" />
+              <Button variant="ghost" size="sm" aria-expanded={more} aria-controls="comment-more" onClick={() => setMore((v) => !v)}>
+                <SlidersHorizontal /> More options
+              </Button>
+              <PendingButton
+                size="lg"
+                className="ms-auto"
+                pending={single.pending}
+                disabled={!aiConfigured || postText.trim().length < 20}
+                title={aiConfigured ? undefined : "The Claude API key is not configured on this server."}
+                onClick={() =>
+                  single.run({
+                    postText,
+                    postUrl: postUrl || undefined,
+                    authorName: authorName || undefined,
+                    authorRole: authorRole || undefined,
+                    angle: angle || undefined,
+                    language: language as "EN",
+                    optionCount: optionCount === "3" ? 3 : 2,
+                  })
+                }
+              >
+                Suggest comments
+                {single.pending ? null : <Sparkles data-icon="inline-end" />}
+              </PendingButton>
             </div>
-            <Field>
-              <FieldLabel htmlFor="comment-url">Post URL (optional)</FieldLabel>
-              <Input id="comment-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} maxLength={2000} placeholder="https://www.linkedin.com/posts/…" />
-              <FieldDescription>Kept with the suggestion so you can open the post again. Never fetched.</FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="comment-angle">Your angle (optional)</FieldLabel>
-              <ContentTextarea
-                id="comment-angle"
-                language={language}
-                rows={2}
-                value={angle}
-                onChange={(e) => setAngle(e.target.value)}
-                maxLength={2000}
-                placeholder="A real number, something you tried, where you disagree… Without it, Claude will not invent your experience."
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel>Language</FieldLabel>
-                <LanguageSelect value={language} onValueChange={setLanguage} />
-              </Field>
-              <Field>
-                <FieldLabel>Options</FieldLabel>
+            {more || angle || postUrl || optionCount === "3" ? (
+              <div id="comment-more" className="grid gap-2 rounded-2xl bg-card/50 p-3 ring-1 ring-white/70 sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-white/5 dark:ring-white/10">
+                <ContentTextarea
+                  id="comment-angle"
+                  language={language}
+                  rows={2}
+                  value={angle}
+                  onChange={(e) => setAngle(e.target.value)}
+                  maxLength={2000}
+                  aria-label="Your angle (optional)"
+                  placeholder="Your angle (optional): a real number, something you tried, where you disagree… Claude never invents your experience."
+                  className="min-h-14 rounded-2xl sm:col-span-2"
+                />
+                <PillInput
+                  icon={Link2}
+                  id="comment-url"
+                  value={postUrl}
+                  onChange={(e) => setPostUrl(e.target.value)}
+                  maxLength={2000}
+                  inputMode="url"
+                  placeholder="Post URL (optional, kept to reopen it, never fetched)"
+                  aria-label="Post URL (optional)"
+                />
                 <Select value={optionCount} onValueChange={(v) => setOptionCount(v as "2" | "3")}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label="Options" className={cn(HERO_CHIP, "w-full sm:w-36")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="2">2 options (li-comment default)</SelectItem>
+                    <SelectItem value="2">2 options</SelectItem>
                     <SelectItem value="3">3 options</SelectItem>
                   </SelectContent>
                 </Select>
-              </Field>
-            </div>
-            <PendingButton
-              pending={single.pending}
-              disabled={!aiConfigured || postText.trim().length < 20}
-              onClick={() =>
-                single.run({
-                  postText,
-                  postUrl: postUrl || undefined,
-                  authorName: authorName || undefined,
-                  authorRole: authorRole || undefined,
-                  angle: angle || undefined,
-                  language: language as "EN",
-                  optionCount: optionCount === "3" ? 3 : 2,
-                })
-              }
-            >
-              Suggest comments
-            </PendingButton>
-          </FieldGroup>
+              </div>
+            ) : null}
+          </>
         ) : (
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="comment-batch">Posts for this round</FieldLabel>
-              <ContentTextarea id="comment-batch" rows={12} value={raw} onChange={(e) => setRaw(e.target.value)} placeholder={BATCH_PLACEHOLDER} maxLength={80_000} />
-              <FieldDescription>
-                Separate posts with a line containing <code>---</code>. Optional first lines: <code>Author: Name — Role</code> and <code>URL: …</code>. You get
-                one comment per post, plus a warning for people you already commented on this week.
-              </FieldDescription>
-            </Field>
+          <>
+            <HeroTextarea
+              id="comment-batch"
+              rows={8}
+              value={raw}
+              onChange={(e) => setRaw(e.target.value)}
+              placeholder={BATCH_PLACEHOLDER}
+              aria-label="Posts for this round"
+              maxLength={80_000}
+            />
+            <p className="text-xs text-muted-foreground">
+              Separate posts with a <code>---</code> line. Optional first lines: <code>Author: Name — Role</code> and <code>URL: …</code>
+            </p>
             {raw.trim() ? (
-              <div className="rounded-lg border p-3 text-xs">
-                <p className="font-medium">
+              <div className="rounded-2xl bg-card/80 p-3 text-xs ring-1 ring-white/70 dark:bg-white/5 dark:ring-white/10">
+                <p className="font-semibold">
                   {preview.posts.length} post{preview.posts.length === 1 ? "" : "s"} detected
                   {preview.posts.length > MAX_POSTS_PER_COMMENT_BATCH ? ` — the limit is ${MAX_POSTS_PER_COMMENT_BATCH}` : ""}
                 </p>
@@ -193,24 +215,32 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
                 </ul>
               </div>
             ) : null}
-            <Field>
-              <FieldLabel htmlFor="batch-angle">Your angle for this round (optional)</FieldLabel>
-              <Input id="batch-angle" value={angle} onChange={(e) => setAngle(e.target.value)} maxLength={2000} placeholder="Facts you are happy to use in these comments" />
-            </Field>
-            <Field>
-              <FieldLabel>Language</FieldLabel>
-              <LanguageSelect value={language} onValueChange={setLanguage} />
-            </Field>
-            <PendingButton
-              pending={batch.pending}
-              disabled={!aiConfigured || preview.posts.length < 2 || preview.posts.length > MAX_POSTS_PER_COMMENT_BATCH}
-              onClick={() => batch.run({ raw, angle: angle || undefined, language: language as "EN" })}
-            >
-              Draft one comment per post
-            </PendingButton>
-          </FieldGroup>
+            <div className="flex flex-wrap items-center gap-2">
+              <PillInput
+                icon={Lightbulb}
+                id="batch-angle"
+                value={angle}
+                onChange={(e) => setAngle(e.target.value)}
+                maxLength={2000}
+                placeholder="Your angle for this round (optional)"
+                aria-label="Your angle for this round (optional)"
+                className="w-full sm:w-auto sm:flex-1"
+              />
+              <HeroLanguageSelect value={language} onValueChange={setLanguage} className="w-40" />
+              <PendingButton
+                size="lg"
+                className="ms-auto"
+                pending={batch.pending}
+                disabled={!aiConfigured || preview.posts.length < 2 || preview.posts.length > MAX_POSTS_PER_COMMENT_BATCH}
+                onClick={() => batch.run({ raw, angle: angle || undefined, language: language as "EN" })}
+              >
+                Draft one comment per post
+                {batch.pending ? null : <Sparkles data-icon="inline-end" />}
+              </PendingButton>
+            </div>
+          </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </HeroCard>
   );
 }

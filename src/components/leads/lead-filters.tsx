@@ -6,9 +6,10 @@ import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatCount } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { FOLLOW_UP_OPTIONS, LEAD_SOURCE_OPTIONS, LEAD_STATUS_OPTIONS } from "./constants";
-import { formatCount } from "@/lib/format";
 
 export interface LeadFilterValues {
   status: string;
@@ -37,9 +38,10 @@ function FilterSelect({
   options: ReadonlyArray<{ value: string; label: string }>;
   allLabel: string;
 }) {
+  const active = Boolean(value) && value !== "ALL";
   return (
     <Select value={value || "ALL"} onValueChange={onChange}>
-      <SelectTrigger size="sm" className="min-w-36" aria-label={label}>
+      <SelectTrigger size="sm" className={cn("min-w-32 rounded-full", active && "border-primary/40 bg-primary/10 font-semibold text-primary dark:bg-primary/20")} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -54,6 +56,7 @@ function FilterSelect({
   );
 }
 
+/** The compact filter bar of People: four pill selects, the count and the CSV export. Filters live in the URL. */
 export function LeadFilters({ filters, tags, total }: { filters: LeadFilterValues; tags: Array<{ name: string }>; total: number }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -63,7 +66,7 @@ export function LeadFilters({ filters, tags, total }: { filters: LeadFilterValue
   const active = Object.values(filters).some((v) => v && v !== "ALL");
 
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
+    <div className={cn("flex flex-wrap items-center gap-2", pending && "opacity-70")} aria-busy={pending}>
       <FilterSelect label="Status" value={filters.status} onChange={(v) => update("status", v)} options={LEAD_STATUS_OPTIONS} allLabel="All statuses" />
       <FilterSelect label="Tag" value={filters.tag} onChange={(v) => update("tag", v)} options={tags.map((t) => ({ value: t.name, label: t.name }))} allLabel="All tags" />
       <FilterSelect label="Source" value={filters.source} onChange={(v) => update("source", v)} options={LEAD_SOURCE_OPTIONS} allLabel="All sources" />
@@ -73,10 +76,10 @@ export function LeadFilters({ filters, tags, total }: { filters: LeadFilterValue
           <X /> Clear
         </Button>
       ) : null}
-      <span className="text-sm text-muted-foreground tabular-nums">
+      <span className="px-1 text-sm text-muted-foreground tabular-nums">
         {formatCount(total)} {total === 1 ? "person" : "people"}
       </span>
-      <Button variant="outline" size="sm" asChild className="ms-auto">
+      <Button variant="outline" size="sm" asChild className="rounded-full">
         <a href={`/api/leads/export${filtersToQuery(filters)}`} download>
           <Download /> Export CSV
         </a>

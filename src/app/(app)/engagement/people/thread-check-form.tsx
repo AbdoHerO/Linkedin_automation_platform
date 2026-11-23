@@ -1,75 +1,65 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { Clock, Gauge, Reply } from "lucide-react";
 import { useState } from "react";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { LanguageSelect, PendingButton, isRtlLanguage } from "@/components/app/form-controls";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Pill } from "@/components/app/kit";
+import { HumanBadge, SUBTLE } from "@/components/engagement/bento";
+import { NeedsInputList } from "@/components/engagement/detector-details";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
+import { cn } from "@/lib/utils";
 import type { ThreadCheckAnalysis, ThreadStage } from "@/services/engagement-monitor";
 
 import { checkThreadAction } from "./monitor-actions";
 import { StageBadge } from "./stage-badge";
 
-const TIMING_NOTE =
-  "Timing windows are heuristics from linkedin-skills/linkedin-thread-monitor (the skill author's observations), not LinkedIn data.";
+const TIMING_NOTE = "Timing windows are heuristics from linkedin-thread-monitor (the skill author's observations), not LinkedIn data.";
 
 export function ThreadResult({ stage, draft, language }: { stage: ThreadStage; draft: ThreadCheckAnalysis | null; language?: string }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <StageBadge stage={stage.stage} />
-        <span className="text-sm text-muted-foreground">Priority: {stage.priority.toLowerCase()}</span>
+        <Pill tone="slate" icon={Gauge}>
+          Priority: {stage.priority.toLowerCase()}
+        </Pill>
         {stage.respondWithin ? (
-          <span className="inline-flex items-center gap-1 text-sm">
-            <Clock className="size-3.5" /> Respond within {stage.respondWithin}
-          </span>
+          <Pill tone="orange" icon={Clock}>
+            Respond within {stage.respondWithin}
+          </Pill>
         ) : null}
-        {stage.checkBackAt ? <span className="text-sm text-muted-foreground">Check back after {stage.checkBackAt.slice(11, 16)} UTC</span> : null}
+        {stage.checkBackAt ? <Pill tone="slate">Check back after {stage.checkBackAt.slice(11, 16)} UTC</Pill> : null}
       </div>
       <p className="text-sm">{stage.guidance}</p>
       {draft ? (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <p className="text-sm text-muted-foreground">{draft.read}</p>
           {draft.options.map((o, i) => (
-            <div key={i} className="space-y-2 rounded-lg border p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
+            <div key={i} className="space-y-2 rounded-2xl bg-card p-3.5 ring-1 ring-black/[0.04] dark:ring-white/[0.07]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Pill tone="blue">
                   Option {i + 1} · {o.approach}
-                  {typeof o.humanScore === "number" ? ` · human score ${o.humanScore}/100` : ""}
-                </span>
-                <CopyButton text={o.text} size="sm" variant="ghost" />
+                </Pill>
+                <HumanBadge score={typeof o.humanScore === "number" ? o.humanScore : null} className="ms-auto" />
+                <CopyButton text={o.text} size="icon" variant="ghost" />
               </div>
               <p className="content-text text-sm whitespace-pre-wrap" dir={isRtlLanguage(language) ? "rtl" : "auto"}>
                 {o.text}
               </p>
             </div>
           ))}
-          {draft.needsInput.length ? (
-            <Alert>
-              <AlertTitle>Fill these in before posting</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc ps-4">
-                  {draft.needsInput.map((n) => (
-                    <li key={n.placeholder}>
-                      <code>{n.placeholder}</code>: {n.question}
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          <NeedsInputList items={draft.needsInput} />
           {draft.avoid.length ? <p className="text-xs text-muted-foreground">Avoid: {draft.avoid.join(" · ")}</p> : null}
-          <p className="text-xs text-muted-foreground">Copy a reply and post it yourself on LinkedIn. The app does not post comments.</p>
         </div>
       ) : null}
-      <p className="text-xs text-muted-foreground">{TIMING_NOTE}</p>
+      <p className="text-[11px] text-muted-foreground">{TIMING_NOTE}</p>
     </div>
   );
 }
@@ -92,7 +82,7 @@ export function ThreadCheckForm() {
   const check = useServerAction(checkThreadAction, { onSuccess: (r) => setResult({ stage: r.stage, draft: r.draft }) });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -123,16 +113,8 @@ export function ThreadCheckForm() {
             <Input id="thr-headline" value={postAuthorHeadline} onChange={(e) => setPostAuthorHeadline(e.target.value)} maxLength={300} dir="auto" />
           </Field>
           <Field className="sm:col-span-2">
-            <FieldLabel htmlFor="thr-url">Post URL (optional)</FieldLabel>
-            <Input id="thr-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} inputMode="url" placeholder="https://www.linkedin.com/posts/…" />
-          </Field>
-          <Field className="sm:col-span-2">
-            <FieldLabel htmlFor="thr-post">Post text (optional context)</FieldLabel>
-            <Textarea id="thr-post" value={postText} onChange={(e) => setPostText(e.target.value)} rows={3} maxLength={10_000} dir="auto" className="content-text" />
-          </Field>
-          <Field className="sm:col-span-2">
             <FieldLabel htmlFor="thr-mine">My comment</FieldLabel>
-            <Textarea id="thr-mine" value={myComment} onChange={(e) => setMyComment(e.target.value)} rows={3} maxLength={3000} required dir="auto" className="content-text" />
+            <Textarea id="thr-mine" value={myComment} onChange={(e) => setMyComment(e.target.value)} rows={2} maxLength={3000} required dir="auto" className="content-text" />
           </Field>
           <Field>
             <FieldLabel htmlFor="thr-when">When I commented</FieldLabel>
@@ -144,7 +126,7 @@ export function ThreadCheckForm() {
           </Field>
           <Field className="sm:col-span-2">
             <FieldLabel htmlFor="thr-reply">The author&apos;s reply (leave empty if none yet)</FieldLabel>
-            <Textarea id="thr-reply" value={authorReply} onChange={(e) => setAuthorReply(e.target.value)} rows={3} maxLength={3000} dir="auto" className="content-text" />
+            <Textarea id="thr-reply" value={authorReply} onChange={(e) => setAuthorReply(e.target.value)} rows={2} maxLength={3000} dir="auto" className="content-text" />
           </Field>
           <Field>
             <FieldLabel htmlFor="thr-reply-when">When they replied</FieldLabel>
@@ -166,23 +148,35 @@ export function ThreadCheckForm() {
               The author deleted their reply
             </Label>
           </div>
+          <details className="group sm:col-span-2">
+            <summary className="cursor-pointer text-xs font-semibold text-muted-foreground select-none hover:text-foreground">Post URL and text (optional context)</summary>
+            <div className="mt-3 grid gap-4">
+              <Field>
+                <FieldLabel htmlFor="thr-url">Post URL (optional)</FieldLabel>
+                <Input id="thr-url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} inputMode="url" placeholder="https://www.linkedin.com/posts/…" />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="thr-post">Post text (optional context)</FieldLabel>
+                <Textarea id="thr-post" value={postText} onChange={(e) => setPostText(e.target.value)} rows={3} maxLength={10_000} dir="auto" className="content-text" />
+              </Field>
+            </div>
+          </details>
         </FieldGroup>
-        <FieldDescription>
-          Times use your browser&apos;s time zone. The stage (watch / hot / warm / cool / cold / dormant) is computed by the app; Claude only drafts a reply when
-          replying in the thread still makes sense.
-        </FieldDescription>
-        <PendingButton type="submit" pending={check.pending} disabled={!postAuthor.trim() || !myComment.trim() || !commentedAt}>
-          Check thread
-        </PendingButton>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">Times use your browser&apos;s time zone.</p>
+          <PendingButton type="submit" pending={check.pending} disabled={!postAuthor.trim() || !myComment.trim() || !commentedAt}>
+            Check thread
+          </PendingButton>
+        </div>
       </form>
-      <div className="rounded-xl border p-4">
+      <div className={cn(SUBTLE, "p-4")}>
         {result ? (
           <ThreadResult stage={result.stage} draft={result.draft} language={language} />
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Paste your comment and the author&apos;s reply. You get the thread stage, how soon to respond, and — while the thread is still warm — reply options you
-            can copy and post yourself.
-          </p>
+          <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+            <Reply className="size-6 text-muted-foreground/60 rtl:-scale-x-100" aria-hidden />
+            <p className="max-w-xs">The thread stage, how soon to respond, and reply options while it is still warm.</p>
+          </div>
         )}
       </div>
     </div>

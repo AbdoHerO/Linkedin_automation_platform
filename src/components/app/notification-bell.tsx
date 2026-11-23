@@ -13,7 +13,7 @@ export async function NotificationBell() {
       <Link href="/content#notifications" className="relative">
         <Bell />
         {unread > 0 ? (
-          <span className="absolute end-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-[#0A66C2] px-1 text-[10px] font-semibold leading-4 text-white">
+          <span className="absolute end-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-[#F43F5E] px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-card">
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}

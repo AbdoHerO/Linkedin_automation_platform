@@ -2,20 +2,25 @@
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { PILL_TABS_LIST, PILL_TABS_TRIGGER } from "./bento";
+
 /**
  * Tabs whose selection is mirrored in the URL (`?tab=`) without a navigation, so a refresh or a
  * shared link reopens the same tab. Content is passed as server-rendered `TabsContent` children.
+ * Styled as the design system's white pill bar.
  */
 export function UrlTabs({
   defaultValue,
   items,
   children,
   param = "tab",
+  label,
 }: {
   defaultValue: string;
   items: Array<{ value: string; label: string; icon?: React.ReactNode }>;
   children: React.ReactNode;
   param?: string;
+  label?: string;
 }) {
   return (
     <Tabs
@@ -29,11 +34,11 @@ export function UrlTabs({
           // URL sync is a convenience only
         }
       }}
-      className="gap-4"
+      className="gap-5"
     >
-      <TabsList>
+      <TabsList aria-label={label} className={PILL_TABS_LIST}>
         {items.map((item) => (
-          <TabsTrigger key={item.value} value={item.value} className="px-3">
+          <TabsTrigger key={item.value} value={item.value} className={PILL_TABS_TRIGGER}>
             {item.icon}
             {item.label}
           </TabsTrigger>

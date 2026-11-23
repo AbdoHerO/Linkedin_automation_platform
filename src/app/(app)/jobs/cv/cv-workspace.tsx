@@ -1,24 +1,27 @@
 "use client";
 
-import { ArrowRight, ClipboardPaste, FileText, FileUp, LoaderCircle, Plus, RefreshCw, Save, ScanSearch, Target } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, CircleAlert, CircleCheck, ClipboardPaste, FileText, FileUp, GraduationCap, Info, LoaderCircle, Plus, RefreshCw, Save, ScanSearch, Sparkles, Target, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { DateTime } from "@/components/app/date-time";
 import { CharCount, isRtlLanguage } from "@/components/app/form-controls";
+import { HeroCard, IconBadge, Pill, type Tone } from "@/components/app/kit";
 import { NONE, SimpleSelect } from "@/components/jobs/simple-select";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 import { formatCount } from "@/lib/format";
 import { EXPERIENCE_LABELS, EXPERIENCE_LEVELS, WORK_MODE_LABELS, WORK_MODE_PREFERENCES, type ExperienceLevel, type WorkModePreference } from "@/lib/jobs/shared";
+import { cn } from "@/lib/utils";
 import type { CareerTargetsInput, CvAnalysis } from "@/services/career";
 
 import { analyzeCvAction, saveTargetsAction } from "../actions";
+import { LEVEL_SHORT } from "./levels";
 
 export interface CvView {
   fileName: string | null;
@@ -39,44 +42,64 @@ interface Limits {
   pdfMaxBytes: number;
 }
 
+const brandTile = "flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2F6BFF] to-[#7C5CFF] text-white shadow-lg shadow-[#2F6BFF]/30";
+
 export function CvWorkspace({ cv, aiConfigured, limits }: { cv: CvView; aiConfigured: boolean; limits: Limits }) {
   const hasCv = cv.chars > 0;
   const [replacing, setReplacing] = useState(false);
+  const targets = <TargetsForm key={cv.targetsSavedAt ?? "new"} targets={cv.targets} suggestions={cv.analysis?.suggestedRoles ?? []} />;
 
   return (
     <div className="space-y-6">
       {hasCv && !replacing ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
-          <FileText className="size-5 text-muted-foreground" />
-          <p className="min-w-0 flex-1 text-sm">
-            <span className="font-medium">{cv.fileName ?? "CV pasted as text"}</span>
-            <span className="text-muted-foreground">
-              {" "}
-              · {formatCount(cv.chars)} characters kept
-              {cv.analyzedAt ? (
-                <>
-                  {" "}
-                  · read on <DateTime value={cv.analyzedAt} format="date" />
-                </>
-              ) : null}
-            </span>
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setReplacing(true)}>
-            <RefreshCw /> Replace my CV
-          </Button>
-          <Button asChild size="sm">
-            <Link href="/jobs">
-              Find jobs <ArrowRight />
-            </Link>
-          </Button>
-        </div>
+        <HeroCard>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+            <div aria-hidden className={brandTile}>
+              <FileText className="size-8" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-heading text-lg font-bold" dir="auto">
+                {cv.fileName ?? "CV pasted as text"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatCount(cv.chars)} characters kept
+                {cv.analyzedAt ? (
+                  <>
+                    {" "}
+                    · read on <DateTime value={cv.analyzedAt} format="date" />
+                  </>
+                ) : null}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setReplacing(true)}>
+                <RefreshCw /> Replace my CV
+              </Button>
+              <Button asChild>
+                <Link href="/jobs">
+                  Find jobs <ArrowRight className="rtl:rotate-180" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </HeroCard>
       ) : (
         <CvUploader aiConfigured={aiConfigured} limits={limits} replacing={hasCv} onDone={() => setReplacing(false)} onCancel={hasCv ? () => setReplacing(false) : undefined} />
       )}
 
-      {cv.analysis ? <AnalysisView analysis={cv.analysis} /> : null}
-
-      <TargetsForm key={cv.targetsSavedAt ?? "new"} targets={cv.targets} suggestions={cv.analysis?.suggestedRoles ?? []} />
+      {cv.analysis ? (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0 space-y-6">
+            <AnalysisView analysis={cv.analysis} />
+          </div>
+          <aside className="min-w-0 space-y-6">
+            {targets}
+            <SideCards analysis={cv.analysis} />
+          </aside>
+        </div>
+      ) : (
+        targets
+      )}
     </div>
   );
 }
@@ -86,6 +109,8 @@ export function CvWorkspace({ cv, aiConfigured, limits }: { cv: CvView; aiConfig
 // ---------------------------------------------------------------------------------------------
 
 type Source = "file" | "paste";
+
+const PILL_TAB = "rounded-full px-4 data-active:bg-primary/10 data-active:text-primary data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-primary/20 dark:data-active:text-primary";
 
 function CvUploader({
   aiConfigured,
@@ -105,6 +130,7 @@ function CvUploader({
   const [text, setText] = useState("");
   const [fileNote, setFileNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   const analyze = useServerAction(analyzeCvAction, {
@@ -155,84 +181,112 @@ function CvUploader({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileUp className="size-5 text-[#0A66C2]" /> {replacing ? "Replace my CV" : "Add my CV"}
-        </CardTitle>
-        <CardDescription>
-          A PDF (up to {formatBytes(limits.pdfMaxBytes)}), a .txt file, or the text pasted. Tip: LinkedIn&apos;s &quot;More → Save to PDF&quot; on your profile works too.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Tabs value={source} onValueChange={(v) => setSource(v as Source)}>
-          <TabsList>
-            <TabsTrigger value="file">
-              <FileUp /> Upload a file
-            </TabsTrigger>
-            <TabsTrigger value="paste">
-              <ClipboardPaste /> Paste the text
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {source === "file" ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              ref={input}
-              type="file"
-              className="sr-only"
-              accept=".pdf,.txt,.md,application/pdf,text/plain"
-              aria-label="CV file"
-              onChange={(e) => {
-                const picked = e.target.files?.[0];
-                if (picked) void onFile(picked);
-                e.target.value = "";
-              }}
-            />
-            <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-              <FileUp /> Choose a file
-            </Button>
-            <span className="text-sm text-muted-foreground">{fileNote ?? "No file chosen."}</span>
+    <HeroCard>
+      <div className="flex gap-6">
+        <div aria-hidden className="hidden size-28 shrink-0 items-center justify-center rounded-[1.75rem] bg-card/70 shadow-card ring-1 ring-white lg:flex dark:bg-white/10 dark:ring-white/10">
+          <div className={brandTile}>
+            <FileUp className="size-8" />
           </div>
-        ) : (
-          <Field>
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="cv-text">Your CV</FieldLabel>
-              <CharCount value={text} max={limits.maxChars} />
-            </div>
-            <Textarea id="cv-text" dir="auto" rows={14} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the whole CV: summary, every role with dates, education, skills, languages." className="max-h-[60vh]" />
-            {fileNote ? <FieldDescription>{fileNote}</FieldDescription> : null}
-          </Field>
-        )}
-
-        {error ? (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={!ready || analyze.pending} onClick={submit}>
-            {analyze.pending ? <LoaderCircle className="animate-spin" /> : <ScanSearch />} Analyze my CV
-          </Button>
-          {onCancel ? (
-            <Button variant="ghost" disabled={analyze.pending} onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : null}
-          <span className="text-xs text-muted-foreground">
-            {!aiConfigured
-              ? "Reading a CV needs ANTHROPIC_API_KEY."
-              : analyze.pending
-                ? "Reading your CV. A PDF can take up to a minute."
-                : source === "paste" && !textReady
-                  ? `Paste at least ${limits.minChars} characters.`
-                  : "Your previous CV and its reading are replaced; your jobs and targets are kept."}
-          </span>
         </div>
-      </CardContent>
-    </Card>
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="font-heading text-lg font-bold">{replacing ? "Replace my CV" : "Add my CV"}</h2>
+            <p className="text-sm text-muted-foreground">A PDF (up to {formatBytes(limits.pdfMaxBytes)}), a .txt file, or the text pasted.</p>
+          </div>
+
+          <Tabs value={source} onValueChange={(v) => setSource(v as Source)}>
+            <TabsList className="rounded-full bg-card/90 p-1 shadow-xs group-data-horizontal/tabs:h-10 dark:bg-white/10">
+              <TabsTrigger value="file" className={PILL_TAB}>
+                <FileUp /> Upload a file
+              </TabsTrigger>
+              <TabsTrigger value="paste" className={PILL_TAB}>
+                <ClipboardPaste /> Paste the text
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {source === "file" ? (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) void onFile(dropped);
+              }}
+              className={cn(
+                "flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed bg-card/70 p-4 transition-colors dark:bg-white/5",
+                dragging ? "border-primary bg-primary/5" : "border-primary/25",
+              )}
+            >
+              <input
+                ref={input}
+                type="file"
+                className="sr-only"
+                accept=".pdf,.txt,.md,application/pdf,text/plain"
+                aria-label="CV file"
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  if (picked) void onFile(picked);
+                  e.target.value = "";
+                }}
+              />
+              <Button type="button" variant="outline" onClick={() => input.current?.click()}>
+                <FileUp /> Choose a file
+              </Button>
+              <span className="text-sm text-muted-foreground">{fileNote ?? "or drop it here. LinkedIn's “More → Save to PDF” works too."}</span>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <Label htmlFor="cv-text">Your CV</Label>
+                <CharCount value={text} max={limits.maxChars} />
+              </div>
+              <Textarea
+                id="cv-text"
+                dir="auto"
+                rows={12}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Paste the whole CV: summary, every role with dates, education, skills, languages."
+                className="max-h-[60vh] rounded-2xl border-white/80 bg-card shadow-card dark:border-white/10"
+              />
+              {fileNote ? <p className="px-1 text-xs text-muted-foreground">{fileNote}</p> : null}
+            </div>
+          )}
+
+          {error ? (
+            <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+              {!aiConfigured
+                ? "Reading a CV needs ANTHROPIC_API_KEY."
+                : analyze.pending
+                  ? "Reading your CV. A PDF can take up to a minute."
+                  : source === "paste" && !textReady
+                    ? `Paste at least ${limits.minChars} characters.`
+                    : "Only the text is kept, never the file. Your jobs and targets stay."}
+            </span>
+            {onCancel ? (
+              <Button variant="ghost" disabled={analyze.pending} onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : null}
+            <Button size="lg" disabled={!ready || analyze.pending} onClick={submit}>
+              {analyze.pending ? <LoaderCircle className="animate-spin" /> : <ScanSearch />} Analyze my CV
+            </Button>
+          </div>
+        </div>
+      </div>
+    </HeroCard>
   );
 }
 
@@ -240,33 +294,36 @@ function CvUploader({
 // What Claude read
 // ---------------------------------------------------------------------------------------------
 
-function ListBlock({ title, items, tone, dir }: { title: string; items: string[]; tone?: "good" | "warn"; dir: "rtl" | "ltr" }) {
-  if (!items.length) return null;
-  const marker = tone === "good" ? "bg-emerald-500" : tone === "warn" ? "bg-amber-500" : "bg-muted-foreground";
+function CardHeading({ icon, tone, title, children }: { icon: LucideIcon; tone: Tone; title: string; children?: React.ReactNode }) {
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-medium">{title}</h3>
-      <ul className="space-y-1.5 text-sm" dir={dir}>
-        {items.map((item, i) => (
-          <li key={i} className="flex gap-2">
-            <span className={`mt-2 size-1.5 shrink-0 rounded-full ${marker}`} aria-hidden />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="flex items-center gap-2.5">
+      <IconBadge icon={icon} tone={tone} size="sm" />
+      <h2 className="font-heading text-[1.05rem] font-bold">{title}</h2>
+      {children}
     </div>
   );
 }
 
-function Chips({ items }: { items: string[] }) {
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((item) => (
-        <span key={item} className="rounded-full border px-2.5 py-0.5 text-xs" dir="auto">
-          {item}
-        </span>
-      ))}
+    <div className="rounded-2xl bg-muted/60 p-3">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="font-heading text-xl font-extrabold tracking-tight">{value}</p>
     </div>
+  );
+}
+
+function CheckList({ items, tone, dir }: { items: string[]; tone: "good" | "warn"; dir: "rtl" | "ltr" }) {
+  const Icon = tone === "good" ? CircleCheck : CircleAlert;
+  return (
+    <ul className="space-y-2 text-sm" dir={dir}>
+      {items.map((item, i) => (
+        <li key={i} className="flex gap-2.5">
+          <Icon className={cn("mt-0.5 size-4 shrink-0", tone === "good" ? "text-emerald-500" : "text-amber-500")} aria-hidden />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -274,54 +331,83 @@ function AnalysisView({ analysis }: { analysis: CvAnalysis }) {
   const dir = isRtlLanguage(analysis.language) ? "rtl" : "ltr";
   const facts: Array<[string, string | null]> = [
     ["Current title", analysis.currentTitle],
-    ["Level", EXPERIENCE_LABELS[analysis.seniority]],
-    ["Experience", analysis.yearsOfExperience !== null ? `About ${analysis.yearsOfExperience} years` : "Not clear from the dates"],
     ["Industries", analysis.industries.join(", ") || null],
     ["Languages", analysis.languages.map((l) => `${l.language}${l.level ? ` (${l.level})` : ""}`).join(", ") || null],
     ["Locations", analysis.locations.join(", ") || null],
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>What Claude read in your CV</CardTitle>
-        <CardDescription>Only what your CV says. If something is wrong or missing, fix it in the CV and analyze it again.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <p className="text-sm leading-relaxed" dir={dir}>
-          {analysis.summary}
-        </p>
-
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-          {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="text-sm" dir="auto">
-                {value ?? <span className="text-muted-foreground">Not stated</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        {analysis.skills.length ? (
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Skills ({analysis.skills.length})</h3>
-            <Chips items={analysis.skills} />
+    <>
+      <Card>
+        <CardContent className="space-y-5">
+          <CardHeading icon={ScanSearch} tone="blue" title="What Claude read in your CV" />
+          <p className="text-sm leading-relaxed" dir={dir}>
+            {analysis.summary}
+          </p>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="Level" value={LEVEL_SHORT[analysis.seniority]} />
+            <Stat label="Experience" value={analysis.yearsOfExperience !== null ? `${analysis.yearsOfExperience} yrs` : "–"} />
+            <Stat label="Skills" value={analysis.skills.length} />
+            <Stat label="Roles" value={analysis.roles.length} />
           </div>
-        ) : null}
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-sm font-medium" dir="auto">
+                  {value ?? <span className="font-normal text-muted-foreground">Not stated</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <ListBlock title="Strengths an employer will notice" items={analysis.strengths} tone="good" dir={dir} />
-          <ListBlock title="Gaps to work on" items={analysis.gaps} tone="warn" dir={dir} />
+      {analysis.skills.length ? (
+        <Card>
+          <CardContent className="space-y-3">
+            <CardHeading icon={Sparkles} tone="blue" title="Skills">
+              <span className="ms-auto text-xs font-semibold text-muted-foreground tabular-nums">{analysis.skills.length}</span>
+            </CardHeading>
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.skills.map((skill) => (
+                <Pill key={skill} tone="blue">
+                  <span dir="auto">{skill}</span>
+                </Pill>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {analysis.strengths.length || analysis.gaps.length ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardContent className="space-y-3">
+              <CardHeading icon={CircleCheck} tone="green" title="Strengths" />
+              {analysis.strengths.length ? <CheckList items={analysis.strengths} tone="good" dir={dir} /> : <p className="text-sm text-muted-foreground">None stated.</p>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="space-y-3">
+              <CardHeading icon={CircleAlert} tone="amber" title="Gaps to work on" />
+              {analysis.gaps.length ? <CheckList items={analysis.gaps} tone="warn" dir={dir} /> : <p className="text-sm text-muted-foreground">No gap found.</p>}
+            </CardContent>
+          </Card>
         </div>
+      ) : null}
 
-        {analysis.roles.length ? (
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Experience ({analysis.roles.length} roles)</h3>
-            <ol className="space-y-3">
+      {analysis.roles.length ? (
+        <Card>
+          <CardContent className="space-y-4">
+            <CardHeading icon={BriefcaseBusiness} tone="violet" title="Experience">
+              <span className="ms-auto text-xs font-semibold text-muted-foreground tabular-nums">{analysis.roles.length} roles</span>
+            </CardHeading>
+            <ol className="relative space-y-4 border-s-2 border-dashed border-border ps-5">
               {analysis.roles.map((role, i) => (
-                <li key={i} className="rounded-lg border p-3 text-sm" dir="auto">
-                  <p className="font-medium">
+                <li key={i} className="relative" dir="auto">
+                  <span className="absolute top-1.5 -start-[27px] size-3 rounded-full bg-primary ring-4 ring-card" aria-hidden />
+                  <p className="text-sm font-semibold">
                     {role.title}
                     {role.company ? <span className="font-normal text-muted-foreground"> · {role.company}</span> : null}
                   </p>
@@ -331,7 +417,7 @@ function AnalysisView({ analysis }: { analysis: CvAnalysis }) {
                     </p>
                   ) : null}
                   {role.highlights.length ? (
-                    <ul className="mt-1 list-disc space-y-0.5 ps-5">
+                    <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm">
                       {role.highlights.map((h, j) => (
                         <li key={j}>{h}</li>
                       ))}
@@ -340,34 +426,58 @@ function AnalysisView({ analysis }: { analysis: CvAnalysis }) {
                 </li>
               ))}
             </ol>
-          </div>
-        ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+    </>
+  );
+}
 
-        {analysis.education.length ? (
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Education</h3>
-            <ul className="space-y-1 text-sm" dir="auto">
+function SideCards({ analysis }: { analysis: CvAnalysis }) {
+  return (
+    <>
+      {analysis.suggestedRoles.length ? (
+        <Card>
+          <CardContent className="space-y-3">
+            <CardHeading icon={Target} tone="green" title="Roles you are competitive for" />
+            <div className="flex flex-wrap gap-1.5">
+              {analysis.suggestedRoles.map((role) => (
+                <Pill key={role} tone="green">
+                  <span dir="auto">{role}</span>
+                </Pill>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+      {analysis.education.length ? (
+        <Card>
+          <CardContent className="space-y-3">
+            <CardHeading icon={GraduationCap} tone="violet" title="Education" />
+            <ul className="space-y-2 text-sm" dir="auto">
               {analysis.education.map((e, i) => (
                 <li key={i}>
-                  {e.degree}
-                  {e.school ? <span className="text-muted-foreground"> · {e.school}</span> : null}
-                  {e.year ? <span className="text-muted-foreground"> · {e.year}</span> : null}
+                  <span className="font-medium">{e.degree}</span>
+                  {e.school || e.year ? <span className="block text-xs text-muted-foreground">{[e.school, e.year].filter(Boolean).join(" · ")}</span> : null}
                 </li>
               ))}
             </ul>
-          </div>
-        ) : null}
-
-        {analysis.suggestedRoles.length ? (
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Roles this CV is competitive for today</h3>
-            <Chips items={analysis.suggestedRoles} />
-          </div>
-        ) : null}
-
-        <ListBlock title="Notes" items={analysis.notes} dir={dir} />
-      </CardContent>
-    </Card>
+          </CardContent>
+        </Card>
+      ) : null}
+      {analysis.notes.length ? (
+        <Card>
+          <CardContent className="space-y-3">
+            <CardHeading icon={Info} tone="slate" title="Notes" />
+            <ul className="list-disc space-y-1 ps-5 text-sm" dir={isRtlLanguage(analysis.language) ? "rtl" : "ltr"}>
+              {analysis.notes.map((n, i) => (
+                <li key={i}>{n}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+    </>
   );
 }
 
@@ -384,6 +494,7 @@ const lines = (value: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+/** What the owner wants: prefills job searches and is part of every match score. Stacks in the side column. */
 function TargetsForm({ targets, suggestions }: { targets: CareerTargetsInput; suggestions: string[] }) {
   const [roles, setRoles] = useState(targets.targetRoles.join("\n"));
   const [locations, setLocations] = useState(targets.targetLocations.join("\n"));
@@ -410,58 +521,52 @@ function TargetsForm({ targets, suggestions }: { targets: CareerTargetsInput; su
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Target className="size-5 text-[#0A66C2]" /> What you are looking for
-        </CardTitle>
-        <CardDescription>Used to prefill job searches and to score each job against what you want, not only what you can do.</CardDescription>
-      </CardHeader>
+    <Card className="@container">
       <CardContent>
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="target-roles">Target roles (one per line)</FieldLabel>
+          <CardHeading icon={Target} tone="blue" title="What you are looking for" />
+          <div className="grid gap-4 @xl:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="target-roles">Target roles (one per line)</Label>
               <Textarea id="target-roles" dir="auto" rows={4} value={roles} onChange={(e) => setRoles(e.target.value)} placeholder={"Data analyst\nBusiness intelligence analyst"} />
               {missing.length ? (
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-xs text-muted-foreground">Suggested:</span>
                   {missing.slice(0, 6).map((role) => (
                     <button
                       key={role}
                       type="button"
-                      className="inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
+                      className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/15 dark:bg-primary/20"
                       onClick={() => setRoles((prev) => [...lines(prev), role].join("\n"))}
                     >
-                      <Plus className="size-3" /> {role}
+                      <Plus className="size-3" aria-hidden /> {role}
                     </button>
                   ))}
                 </div>
               ) : null}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="target-locations">Target locations (one per line)</FieldLabel>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="target-locations">Target locations (one per line)</Label>
               <Textarea id="target-locations" dir="auto" rows={4} value={locations} onChange={(e) => setLocations(e.target.value)} placeholder={"Casablanca, Morocco\nParis, France"} />
-            </Field>
+            </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field>
-              <FieldLabel htmlFor="target-mode">Work mode</FieldLabel>
+          <div className="grid gap-4 @xl:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="target-mode">Work mode</Label>
               <SimpleSelect id="target-mode" value={workMode} onValueChange={(v) => setWorkMode(v as WorkModePreference)} options={WORK_MODES} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="target-salary">Minimum salary per year</FieldLabel>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="target-salary">Minimum salary per year</Label>
               <div className="flex gap-2">
                 <Input id="target-salary" inputMode="numeric" value={salary} placeholder="Not set" onChange={(e) => setSalary(e.target.value.replace(/[^\d\s,]/g, ""))} />
                 <Input aria-label="Currency" className="w-20 uppercase" value={currency} maxLength={3} placeholder="MAD" onChange={(e) => setCurrency(e.target.value.replace(/[^a-z]/gi, ""))} />
               </div>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="target-level">Experience level</FieldLabel>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="target-level">Experience level</Label>
               <SimpleSelect id="target-level" value={level} onValueChange={setLevel} options={LEVELS} />
-            </Field>
+            </div>
           </div>
-          <Button type="submit" variant="outline" disabled={save.pending}>
+          <Button type="submit" disabled={save.pending}>
             {save.pending ? <LoaderCircle className="animate-spin" /> : <Save />} Save targets
           </Button>
         </form>

@@ -12,8 +12,8 @@ export const maxDuration = 300;
 
 export default function EngagementImportPage({ params }: PageProps<"/engagement/[id]">) {
   return (
-    <div className="space-y-6">
-      <Link href="/engagement/people" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+    <div className="space-y-4">
+      <Link href="/engagement/people" className="inline-flex items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-muted-foreground hover:text-primary">
         <ArrowLeft className="size-4 rtl:rotate-180" /> People
       </Link>
       <Suspense fallback={<PageSkeleton rows={4} />}>

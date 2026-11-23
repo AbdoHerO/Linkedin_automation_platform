@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 
 import { deleteLeadAction } from "@/app/(app)/engagement/people/actions";
 import { DataTable } from "@/components/app/data-table";
-import { StatusBadge } from "@/components/app/status-badge";
+import { InitialsAvatar } from "@/components/app/kit";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +23,7 @@ import { useServerAction } from "@/hooks/use-server-action";
 
 import { connectionNoteHref, formatDay, leadToFormValues, sourceLabel, statusLabel } from "./constants";
 import { LeadFormDialog } from "./lead-form-dialog";
+import { FollowUpPill, LeadStatusPill } from "./status-pill";
 import { TagList } from "./tag-badge";
 
 export interface LeadRow {
@@ -49,7 +50,18 @@ const Dash = () => (
   </span>
 );
 
-export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; allTags: Array<{ name: string; color: string }>; todayEnd: string }) {
+/** People as a white table: avatar, name and role, status pill, tags, source, last interaction, follow-up. */
+export function LeadsTable({
+  leads,
+  allTags,
+  todayEnd,
+  toolbar,
+}: {
+  leads: LeadRow[];
+  allTags: Array<{ name: string; color: string }>;
+  todayEnd: string;
+  toolbar?: React.ReactNode;
+}) {
   const [toDelete, setToDelete] = useState<LeadRow | null>(null);
   const remove = useServerAction(deleteLeadAction, { onSuccess: () => setToDelete(null) });
 
@@ -63,20 +75,23 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
         cell: ({ row }) => {
           const l = row.original;
           return (
-            <div className="min-w-48 space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <Link href={`/engagement/people/${l.id}`} className="font-medium hover:underline" dir="auto">
-                  {l.fullName}
-                </Link>
-                {l.linkedinUrl ? (
-                  <a href={l.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground" aria-label={`${l.fullName} on LinkedIn`}>
-                    <ExternalLink className="size-3.5" />
-                  </a>
-                ) : null}
+            <div className="flex min-w-52 items-center gap-3">
+              <InitialsAvatar name={l.fullName} size={36} />
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <Link href={`/engagement/people/${l.id}`} className="font-semibold hover:text-primary" dir="auto">
+                    {l.fullName}
+                  </Link>
+                  {l.linkedinUrl ? (
+                    <a href={l.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground" aria-label={`${l.fullName} on LinkedIn`}>
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  ) : null}
+                </div>
+                <p className="max-w-56 truncate text-xs text-muted-foreground" dir="auto">
+                  {[l.jobTitle, l.company].filter(Boolean).join(" · ") || "No title or company recorded"}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground" dir="auto">
-                {[l.jobTitle, l.company].filter(Boolean).join(" · ") || "No title or company recorded"}
-              </p>
             </div>
           );
         },
@@ -85,7 +100,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
         id: "status",
         header: "Status",
         accessorFn: (l) => statusLabel(l.status),
-        cell: ({ row }) => <StatusBadge status={row.original.status} label={statusLabel(row.original.status)} />,
+        cell: ({ row }) => <LeadStatusPill status={row.original.status} className="whitespace-nowrap" />,
       },
       {
         id: "tags",
@@ -98,13 +113,13 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
         id: "source",
         header: "Source",
         accessorFn: (l) => sourceLabel(l.source),
-        cell: ({ getValue }) => <span className="text-sm whitespace-nowrap">{getValue<string>()}</span>,
+        cell: ({ getValue }) => <span className="text-sm whitespace-nowrap text-muted-foreground">{getValue<string>()}</span>,
       },
       {
         id: "lastInteraction",
         header: "Last interaction",
         accessorFn: (l) => formatDay(l.lastInteractionAt) ?? "",
-        cell: ({ row }) => <span className="tabular-nums">{formatDay(row.original.lastInteractionAt) ?? <Dash />}</span>,
+        cell: ({ row }) => <span className="text-sm tabular-nums text-muted-foreground">{formatDay(row.original.lastInteractionAt) ?? <Dash />}</span>,
       },
       {
         id: "followUp",
@@ -113,13 +128,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
         cell: ({ row }) => {
           const d = row.original.followUpAt;
           if (!d) return <Dash />;
-          const due = new Date(d).toISOString() <= todayEnd;
-          return (
-            <span className={due ? "font-medium text-amber-700 tabular-nums dark:text-amber-400" : "tabular-nums"} title={due ? "Follow-up due" : undefined}>
-              {formatDay(d)}
-              {due ? " · due" : ""}
-            </span>
-          );
+          return <FollowUpPill date={d} due={new Date(d).toISOString() <= todayEnd} className="whitespace-nowrap" />;
         },
       },
       {
@@ -132,7 +141,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
             <div className="flex items-center justify-end gap-0.5">
               <Button variant="ghost" size="icon-sm" asChild>
                 <Link href={connectionNoteHref(l.id)} aria-label={`Write a connection note to ${l.fullName}`} title="Write connection note">
-                  <Send />
+                  <Send className="rtl:-scale-x-100" />
                 </Link>
               </Button>
               <LeadFormDialog
@@ -158,7 +167,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
 
   return (
     <>
-      <DataTable columns={columns} data={leads} searchPlaceholder="Search name, title, company…" emptyMessage="Nobody matches these filters." pageSize={25} />
+      <DataTable columns={columns} data={leads} searchPlaceholder="Search name, title, company…" emptyMessage="Nobody matches these filters." pageSize={25} toolbar={toolbar} />
       <AlertDialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

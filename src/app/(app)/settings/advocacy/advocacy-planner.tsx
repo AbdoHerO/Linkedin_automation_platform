@@ -1,18 +1,19 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { CalendarRange, Megaphone, Users } from "lucide-react";
 import { useState } from "react";
 
 import { DateTime } from "@/components/app/date-time";
 import { PendingButton } from "@/components/app/form-controls";
+import { HeroCard, Pill } from "@/components/app/kit";
 import { EmptyState } from "@/components/app/states";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 
 import { generateAdvocacyAction } from "../actions";
+import { SettingsCard } from "../settings-card";
 
 interface PlanView {
   id: string;
@@ -34,82 +35,90 @@ interface PlanContent {
   caveats?: string[];
 }
 
+const field = "border-white/80 shadow-card dark:border-white/10";
+
 export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; aiConfigured: boolean }) {
   const [form, setForm] = useState({ organizationName: "", teamSize: 10, goal: "", currentState: "", brandConstraints: "" });
   const generate = useServerAction(generateAdvocacyAction, { success: "Plan generated." });
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">New plan</CardTitle>
-          <CardDescription>Advisory output only; nothing is posted for anyone.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Field>
-            <FieldLabel>Organization</FieldLabel>
-            <Input value={form.organizationName} onChange={(e) => setForm({ ...form, organizationName: e.target.value })} />
-          </Field>
-          <Field>
-            <FieldLabel>Team size</FieldLabel>
-            <Input type="number" min={1} max={1000} value={form.teamSize} onChange={(e) => setForm({ ...form, teamSize: Number(e.target.value) })} />
-          </Field>
-          <Field>
-            <FieldLabel>Goal</FieldLabel>
-            <Input value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} placeholder="reach / pipeline / recruiting / thought leadership" />
-          </Field>
-          <Field>
-            <FieldLabel>Current state</FieldLabel>
-            <Input value={form.currentState} onChange={(e) => setForm({ ...form, currentState: e.target.value })} placeholder="everyone silent / some active / inconsistent" />
-          </Field>
-          <Field>
-            <FieldLabel>Brand or compliance constraints</FieldLabel>
-            <Textarea value={form.brandConstraints} onChange={(e) => setForm({ ...form, brandConstraints: e.target.value })} />
-          </Field>
-        </CardContent>
-        <CardFooter>
-          <PendingButton pending={generate.pending} disabled={!aiConfigured || !form.organizationName || !form.goal || !form.currentState} onClick={() => generate.run(form)}>
-            Generate plan
-          </PendingButton>
-        </CardFooter>
-      </Card>
+    <div className="space-y-6">
+      <HeroCard>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="font-heading text-lg font-bold">New plan</h2>
+            <p className="text-sm text-muted-foreground">14-day launch, cadence, KPIs and governance.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="adv-org">Organization</Label>
+              <Input id="adv-org" className={field} value={form.organizationName} onChange={(e) => setForm({ ...form, organizationName: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="adv-size">Team size</Label>
+              <Input id="adv-size" className={field} type="number" min={1} max={1000} value={form.teamSize} onChange={(e) => setForm({ ...form, teamSize: Number(e.target.value) })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="adv-goal">Goal</Label>
+              <Input id="adv-goal" className={field} value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} placeholder="reach / pipeline / recruiting" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="adv-state">Current state</Label>
+              <Input id="adv-state" className={field} value={form.currentState} onChange={(e) => setForm({ ...form, currentState: e.target.value })} placeholder="silent / some active / inconsistent" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+              <Label htmlFor="adv-constraints">Brand or compliance constraints</Label>
+              <Textarea id="adv-constraints" rows={2} className={field} value={form.brandConstraints} onChange={(e) => setForm({ ...form, brandConstraints: e.target.value })} />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <PendingButton size="lg" pending={generate.pending} disabled={!aiConfigured || !form.organizationName || !form.goal || !form.currentState} onClick={() => generate.run(form)}>
+              <Megaphone /> Generate plan
+            </PendingButton>
+          </div>
+        </div>
+      </HeroCard>
 
-      <div className="space-y-4">
-        {plans.length === 0 ? <EmptyState icon={Users} title="No advocacy plans yet" /> : null}
+      {plans.length === 0 ? <EmptyState icon={Users} title="No advocacy plans yet" /> : null}
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         {plans.map((p) => {
           const c = p.plan as PlanContent;
           return (
-            <Card key={p.id}>
-              <CardHeader>
-                <CardTitle className="text-base">
-                  {p.organizationName} · {p.teamSize} people
-                </CardTitle>
-                <CardDescription>
+            <SettingsCard
+              key={p.id}
+              icon={CalendarRange}
+              tone="pink"
+              title={`${p.organizationName} · ${p.teamSize} people`}
+              hint={
+                <>
                   {p.goals} · <DateTime value={p.createdAt} format="date" />
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
+                </>
+              }
+            >
+              <div className="space-y-4 text-sm">
                 {c.summary ? <p>{c.summary}</p> : null}
                 {c.launchPlan?.length ? (
-                  <div>
-                    <p className="font-medium">14-day launch</p>
-                    {c.launchPlan.map((step) => (
-                      <div key={step.days} className="mt-2">
-                        <p>
-                          <span className="font-medium">{step.days}</span> — {step.focus}
-                        </p>
-                        <ul className="list-disc ps-5 text-muted-foreground">
-                          {step.actions.map((a) => (
-                            <li key={a}>{a}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
+                  <div className="space-y-2">
+                    <p className="font-semibold">14-day launch</p>
+                    <ol className="space-y-2">
+                      {c.launchPlan.map((step) => (
+                        <li key={step.days} className="rounded-2xl bg-muted/40 p-3 dark:bg-white/[0.03]">
+                          <p className="flex flex-wrap items-center gap-2">
+                            <Pill tone="pink">{step.days}</Pill> <span className="font-medium">{step.focus}</span>
+                          </p>
+                          <ul className="mt-1.5 list-disc ps-5 text-muted-foreground">
+                            {step.actions.map((a) => (
+                              <li key={a}>{a}</li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ol>
                   </div>
                 ) : null}
                 {c.cadenceTargets?.length ? (
                   <div>
-                    <p className="font-medium">Cadence (calibrated per person)</p>
+                    <p className="font-semibold">Cadence (calibrated per person)</p>
                     <ul className="list-disc ps-5 text-muted-foreground">
                       {c.cadenceTargets.map((t) => (
                         <li key={t.role}>
@@ -121,7 +130,7 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
                 ) : null}
                 {c.governance?.tiers?.length ? (
                   <div>
-                    <p className="font-medium">Governance</p>
+                    <p className="font-semibold">Governance</p>
                     <ul className="list-disc ps-5 text-muted-foreground">
                       {c.governance.tiers.map((t) => (
                         <li key={t.tier}>
@@ -134,8 +143,8 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
                 {c.kpis ? (
                   <div className="grid gap-2 sm:grid-cols-3">
                     {(["perPerson", "team", "business"] as const).map((k) => (
-                      <div key={k}>
-                        <p className="font-medium capitalize">{k === "perPerson" ? "Per person" : k}</p>
+                      <div key={k} className="rounded-2xl bg-muted/40 p-3 dark:bg-white/[0.03]">
+                        <p className="font-semibold capitalize">{k === "perPerson" ? "Per person" : k}</p>
                         <ul className="list-disc ps-5 text-muted-foreground">
                           {c.kpis![k].map((m) => (
                             <li key={m}>{m}</li>
@@ -147,7 +156,7 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
                 ) : null}
                 {c.antiPatterns?.length ? (
                   <div>
-                    <p className="font-medium">Avoid</p>
+                    <p className="font-semibold">Avoid</p>
                     <ul className="list-disc ps-5 text-muted-foreground">
                       {c.antiPatterns.map((a) => (
                         <li key={a}>{a}</li>
@@ -155,11 +164,9 @@ export function AdvocacyPlanner({ plans, aiConfigured }: { plans: PlanView[]; ai
                     </ul>
                   </div>
                 ) : null}
-                {c.caveats?.length ? (
-                  <p className="text-xs text-muted-foreground">Caveats: {c.caveats.join(" · ")}</p>
-                ) : null}
-              </CardContent>
-            </Card>
+                {c.caveats?.length ? <p className="text-xs text-muted-foreground">Caveats: {c.caveats.join(" · ")}</p> : null}
+              </div>
+            </SettingsCard>
           );
         })}
       </div>

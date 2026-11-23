@@ -1,21 +1,24 @@
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { ClipboardPaste, Unplug } from "lucide-react";
 
-const STAGE_TONES: Record<string, string> = {
-  HOT: "bg-red-500/15 text-red-700 dark:text-red-300",
-  WARM: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  COOL: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  WATCH: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  COLD: "bg-muted text-muted-foreground",
-  DORMANT: "bg-muted text-muted-foreground",
-  CLOSED: "bg-muted text-muted-foreground line-through",
+import { Pill, type Tone } from "@/components/app/kit";
+
+/** Thread stages (linkedin-thread-monitor): hot needs attention now (orange), dormant and closed are neutral. */
+const STAGE_TONES: Record<string, Tone> = {
+  HOT: "orange",
+  WARM: "amber",
+  COOL: "blue",
+  WATCH: "violet",
+  COLD: "slate",
+  DORMANT: "slate",
+  CLOSED: "slate",
 };
 
-const TIER_TONES: Record<string, string> = {
-  PROSPECT: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  PEER: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  ASPIRATIONAL: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  OTHER: "bg-muted text-muted-foreground",
+/** Fit with who you want to reach: opportunity green, peer blue, senior / mentor violet. */
+export const TIER_TONES: Record<string, Tone> = {
+  PROSPECT: "green",
+  PEER: "blue",
+  ASPIRATIONAL: "violet",
+  OTHER: "slate",
 };
 
 // The enum values stay as stored; PROSPECT means "matches who you want to reach" (recruiters, hiring managers…).
@@ -23,26 +26,24 @@ export const TIER_LABELS: Record<string, string> = { PROSPECT: "Opportunity", PE
 
 export function StageBadge({ stage }: { stage: string }) {
   return (
-    <Badge variant="secondary" className={cn("border-transparent font-medium", STAGE_TONES[stage] ?? "bg-muted")}>
+    <Pill tone={STAGE_TONES[stage] ?? "slate"} className={stage === "CLOSED" ? "line-through" : undefined}>
       {stage[0] + stage.slice(1).toLowerCase()}
-    </Badge>
+    </Pill>
   );
 }
 
 export function TierBadge({ tier }: { tier: string }) {
-  return (
-    <Badge variant="secondary" className={cn("border-transparent font-medium", TIER_TONES[tier] ?? "bg-muted")}>
-      {TIER_LABELS[tier] ?? tier}
-    </Badge>
-  );
+  return <Pill tone={TIER_TONES[tier] ?? "slate"}>{TIER_LABELS[tier] ?? tier}</Pill>;
 }
 
 export function SourceBadge({ source }: { source: string }) {
   return source === "APIFY" ? (
-    <Badge variant="outline" title="Third-party data (Apify), not official LinkedIn API">
-      Third-party (Apify)
-    </Badge>
+    <Pill tone="amber" icon={Unplug}>
+      <span title="Third-party data (Apify), not official LinkedIn API">Third-party (Apify)</span>
+    </Pill>
   ) : (
-    <Badge variant="outline">Pasted by you</Badge>
+    <Pill tone="slate" icon={ClipboardPaste}>
+      Pasted by you
+    </Pill>
   );
 }

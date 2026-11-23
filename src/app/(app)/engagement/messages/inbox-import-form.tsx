@@ -1,21 +1,20 @@
 "use client";
 
-import { FileUp, Inbox, ListPlus, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { FileUp, Inbox, ListPlus, Plus, Sparkles, Trash2, TriangleAlert, UserRound, BriefcaseBusiness } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { LanguageSelect, PendingButton } from "@/components/app/form-controls";
+import { PendingButton } from "@/components/app/form-controls";
+import { HeroCard } from "@/components/app/kit";
+import { HeroHeading, Note } from "@/components/engagement/bento";
 import { ContentTextarea } from "@/components/engagement/content-textarea";
-import { MAX_CONVERSATIONS_PER_IMPORT, parseConversations } from "@/lib/engagement/formats";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { HeroLanguageSelect, HeroTextarea, PillInput, Segmented } from "@/components/engagement/hero-controls";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
+import { MAX_CONVERSATIONS_PER_IMPORT, parseConversations } from "@/lib/engagement/formats";
 
 import { triageInboxAction } from "./actions";
 
@@ -33,6 +32,7 @@ interface MessageRow {
   at: string;
 }
 
+/** The Messages hero: paste (or upload) conversations and get them sorted, with a reply only where one is worth sending. */
 export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { defaultLanguage: string; ownerName: string; aiConfigured: boolean }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -80,127 +80,133 @@ export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { 
   const formReady = participantName.trim() && messages.some((m) => m.text.trim());
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Inbox className="size-5 text-[#0A66C2]" /> Sort your messages
-        </CardTitle>
-        <CardDescription>
-          Paste a few LinkedIn conversations. They are sorted into OPPORTUNITY, RECRUITER, PEER, ASK and SPAM, with a reply in your voice only where one is
-          worth sending. You send every reply yourself.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <HeroCard>
+      <div className="space-y-4">
+        <HeroHeading
+          icon={Inbox}
+          title="Sort your messages"
+          subtitle="Paste a few conversations: who deserves a reply first, with a reply in your voice."
+          actions={
+            <Segmented
+              label="How to add conversations"
+              value={mode}
+              onValueChange={setMode}
+              items={[
+                { value: "paste", label: "Paste or upload" },
+                { value: "form", label: "Message by message", icon: ListPlus },
+              ]}
+            />
+          }
+        />
         {!aiConfigured ? (
-          <Alert className="mb-4">
-            <TriangleAlert />
-            <AlertTitle>Claude is not configured</AlertTitle>
-            <AlertDescription>Add ANTHROPIC_API_KEY to .env.local to triage conversations.</AlertDescription>
-          </Alert>
+          <Note tone="amber" icon={TriangleAlert}>
+            <strong>Claude is not configured.</strong> Add ANTHROPIC_API_KEY to .env.local to triage conversations.
+          </Note>
         ) : null}
-        <FieldGroup>
-          <div className="flex flex-wrap items-center gap-2">
-            <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(v) => v && setMode(v as "paste" | "form")}>
-              <ToggleGroupItem value="paste" className="px-3">
-                Paste or upload
-              </ToggleGroupItem>
-              <ToggleGroupItem value="form" className="px-3">
-                <ListPlus /> Message by message
-              </ToggleGroupItem>
-            </ToggleGroup>
-            <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-            <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
-              <FileUp /> Upload .txt
-            </Button>
-            {fileName ? <span className="text-xs text-muted-foreground">Loaded {fileName}</span> : null}
-          </div>
 
-          {mode === "paste" ? (
-            <Field>
-              <FieldLabel htmlFor="inbox-paste">Conversations</FieldLabel>
-              <ContentTextarea
-                id="inbox-paste"
-                rows={12}
-                value={pasted}
-                onChange={(e) => {
-                  setPasted(e.target.value);
-                  if (!e.target.value) setSource("MANUAL_PASTE");
-                }}
-                placeholder={PASTE_PLACEHOLDER}
-                maxLength={400_000}
-              />
-              <FieldDescription>
-                Start each conversation with a line <code>=== Name — Role</code> (one conversation needs no header). Messages are <code>Name: text</code>{" "}
-                lines; your own are <code>Me: …</code>. Optional timestamps like <code>[2026-11-17 09:12]</code> help spot automated sequences.
-              </FieldDescription>
-              {pasted.trim() ? (
-                <div className="space-y-1 text-xs">
-                  <p className="font-medium">
-                    {preview.conversations.length} conversation{preview.conversations.length === 1 ? "" : "s"} detected
-                    {preview.conversations.length > MAX_CONVERSATIONS_PER_IMPORT ? ` — the limit is ${MAX_CONVERSATIONS_PER_IMPORT} per import` : ""}:{" "}
-                    <span className="font-normal text-muted-foreground">
-                      {preview.conversations
-                        .slice(0, 8)
-                        .map((c) => `${c.participantName} (${c.messages.length})`)
-                        .join(", ")}
-                      {preview.conversations.length > 8 ? "…" : ""}
-                    </span>
+        {mode === "paste" ? (
+          <div className="space-y-2">
+            <HeroTextarea
+              id="inbox-paste"
+              rows={7}
+              value={pasted}
+              onChange={(e) => {
+                setPasted(e.target.value);
+                if (!e.target.value) setSource("MANUAL_PASTE");
+              }}
+              placeholder={PASTE_PLACEHOLDER}
+              aria-label="Conversations"
+              maxLength={400_000}
+            />
+            <p className="text-xs text-muted-foreground">
+              Start each conversation with <code>=== Name — Role</code>; messages are <code>Name: text</code> lines, yours are <code>Me: …</code>. Timestamps like{" "}
+              <code>[2026-11-17 09:12]</code> help spot automated sequences.
+            </p>
+            {pasted.trim() ? (
+              <div className="space-y-1 text-xs">
+                <p className="font-semibold">
+                  {preview.conversations.length} conversation{preview.conversations.length === 1 ? "" : "s"} detected
+                  {preview.conversations.length > MAX_CONVERSATIONS_PER_IMPORT ? ` — the limit is ${MAX_CONVERSATIONS_PER_IMPORT} per import` : ""}:{" "}
+                  <span className="font-normal text-muted-foreground">
+                    {preview.conversations
+                      .slice(0, 8)
+                      .map((c) => `${c.participantName} (${c.messages.length})`)
+                      .join(", ")}
+                    {preview.conversations.length > 8 ? "…" : ""}
+                  </span>
+                </p>
+                {preview.warnings.map((w, i) => (
+                  <p key={i} className="text-amber-700 dark:text-amber-400">
+                    {w}
                   </p>
-                  {preview.warnings.map((w, i) => (
-                    <p key={i} className="text-amber-700 dark:text-amber-400">
-                      {w}
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-            </Field>
-          ) : (
-            <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input value={participantName} onChange={(e) => setParticipantName(e.target.value)} placeholder="Their name" maxLength={120} aria-label="Participant name" />
-                <Input value={participantRole} onChange={(e) => setParticipantRole(e.target.value)} placeholder="Their role (optional)" maxLength={200} aria-label="Participant role" />
+                ))}
               </div>
-              {messages.map((m, i) => (
-                <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[140px_180px_1fr_auto]">
-                  <Select value={m.fromMe ? "me" : "them"} onValueChange={(v) => updateMessage(i, { fromMe: v === "me" })}>
-                    <SelectTrigger className="w-full" aria-label={`Message ${i + 1} sender`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="them">{participantName.trim() || "Them"}</SelectItem>
-                      <SelectItem value="me">Me</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input value={m.at} onChange={(e) => updateMessage(i, { at: e.target.value })} placeholder="2026-11-17 09:12" maxLength={40} aria-label={`Message ${i + 1} time`} />
-                  <ContentTextarea rows={2} value={m.text} onChange={(e) => updateMessage(i, { text: e.target.value })} placeholder="Message" maxLength={4000} aria-label={`Message ${i + 1} text`} />
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Remove message ${i + 1}`}
-                    onClick={() => setMessages((prev) => (prev.length > 1 ? prev.filter((_, j) => j !== i) : [{ fromMe: false, text: "", at: "" }]))}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              ))}
-              <Button type="button" size="sm" variant="outline" disabled={messages.length >= 80} onClick={() => setMessages((prev) => [...prev, { fromMe: !prev[prev.length - 1]?.fromMe, text: "", at: "" }])}>
-                <Plus /> Add message
-              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+              <PillInput icon={UserRound} value={participantName} onChange={(e) => setParticipantName(e.target.value)} placeholder="Their name" maxLength={120} aria-label="Participant name" dir="auto" className="w-full sm:w-56" />
+              <PillInput
+                icon={BriefcaseBusiness}
+                value={participantRole}
+                onChange={(e) => setParticipantRole(e.target.value)}
+                placeholder="Their role (optional)"
+                maxLength={200}
+                aria-label="Participant role"
+                dir="auto"
+                className="w-full sm:w-64"
+              />
             </div>
-          )}
+            {messages.map((m, i) => (
+              <div key={i} className="grid gap-2 rounded-2xl bg-card/80 p-3 shadow-xs ring-1 ring-white/70 sm:grid-cols-[140px_170px_1fr_auto] dark:bg-white/5 dark:ring-white/10">
+                <Select value={m.fromMe ? "me" : "them"} onValueChange={(v) => updateMessage(i, { fromMe: v === "me" })}>
+                  <SelectTrigger className="w-full" aria-label={`Message ${i + 1} sender`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="them">{participantName.trim() || "Them"}</SelectItem>
+                    <SelectItem value="me">Me</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input value={m.at} onChange={(e) => updateMessage(i, { at: e.target.value })} placeholder="2026-11-17 09:12" maxLength={40} aria-label={`Message ${i + 1} time`} />
+                <ContentTextarea rows={2} value={m.text} onChange={(e) => updateMessage(i, { text: e.target.value })} placeholder="Message" maxLength={4000} aria-label={`Message ${i + 1} text`} />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Remove message ${i + 1}`}
+                  onClick={() => setMessages((prev) => (prev.length > 1 ? prev.filter((_, j) => j !== i) : [{ fromMe: false, text: "", at: "" }]))}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              disabled={messages.length >= 80}
+              onClick={() => setMessages((prev) => [...prev, { fromMe: !prev[prev.length - 1]?.fromMe, text: "", at: "" }])}
+            >
+              <Plus /> Add message
+            </Button>
+          </div>
+        )}
 
-          <Field className="sm:max-w-xs">
-            <FieldLabel>Language for summaries and replies</FieldLabel>
-            <LanguageSelect value={language} onValueChange={setLanguage} />
-          </Field>
-
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+          <Button type="button" variant="outline" className="h-10 rounded-full border-white/80 bg-card/90 dark:border-white/10" onClick={() => fileRef.current?.click()}>
+            <FileUp /> Upload .txt
+          </Button>
+          {fileName ? <span className="text-xs text-muted-foreground">Loaded {fileName}</span> : null}
+          <HeroLanguageSelect value={language} onValueChange={setLanguage} className="w-40" />
           <PendingButton
+            size="lg"
+            className="ms-auto"
             pending={triage.pending}
-            disabled={
-              !aiConfigured ||
-              (mode === "paste" ? !preview.conversations.length || preview.conversations.length > MAX_CONVERSATIONS_PER_IMPORT : !formReady)
-            }
+            disabled={!aiConfigured || (mode === "paste" ? !preview.conversations.length || preview.conversations.length > MAX_CONVERSATIONS_PER_IMPORT : !formReady)}
             onClick={() =>
               triage.run(
                 mode === "paste"
@@ -219,9 +225,10 @@ export function InboxImportForm({ defaultLanguage, ownerName, aiConfigured }: { 
           >
             Sort {mode === "paste" && preview.conversations.length ? preview.conversations.length : ""} conversation
             {mode === "paste" && preview.conversations.length === 1 ? "" : "s"}
+            {triage.pending ? null : <Sparkles data-icon="inline-end" />}
           </PendingButton>
-        </FieldGroup>
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+    </HeroCard>
   );
 }

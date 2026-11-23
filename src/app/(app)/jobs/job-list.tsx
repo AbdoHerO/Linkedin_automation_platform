@@ -1,108 +1,49 @@
 "use client";
 
-import { Bookmark, BriefcaseBusiness, Building2, CalendarDays, Gauge, LoaderCircle, MapPin, Wallet, X } from "lucide-react";
+import { Ban, Bookmark, BriefcaseBusiness, CalendarDays } from "lucide-react";
 import Link from "next/link";
-import { toast } from "sonner";
 
-import { DateTime } from "@/components/app/date-time";
+import { InitialsAvatar, Pill, ScoreRing } from "@/components/app/kit";
 import { EmptyState } from "@/components/app/states";
-import { ScoreBadge } from "@/components/jobs/score-badge";
+import { ShortDate } from "@/components/jobs/short-date";
 import { SimpleSelect } from "@/components/jobs/simple-select";
+import { StagePill, stageChangedMessage } from "@/components/jobs/stage";
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
-import { JOB_STAGES, STAGE_FILTERS, STAGE_LABELS, VERDICT_LABELS, WORK_MODE_LABELS, type JobSort, type JobStageValue, type MatchAnalysisRecord, type StageFilter } from "@/lib/jobs/shared";
+import { JOB_STAGES, STAGE_FILTERS, STAGE_LABELS, VERDICT_LABELS, WORK_MODE_LABELS, type JobSort, type JobStageValue, type StageFilter } from "@/lib/jobs/shared";
 import { cn } from "@/lib/utils";
 
-import { scoreUnscoredJobsAction, setJobStageAction } from "./actions";
-
-export interface JobCardView {
-  id: string;
-  source: "MANUAL" | "JSEARCH";
-  title: string;
-  company: string | null;
-  location: string | null;
-  workMode: string;
-  employmentType: string | null;
-  salary: string | null;
-  postedAt: string | null;
-  createdAt: string;
-  appliedAt: string | null;
-  stage: JobStageValue;
-  matchScore: number | null;
-  verdict: MatchAnalysisRecord["verdict"] | null;
-  summary: string | null;
-}
+import { setJobStageAction } from "./actions";
+import { employmentLabel, type JobCardView } from "./views";
 
 const STAGE_OPTIONS = JOB_STAGES.filter((s) => s !== "NEW").map((s) => ({ value: s, label: STAGE_LABELS[s] }));
 
-const STAGE_STYLES: Record<JobStageValue, string> = {
-  NEW: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
-  SAVED: "bg-muted text-foreground",
-  APPLIED: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400",
-  INTERVIEW: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
-  OFFER: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  REJECTED: "bg-rose-500/15 text-rose-700 dark:text-rose-400",
-  DISMISSED: "bg-muted text-muted-foreground",
-};
-
-export function StageBadge({ stage }: { stage: JobStageValue }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", STAGE_STYLES[stage])}>{STAGE_LABELS[stage]}</span>;
-}
-
+/** List view links always carry view=list, so "All" + "Best match" stays on the list instead of the board. */
 function href(stage: StageFilter, sort: JobSort) {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ view: "list" });
   if (stage !== "ALL") params.set("stage", stage);
   if (sort !== "score") params.set("sort", sort);
-  const query = params.toString();
-  return query ? `/jobs?${query}` : "/jobs";
+  return `/jobs?${params.toString()}`;
 }
 
+/** Every job, filterable by stage and sortable: the detailed view behind the board. */
 export function JobList({
   jobs,
   stage,
   sort,
   counts,
-  unscored,
-  scoreCap,
-  canScore,
   searchConfigured,
 }: {
   jobs: JobCardView[];
   stage: StageFilter;
   sort: JobSort;
   counts: Record<StageFilter, number>;
-  unscored: number;
-  scoreCap: number;
-  canScore: boolean;
   searchConfigured: boolean;
 }) {
-  const score = useServerAction(scoreUnscoredJobsAction, {
-    success: (r) => (r.error ? null : `${r.scored} of ${r.requested} jobs scored.`),
-    onSuccess: (r) => {
-      // Some batches were scored before the error: say both.
-      if (r.error) toast.warning(`${r.scored} of ${r.requested} jobs scored. ${r.error}`);
-    },
-  });
-
   const emptyAll = counts.ALL === 0 && counts.DISMISSED === 0;
 
   return (
-    <section className="space-y-4" aria-labelledby="tracker-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="tracker-title" className="font-heading text-lg font-semibold">
-            Your jobs
-          </h2>
-          <p className="text-sm text-muted-foreground">Saved → Applied → Interview → Offer or Rejected. Dismiss the ones you do not want.</p>
-        </div>
-        {unscored > 0 && canScore ? (
-          <Button variant="outline" size="sm" disabled={score.pending} onClick={() => void score.run()}>
-            {score.pending ? <LoaderCircle className="animate-spin" /> : <Gauge />}
-            {unscored > scoreCap ? `Score ${scoreCap} of ${unscored} unscored jobs` : `Score ${unscored} unscored job${unscored === 1 ? "" : "s"}`}
-          </Button>
-        ) : null}
-      </div>
-
+    <section className="space-y-4" aria-label="All jobs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="flex flex-wrap gap-2" aria-label="Filter by stage">
           {STAGE_FILTERS.map((key) => (
@@ -110,13 +51,19 @@ export function JobList({
               key={key}
               href={href(key, sort)}
               aria-current={stage === key ? "page" : undefined}
-              className={cn("rounded-full border px-3 py-1 text-sm", stage === key ? "border-foreground bg-foreground text-background" : "hover:bg-muted")}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
+                stage === key
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                  : "bg-card text-muted-foreground shadow-card ring-1 ring-black/[0.035] hover:text-foreground dark:ring-white/[0.07]",
+              )}
             >
-              {key === "ALL" ? "All" : STAGE_LABELS[key]} <span className="tabular-nums opacity-70">{counts[key]}</span>
+              {key === "ALL" ? "All" : STAGE_LABELS[key]}
+              <span className="ms-1.5 tabular-nums opacity-80">{counts[key]}</span>
             </Link>
           ))}
         </nav>
-        <nav className="flex gap-1 text-sm" aria-label="Sort">
+        <nav className="inline-flex rounded-full bg-card p-1 shadow-card ring-1 ring-black/[0.035] dark:ring-white/[0.07]" aria-label="Sort">
           {(
             [
               ["score", "Best match"],
@@ -127,7 +74,7 @@ export function JobList({
               key={key}
               href={href(stage, key)}
               aria-current={sort === key ? "true" : undefined}
-              className={cn("rounded-md px-2.5 py-1", sort === key ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/60")}
+              className={cn("rounded-full px-3 py-1 text-xs font-semibold transition", sort === key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}
             >
               {label}
             </Link>
@@ -139,18 +86,12 @@ export function JobList({
         <EmptyState
           icon={BriefcaseBusiness}
           title={emptyAll ? "No jobs yet" : `No ${stage === "ALL" ? "open" : STAGE_LABELS[stage as JobStageValue].toLowerCase()} jobs`}
-          description={
-            emptyAll
-              ? searchConfigured
-                ? "Use “Find jobs” above, or add a job you found yourself by pasting the ad."
-                : "Add a job you found by pasting the ad (or a public link). Claude reads it and scores it against your CV."
-              : "Pick another filter above."
-          }
+          description={emptyAll ? (searchConfigured ? "Use “Find jobs” above, or add a job you found by pasting the ad." : "Add a job you found by pasting the ad or a public link.") : "Pick another filter above."}
         />
       ) : (
         <ul className="space-y-3">
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} />
+            <JobRow key={job.id} job={job} />
           ))}
         </ul>
       )}
@@ -158,40 +99,31 @@ export function JobList({
   );
 }
 
-function JobCard({ job }: { job: JobCardView }) {
-  const stage = useServerAction(setJobStageAction, {
-    success: (r) => (r.stage === "DISMISSED" ? "Dismissed. Find it again under “Dismissed”." : `Moved to ${STAGE_LABELS[r.stage as JobStageValue]}.`),
-  });
-  const facts = [
-    job.company ? { icon: Building2, text: job.company } : null,
-    job.location ? { icon: MapPin, text: job.location } : null,
-    job.workMode !== "UNKNOWN" ? { icon: BriefcaseBusiness, text: [WORK_MODE_LABELS[job.workMode], job.employmentType].filter(Boolean).join(" · ") } : job.employmentType ? { icon: BriefcaseBusiness, text: job.employmentType } : null,
-    job.salary ? { icon: Wallet, text: job.salary } : null,
-  ].filter((f): f is { icon: typeof Building2; text: string } => Boolean(f));
+function JobRow({ job }: { job: JobCardView }) {
+  const stage = useServerAction(setJobStageAction, { success: (r) => stageChangedMessage(r.stage) });
+  const facts = [job.company, job.location, job.workMode !== "UNKNOWN" ? WORK_MODE_LABELS[job.workMode] : null, employmentLabel(job.employmentType), job.salary].filter(Boolean).join(" · ");
 
   return (
-    <li className={cn("rounded-xl border bg-card p-4 transition", job.stage === "DISMISSED" && "opacity-70")}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <div className="shrink-0 sm:w-24">
-          <ScoreBadge score={job.matchScore} />
-          {job.verdict ? <p className="mt-1 text-xs text-muted-foreground">{VERDICT_LABELS[job.verdict]}</p> : null}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
+    <li
+      className={cn(
+        "group relative flex flex-col gap-3 rounded-[1.375rem] bg-card p-4 shadow-card ring-1 ring-black/[0.035] transition duration-200 focus-within:ring-2 focus-within:ring-ring hover:shadow-card-hover sm:flex-row sm:items-center dark:ring-white/[0.07]",
+        job.stage === "DISMISSED" && "opacity-70",
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <InitialsAvatar name={job.company ?? job.title} size={44} />
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/jobs/${job.id}`} className="font-medium hover:underline" dir="auto">
+            <Link href={`/jobs/${job.id}`} dir="auto" className="leading-snug font-bold outline-none group-hover:text-primary after:absolute after:inset-0 after:rounded-[1.375rem]">
               {job.title}
             </Link>
-            <StageBadge stage={job.stage} />
-            {job.source === "MANUAL" ? <span className="text-xs text-muted-foreground">Added by you</span> : null}
+            <StagePill stage={job.stage} />
+            {job.verdict ? <Pill>{VERDICT_LABELS[job.verdict]}</Pill> : null}
           </div>
-          {facts.length ? (
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              {facts.map((f, i) => (
-                <li key={i} className="flex items-center gap-1" dir="auto">
-                  <f.icon className="size-3.5 shrink-0" /> {f.text}
-                </li>
-              ))}
-            </ul>
+          {facts ? (
+            <p className="truncate text-sm text-muted-foreground" dir="auto">
+              {facts}
+            </p>
           ) : null}
           {job.summary ? (
             <p className="line-clamp-2 text-sm" dir="auto">
@@ -199,41 +131,40 @@ function JobCard({ job }: { job: JobCardView }) {
             </p>
           ) : null}
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <CalendarDays className="size-3.5" />
+            <CalendarDays className="size-3.5" aria-hidden />
             {job.appliedAt ? (
               <>
-                Applied <DateTime value={job.appliedAt} format="date" />
+                Applied <ShortDate value={job.appliedAt} />
               </>
             ) : job.postedAt ? (
               <>
-                Posted <DateTime value={job.postedAt} format="date" />
+                Posted <ShortDate value={job.postedAt} />
               </>
             ) : (
               <>
-                Added <DateTime value={job.createdAt} format="date" />
+                Added <ShortDate value={job.createdAt} />
               </>
             )}
+            {job.source === "MANUAL" ? " · added by you" : null}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-stretch">
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/jobs/${job.id}`}>Open</Link>
-          </Button>
-          {job.stage === "NEW" ? (
-            <>
-              <Button size="sm" variant="outline" disabled={stage.pending} onClick={() => void stage.run(job.id, "SAVED")}>
-                <Bookmark /> Save
-              </Button>
-              <Button size="sm" variant="ghost" disabled={stage.pending} onClick={() => void stage.run(job.id, "DISMISSED")}>
-                <X /> Dismiss
-              </Button>
-            </>
-          ) : (
-            <div className="w-36">
-              <SimpleSelect value={job.stage} disabled={stage.pending} onValueChange={(v) => void stage.run(job.id, v)} options={STAGE_OPTIONS} />
-            </div>
-          )}
-        </div>
+      </div>
+      <div className="relative z-10 flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
+        <ScoreRing value={job.matchScore} size={52} stroke={5} label="Match" className="pointer-events-none" />
+        {job.stage === "NEW" ? (
+          <div className="flex gap-1.5">
+            <Button size="sm" variant="soft" disabled={stage.pending} onClick={() => void stage.run(job.id, "SAVED")}>
+              <Bookmark /> Save
+            </Button>
+            <Button size="sm" variant="ghost" disabled={stage.pending} onClick={() => void stage.run(job.id, "DISMISSED")}>
+              <Ban /> Dismiss
+            </Button>
+          </div>
+        ) : (
+          <div className="w-36">
+            <SimpleSelect value={job.stage} disabled={stage.pending} onValueChange={(v) => void stage.run(job.id, v)} options={STAGE_OPTIONS} aria-label={`Stage of “${job.title}”`} className="rounded-full data-[size=default]:h-8" />
+          </div>
+        )}
       </div>
     </li>
   );

@@ -53,7 +53,7 @@ export async function PlannerContent({ searchParams }: { searchParams: PageProps
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <PlanForm
           aiConfigured={features.anthropic()}
           defaults={{

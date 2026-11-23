@@ -1,31 +1,27 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { href: "/jobs", label: "Jobs and applications" },
-  { href: "/jobs/cv", label: "My CV" },
-];
+  { key: "pipeline", href: "/jobs", label: "Pipeline" },
+  { key: "cv", href: "/jobs/cv", label: "My CV" },
+] as const;
 
-/** Reads the URL: render inside <Suspense> (the URL is request data on the dynamic /jobs/[id] route). */
-export function ActiveJobsNav() {
-  return <JobsNav pathname={usePathname()} />;
-}
-
-export function JobsNav({ pathname }: { pathname: string | null }) {
+/** The Pipeline | My CV switch, on the right of each Jobs page title. Each page says which one it is. */
+export function JobsNav({ active }: { active: (typeof ITEMS)[number]["key"] }) {
   return (
-    <nav className={"inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1"} aria-label="Jobs sections">
+    <nav aria-label="Jobs sections" className="inline-flex rounded-full bg-card p-1 shadow-card ring-1 ring-black/[0.035] dark:ring-white/[0.07]">
       {ITEMS.map((item) => {
-        const active = pathname === null ? false : item.href === "/jobs" ? pathname !== "/jobs/cv" : pathname.startsWith(item.href);
+        const current = item.key === active;
         return (
           <Link
-            key={item.href}
+            key={item.key}
             href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn("rounded-lg px-3.5 py-1.5 text-sm transition", active ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground hover:bg-background/70 hover:text-foreground")}
+            aria-current={current ? "page" : undefined}
+            className={cn(
+              "rounded-full px-5 py-2 text-sm font-semibold transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              current ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" : "text-muted-foreground hover:text-foreground",
+            )}
           >
             {item.label}
           </Link>

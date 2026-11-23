@@ -1,19 +1,19 @@
 "use client";
 
-import { Send, TriangleAlert } from "lucide-react";
+import { Building2, BriefcaseBusiness, Send, Sparkles, Target, TriangleAlert, UserRound, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { LanguageSelect, PendingButton } from "@/components/app/form-controls";
-import { ContentTextarea } from "@/components/engagement/content-textarea";
-import { DM_PURPOSES, reasonWarning } from "@/lib/engagement/formats";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PendingButton } from "@/components/app/form-controls";
+import { HeroCard } from "@/components/app/kit";
+import { HeroHeading, Note } from "@/components/engagement/bento";
+import { HERO_CHIP, HeroLanguageSelect, HeroTextarea, PillInput } from "@/components/engagement/hero-controls";
+import { ManualSendNotice } from "@/components/engagement/notices";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useServerAction } from "@/hooks/use-server-action";
+import { DM_PURPOSES, reasonWarning } from "@/lib/engagement/formats";
+import { cn } from "@/lib/utils";
 
 import { draftDmAction } from "./actions";
 
@@ -28,11 +28,13 @@ export function DmForm({
   defaultLanguage,
   aiConfigured,
   initialLeadId = null,
+  policies,
 }: {
   leads: Array<{ id: string; fullName: string; jobTitle: string | null; company: string | null }>;
   defaultLanguage: string;
   aiConfigured: boolean;
   initialLeadId?: string | null;
+  policies?: { sendDm: string; sendInvitation: string };
 }) {
   const router = useRouter();
   const initial = leads.find((l) => l.id === initialLeadId) ?? null;
@@ -67,112 +69,90 @@ export function DmForm({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Send className="size-5 text-[#0A66C2]" /> Write a connection note
-        </CardTitle>
-        <CardDescription>
-          The invite note (200 characters max), a first message and two follow-ups (+4 and +10 days), in your voice and never a pitch. LinkedIn does not let
-          apps send invitations or messages: you send each one yourself.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <HeroCard>
+      <div className="space-y-4">
+        <HeroHeading
+          icon={Send}
+          title="Write a connection note"
+          subtitle="The invite note (200 characters), a first message and two follow-ups, never a pitch."
+          actions={policies ? <ManualSendNotice sendDm={policies.sendDm} sendInvitation={policies.sendInvitation} /> : null}
+        />
         {!aiConfigured ? (
-          <Alert className="mb-4">
-            <TriangleAlert />
-            <AlertTitle>Claude is not configured</AlertTitle>
-            <AlertDescription>Add ANTHROPIC_API_KEY to .env.local to draft messages.</AlertDescription>
-          </Alert>
+          <Note tone="amber" icon={TriangleAlert}>
+            <strong>Claude is not configured.</strong> Add ANTHROPIC_API_KEY to .env.local to draft messages.
+          </Note>
         ) : null}
-        <FieldGroup>
+
+        <div className="flex flex-wrap items-center gap-2">
           {leads.length ? (
-            <Field>
-              <FieldLabel>From People (optional)</FieldLabel>
-              <Select value={leadId} onValueChange={pickLead}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_LEAD}>Not linked to anyone in People</SelectItem>
-                  {leads.map((l) => (
-                    <SelectItem key={l.id} value={l.id}>
-                      {l.fullName}
-                      {l.company ? ` · ${l.company}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <Select value={leadId} onValueChange={pickLead}>
+              <SelectTrigger aria-label="From People (optional)" className={cn(HERO_CHIP, "w-full gap-2 ps-3.5 sm:w-64")}>
+                <Users className="size-4 text-muted-foreground" aria-hidden />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_LEAD}>Not linked to anyone in People</SelectItem>
+                {leads.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>
+                    {l.fullName}
+                    {l.company ? ` · ${l.company}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field>
-              <FieldLabel htmlFor="dm-name">Name</FieldLabel>
-              <Input id="dm-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Sarah Chen" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="dm-role">Role</FieldLabel>
-              <Input id="dm-role" value={role} onChange={(e) => setRole(e.target.value)} maxLength={200} placeholder="Engineering Manager" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="dm-company">Company</FieldLabel>
-              <Input id="dm-company" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={200} placeholder="Acme" />
-            </Field>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="dm-reason">The specific reason to reach out now</FieldLabel>
-            <ContentTextarea
-              id="dm-reason"
-              language={language}
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={1500}
-              placeholder="A post they wrote, something their company shipped, a talk they gave, a mutual connection you really have…"
-            />
-            {warning ? (
-              <p className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {warning} If you continue, the drafts use a {"{{specific reason}}"} placeholder: nothing is
-                invented.
-              </p>
-            ) : (
-              <FieldDescription>Only what you actually know. Never a made-up mutual connection or a post you have not read.</FieldDescription>
-            )}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="dm-goal">What you want (honest, internal)</FieldLabel>
-            <ContentTextarea
-              id="dm-goal"
-              language={language}
-              rows={2}
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-              maxLength={1500}
-              placeholder="A conversation, advice, a referral, an interview… The message does not have to lead with it."
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel>Purpose</FieldLabel>
-              <Select value={purpose} onValueChange={setPurpose}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DM_PURPOSES.map((p) => (
-                    <SelectItem key={p.value} value={p.value}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel>Language</FieldLabel>
-              <LanguageSelect value={language} onValueChange={setLanguage} />
-            </Field>
-          </div>
+          <PillInput icon={UserRound} id="dm-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Name" aria-label="Name" dir="auto" className="w-full sm:w-44" />
+          <PillInput icon={BriefcaseBusiness} id="dm-role" value={role} onChange={(e) => setRole(e.target.value)} maxLength={200} placeholder="Role" aria-label="Role" dir="auto" className="w-full sm:w-48" />
+          <PillInput icon={Building2} id="dm-company" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={200} placeholder="Company" aria-label="Company" dir="auto" className="w-full sm:w-40" />
+        </div>
+
+        <div className="space-y-1.5">
+          <HeroTextarea
+            id="dm-reason"
+            language={language}
+            rows={2}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={1500}
+            aria-label="The specific reason to reach out now"
+            placeholder="The specific reason to reach out now: a post they wrote, something their company shipped, a talk, a mutual connection you really have…"
+            className="min-h-20"
+          />
+          {warning ? (
+            <p className="flex gap-1.5 px-1 text-xs text-amber-700 dark:text-amber-400">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {warning} If you continue, the drafts use a {"{{specific reason}}"} placeholder: nothing is invented.
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <PillInput
+            icon={Target}
+            id="dm-goal"
+            value={goal}
+            onChange={(e) => setGoal(e.target.value)}
+            maxLength={1500}
+            placeholder="What you want (honest, internal): advice, a referral, an interview…"
+            aria-label="What you want (honest, internal)"
+            dir="auto"
+            className="w-full lg:w-auto lg:flex-1"
+          />
+          <Select value={purpose} onValueChange={setPurpose}>
+            <SelectTrigger aria-label="Purpose" className={cn(HERO_CHIP, "w-36")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DM_PURPOSES.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <HeroLanguageSelect value={language} onValueChange={setLanguage} className="w-40" />
           <PendingButton
+            size="lg"
+            className="ms-auto"
             pending={draft.pending}
             disabled={!aiConfigured || !name.trim()}
             onClick={() =>
@@ -189,9 +169,10 @@ export function DmForm({
             }
           >
             Write connection note
+            {draft.pending ? null : <Sparkles data-icon="inline-end" />}
           </PendingButton>
-        </FieldGroup>
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+    </HeroCard>
   );
 }

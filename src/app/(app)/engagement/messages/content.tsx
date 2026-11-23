@@ -1,16 +1,17 @@
-import { History, Inbox, Send } from "lucide-react";
+import { History, Inbox, ListOrdered, Send, Users } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState, ErrorState } from "@/components/app/states";
+import { BentoCard, GroupTitle, PersonLine, SURFACE } from "@/components/engagement/bento";
 import { BUCKET_GUIDANCE, BucketBadge, BucketCounts } from "@/components/engagement/bucket-badge";
-import { INBOX_BUCKET_ORDER, formatUtc } from "@/lib/engagement/formats";
-import { ManualSendNotice } from "@/components/engagement/notices";
 import { UrlTabs } from "@/components/engagement/url-tabs";
 import { TabsContent } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { INBOX_BUCKET_ORDER, formatUtc } from "@/lib/engagement/formats";
 import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import { getInboxBatch, listInboxBatches, readInboxBatchMeta } from "@/services/inbox";
 import { getMessagingPolicies, listLeadOptions, listMessageDrafts } from "@/services/messages";
 
@@ -19,6 +20,8 @@ import { DmForm } from "./dm-form";
 import { InboxImportForm } from "./inbox-import-form";
 import { MessageDraftCard } from "./message-draft-card";
 import { toConversationView, toMessageDraftView } from "./views";
+
+const QUICK_PICKS = 6;
 
 function param(value: string | string[] | undefined): string | null {
   return typeof value === "string" && value.length <= 64 ? value : null;
@@ -64,68 +67,123 @@ export async function MessagesContent({ searchParams }: { searchParams: PageProp
   return (
     <UrlTabs
       defaultValue={tab}
+      label="Messages"
       items={[
         { value: "triage", label: "Sort my messages", icon: <Inbox /> },
-        { value: "dm", label: "Write connection note", icon: <Send /> },
+        { value: "dm", label: "Write connection note", icon: <Send className="rtl:-scale-x-100" /> },
       ]}
     >
-      <TabsContent value="triage" className="space-y-6">
-        <InboxImportForm defaultLanguage={language} ownerName={user.name} aiConfigured={aiConfigured} />
-        {batchId ? rows ? <InboxBatchView rows={rows} /> : <ErrorState title="Import not found" description="It may belong to another account or was removed." /> : null}
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <History className="size-4" /> Earlier imports
-          </h2>
-          {batches.length ? (
-            <div className="grid gap-2">
-              {batches.map((b) => (
-                <Link
-                  key={b.batchId}
-                  href={`/engagement/messages?batch=${b.batchId}`}
-                  scroll={false}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm hover:bg-muted/40 data-[active=true]:border-[#0A66C2]"
-                  data-active={b.batchId === batchId}
-                >
-                  <span className="font-medium">
-                    {b.total} conversation{b.total === 1 ? "" : "s"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatUtc(b.createdAt.toISOString())} · {b.byStatus.REPLIED ?? 0} replied · {b.byStatus.ARCHIVED ?? 0} archived
-                    {b.byStatus.NEW ? ` · ${b.byStatus.NEW} not triaged` : ""}
-                  </span>
-                  <span className="ms-auto flex flex-wrap gap-1">
-                    {INBOX_BUCKET_ORDER.filter((k) => b.counts[k]).map((k) => (
-                      <BucketBadge key={k} bucket={k} count={b.counts[k]} />
-                    ))}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <EmptyState icon={Inbox} title="Nothing sorted yet" description="Paste a few conversations above (or upload a .txt) to see which ones deserve a reply first." />
-          )}
-        </section>
+      <TabsContent value="triage">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0 space-y-6">
+            <InboxImportForm defaultLanguage={language} ownerName={user.name} aiConfigured={aiConfigured} />
+            {batchId ? (
+              rows ? (
+                <InboxBatchView rows={rows} />
+              ) : (
+                <ErrorState title="Import not found" description="It may belong to another account or was removed." />
+              )
+            ) : batches.length ? null : (
+              <EmptyState icon={Inbox} title="Nothing sorted yet" description="Paste a few conversations above (or upload a .txt) to see which ones deserve a reply first." />
+            )}
+          </div>
+          <aside className="space-y-6">
+            <BentoCard icon={History} tone="violet" title="Earlier imports" count={batches.length || undefined}>
+              {batches.length ? (
+                <ul className="space-y-1.5">
+                  {batches.map((b) => {
+                    const active = b.batchId === batchId;
+                    return (
+                      <li key={b.batchId}>
+                        <Link
+                          href={`/engagement/messages?batch=${b.batchId}`}
+                          scroll={false}
+                          aria-current={active ? "page" : undefined}
+                          className={cn("block rounded-2xl p-3 transition hover:bg-muted/60", active && "bg-primary/10 ring-1 ring-primary/30 hover:bg-primary/10")}
+                        >
+                          <p className="text-sm font-semibold">
+                            {b.total} conversation{b.total === 1 ? "" : "s"}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {formatUtc(b.createdAt.toISOString(), false)} · {b.byStatus.REPLIED ?? 0} replied · {b.byStatus.ARCHIVED ?? 0} archived
+                            {b.byStatus.NEW ? ` · ${b.byStatus.NEW} not triaged` : ""}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {INBOX_BUCKET_ORDER.filter((k) => b.counts[k]).map((k) => (
+                              <BucketBadge key={k} bucket={k} count={b.counts[k]} />
+                            ))}
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">The conversations you sort are kept here.</p>
+              )}
+            </BentoCard>
+          </aside>
+        </div>
       </TabsContent>
 
-      <TabsContent value="dm" className="space-y-6">
-        <ManualSendNotice sendDm={policies.sendDm} sendInvitation={policies.sendInvitation} />
-        <DmForm key={personId ?? "none"} leads={leads} defaultLanguage={language} aiConfigured={aiConfigured} initialLeadId={personId} />
-        {focused ? (
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Your connection note</h2>
-            <MessageDraftCard draft={toMessageDraftView(focused)} defaultOpen />
-          </section>
-        ) : null}
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <History className="size-4" /> Earlier notes and messages
-          </h2>
-          {others.length ? (
-            others.map((d) => <MessageDraftCard key={d.id} draft={toMessageDraftView(d)} />)
-          ) : !focused ? (
-            <EmptyState icon={Send} title="No connection note yet" description="Fill in who, the specific reason and what you want: you get the invite note, a first message and two follow-ups." />
-          ) : null}
-        </section>
+      <TabsContent value="dm">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0 space-y-6">
+            <DmForm key={personId ?? "none"} leads={leads} defaultLanguage={language} aiConfigured={aiConfigured} initialLeadId={personId} policies={policies} />
+            {focused ? (
+              <section className="space-y-3" aria-label="Your connection note">
+                <GroupTitle title="Your connection note" />
+                <MessageDraftCard draft={toMessageDraftView(focused)} defaultOpen />
+              </section>
+            ) : null}
+            <section className="space-y-3" aria-label="Earlier notes and messages">
+              <GroupTitle title="Earlier notes and messages" icon={History} count={others.length || undefined} />
+              {others.length ? (
+                others.map((d) => <MessageDraftCard key={d.id} draft={toMessageDraftView(d)} />)
+              ) : !focused ? (
+                <EmptyState icon={Send} title="No connection note yet" description="Who, the specific reason and what you want: you get the invite note, a first message and two follow-ups." />
+              ) : null}
+            </section>
+          </div>
+          <aside className="space-y-6">
+            <BentoCard icon={Users} tone="blue" title="From People">
+              {leads.length ? (
+                <ul className="divide-y divide-border/70">
+                  {leads.slice(0, QUICK_PICKS).map((l) => (
+                    <li key={l.id} className="py-2.5 first:pt-0 last:pb-0">
+                      <PersonLine
+                        name={l.fullName}
+                        role={[l.jobTitle, l.company].filter(Boolean).join(" · ") || null}
+                        href={`/engagement/people/${l.id}`}
+                        size={36}
+                        trailing={
+                          <Link
+                            href={`/engagement/messages?tab=dm&person=${encodeURIComponent(l.id)}`}
+                            aria-label={`Write connection note to ${l.fullName}`}
+                            aria-current={l.id === personId ? "true" : undefined}
+                            className={cn(
+                              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8rem] font-semibold transition",
+                              l.id === personId ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20",
+                            )}
+                          >
+                            <Send className="size-3.5 rtl:-scale-x-100" aria-hidden /> Note
+                          </Link>
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+                  Nobody saved yet.{" "}
+                  <Link href="/engagement/people" className="font-semibold text-primary hover:underline">
+                    Add a person
+                  </Link>
+                </p>
+              )}
+            </BentoCard>
+          </aside>
+        </div>
       </TabsContent>
     </UrlTabs>
   );
@@ -140,10 +198,19 @@ function InboxBatchView({ rows }: { rows: Awaited<ReturnType<typeof getInboxBatc
   const spamOpen = views.filter((v) => v.bucket === "SPAM" && (v.status === "NEW" || v.status === "TRIAGED")).length;
   const batchId = rows[0].batchId;
   return (
-    <section className="space-y-4">
-      <div className="space-y-3 rounded-xl border p-4">
-        <BucketCounts label="INBOX" total={views.length} noun="item" order={INBOX_BUCKET_ORDER} counts={counts} />
-        {meta?.summary ? <p className="text-sm">{meta.summary}</p> : null}
+    <section className="space-y-5" aria-label="Sorted conversations">
+      <div className={cn(SURFACE, "space-y-4 p-5")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <ListOrdered className="size-5 text-muted-foreground" aria-hidden />
+          <h2 className="font-heading text-lg font-bold tracking-tight">
+            {views.length} conversation{views.length === 1 ? "" : "s"}, in the order to answer
+          </h2>
+          <div className="ms-auto">
+            <BatchActions batchId={batchId} spamOpen={spamOpen} untriaged={untriaged.length} language={meta?.language ?? "EN"} />
+          </div>
+        </div>
+        <BucketCounts order={INBOX_BUCKET_ORDER} counts={counts} />
+        {meta?.summary ? <p className="text-sm text-muted-foreground">{meta.summary}</p> : null}
         {meta?.notes.length ? (
           <ul className="list-disc ps-5 text-xs text-muted-foreground">
             {meta.notes.map((n, i) => (
@@ -151,17 +218,16 @@ function InboxBatchView({ rows }: { rows: Awaited<ReturnType<typeof getInboxBatc
             ))}
           </ul>
         ) : null}
-        <BatchActions batchId={batchId} spamOpen={spamOpen} untriaged={untriaged.length} language={meta?.language ?? "EN"} />
       </div>
       {INBOX_BUCKET_ORDER.map((bucket) => {
         const items = views.filter((v) => v.bucket === bucket);
         if (!items.length) return null;
         return (
           <div key={bucket} className="space-y-3">
-            <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <BucketBadge bucket={bucket} count={items.length} />
-              <span className="font-normal text-muted-foreground">{BUCKET_GUIDANCE[bucket]}</span>
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <BucketBadge bucket={bucket} count={items.length} className="px-3 py-1 text-sm" />
+              <p className="text-xs text-muted-foreground">{BUCKET_GUIDANCE[bucket]}</p>
+            </div>
             {items.map((c) => (
               <ConversationCard key={c.id} conversation={c} />
             ))}
@@ -170,7 +236,7 @@ function InboxBatchView({ rows }: { rows: Awaited<ReturnType<typeof getInboxBatc
       })}
       {untriaged.length ? (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Not triaged yet ({untriaged.length})</h3>
+          <h3 className="font-heading text-base font-bold">Not triaged yet ({untriaged.length})</h3>
           {untriaged.map((c) => (
             <ConversationCard key={c.id} conversation={c} />
           ))}

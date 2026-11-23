@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, LoaderCircle } from "lucide-react";
+import { CircleCheck, FileUp, LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -21,6 +21,14 @@ export const PDF_FIELD_LABELS: Partial<Record<ProfileField, string>> = {
   linkedinProfileUrl: "Profile URL",
 };
 
+const STEPS = [
+  <>Open your own LinkedIn profile</>,
+  <>
+    <strong>Resources</strong> (or <strong>More</strong>) → <strong>Save to PDF</strong>
+  </>,
+  <>Upload that file here</>,
+];
+
 /**
  * "Upload LinkedIn's PDF": the file goes through /api/assets (as in the Repurposer), Claude copies the
  * sections out of it, and the caller fills the form for review. The server deletes the file afterwards.
@@ -29,11 +37,14 @@ export function PdfImport({
   pdfTitle,
   disabled,
   onSections,
+  size = "default",
 }: {
   /** Upload title the server recognises as the profile export (services/profile PROFILE_PDF_TITLE). */
   pdfTitle: string;
   disabled?: boolean;
   onSections: (sections: Partial<Record<ProfileField, string>>) => void;
+  /** "lg" for the hero (first visit), "default" inside the profile-text panel. */
+  size?: "default" | "lg";
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -71,12 +82,13 @@ export function PdfImport({
 
   return (
     <div className="space-y-3">
-      <ol className="list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
-        <li>On LinkedIn, open your own profile.</li>
-        <li>
-          Click <strong>Resources</strong> (or <strong>More</strong>), then <strong>Save to PDF</strong>.
-        </li>
-        <li>Upload that file here. Claude copies your headline, About, experience and skills into the form below; nothing is rewritten yet.</li>
+      <ol className="flex flex-wrap gap-2 text-sm">
+        {STEPS.map((step, i) => (
+          <li key={i} className="inline-flex items-center gap-2 rounded-full bg-card/80 py-1 ps-1 pe-3 shadow-xs ring-1 ring-black/[0.04] dark:bg-white/5 dark:ring-white/10">
+            <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
       </ol>
       <div className="flex flex-wrap items-center gap-3">
         <input
@@ -89,21 +101,22 @@ export function PdfImport({
             if (picked) void onFile(picked);
           }}
         />
-        <Button type="button" variant="outline" disabled={disabled || busy} onClick={() => input.current?.click()}>
+        <Button type="button" size={size} variant={size === "lg" ? "default" : "outline"} disabled={disabled || busy} onClick={() => input.current?.click()}>
           {busy ? <LoaderCircle className="animate-spin" /> : <FileUp />} {uploading ? "Uploading…" : read.pending ? "Reading your PDF…" : "Upload LinkedIn PDF"}
         </Button>
-        <span className="text-xs text-muted-foreground">The file is deleted as soon as it has been read.</span>
+        <span className="text-xs text-muted-foreground">Deleted as soon as it has been read.</span>
       </div>
       {lastRead ? (
-        <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-          <p>
-            From <span className="font-medium">{lastRead.name}</span>: {lastRead.fields.map((f) => PDF_FIELD_LABELS[f as ProfileField] ?? f).join(", ")}.
+        <div className="space-y-1 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200/70 dark:bg-emerald-500/10 dark:text-emerald-100 dark:ring-emerald-500/20">
+          <p className="flex items-start gap-2">
+            <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden />
+            <span>
+              From <span className="font-semibold">{lastRead.name}</span>: {lastRead.fields.map((f) => PDF_FIELD_LABELS[f as ProfileField] ?? f).join(", ")}.
+            </span>
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            LinkedIn&apos;s PDF has no banner, photo, Featured, recommendations or activity. Describe them in the sections below for a complete score (optional).
-          </p>
+          <p className="ps-6 text-xs opacity-80">The PDF has no banner, photo, Featured or recommendations: describe them in your profile text for a complete score.</p>
           {lastRead.notes.length ? (
-            <ul className="mt-1 list-disc ps-5 text-xs text-muted-foreground">
+            <ul className="list-disc ps-10 text-xs opacity-80">
               {lastRead.notes.map((n, i) => (
                 <li key={i}>{n}</li>
               ))}

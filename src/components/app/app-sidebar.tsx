@@ -1,63 +1,61 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 import { LinkedInIcon } from "@/components/icons/linkedin-icon";
+import { useDirection } from "@/components/ui/direction";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { useDirection } from "@/components/ui/direction";
 import { FOOTER_NAV, MAIN_NAV, isNavItemActive, type NavItem } from "@/config/navigation";
 
-export function AppSidebar() {
+/** White sidebar: logo, the four sections, then Settings, the video guide and the account card. */
+export function AppSidebar({ account }: { account?: React.ReactNode }) {
   const dir = useDirection();
 
   return (
-    <Sidebar collapsible="icon" side={dir === "rtl" ? "right" : "left"}>
-      <SidebarHeader>
+    <Sidebar collapsible="icon" side={dir === "rtl" ? "right" : "left"} className="border-e-0">
+      <SidebarHeader className="px-3 pt-5 pb-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
+            <SidebarMenuButton size="lg" asChild className="h-auto py-1.5 hover:bg-transparent">
               <Link href="/content">
-                <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0A66C2] to-[oklch(0.55_0.22_280)] text-white shadow-md shadow-[#0A66C2]/30">
-                  <LinkedInIcon className="size-[18px]" />
+                <div className="flex aspect-square size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2F6BFF] to-[#7C5CFF] text-white shadow-lg shadow-[#2F6BFF]/30 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-xl">
+                  <LinkedInIcon className="size-5 group-data-[collapsible=icon]:size-4" />
                 </div>
-                <div className="grid flex-1 text-start text-sm leading-tight">
-                  <span className="truncate font-semibold tracking-tight">LinkedIn AI Assistant</span>
-                  <span className="truncate text-xs text-muted-foreground">Your career assistant</span>
+                <div className="grid flex-1 text-start leading-tight">
+                  <span className="truncate font-heading text-base font-extrabold tracking-tight">LinkedIn</span>
+                  <span className="truncate font-heading text-base font-extrabold tracking-tight">AI Assistant</span>
                 </div>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="px-1">
         {/* The pathname is URL data on dynamic routes: prerender the menu without highlighting, then stream it in. */}
         <Suspense fallback={<NavGroups pathname={null} />}>
           <ActiveNavGroups />
         </Suspense>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="gap-2 px-3 pb-4">
         <Suspense fallback={<NavList items={FOOTER_NAV} pathname={null} />}>
           <ActiveNavList items={FOOTER_NAV} />
         </Suspense>
-        <p className="mx-1 mb-1 flex items-start gap-2 rounded-xl border border-sidebar-border bg-background/60 px-2.5 py-2 text-[11px] leading-snug text-muted-foreground group-data-[collapsible=icon]:hidden">
-          <ShieldCheck className="mt-px size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          Nothing is published without your approval.
-        </p>
+        <SidebarSeparator className="mx-0 my-1" />
+        {account}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
@@ -71,7 +69,6 @@ function ActiveNavGroups() {
 function NavGroups({ pathname }: { pathname: string | null }) {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">Workspace</SidebarGroupLabel>
       <SidebarGroupContent>
         <NavList items={MAIN_NAV} pathname={pathname} />
       </SidebarGroupContent>
@@ -83,12 +80,17 @@ function ActiveNavList({ items }: { items: NavItem[] }) {
   return <NavList items={items} pathname={usePathname()} />;
 }
 
-function NavList({ items, pathname, size }: { items: NavItem[]; pathname: string | null; size?: "lg" }) {
+function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
-    <SidebarMenu>
+    <SidebarMenu className="gap-1">
       {items.map((item) => (
         <SidebarMenuItem key={item.href}>
-          <SidebarMenuButton asChild size={size} isActive={isNavItemActive(item, pathname)} tooltip={item.title}>
+          <SidebarMenuButton
+            asChild
+            isActive={isNavItemActive(item, pathname)}
+            tooltip={item.title}
+            className="h-11 rounded-xl px-3 text-[0.95rem] font-medium text-sidebar-foreground/80 [&>svg]:size-5 data-active:bg-primary/10 data-active:text-primary"
+          >
             <Link href={item.href}>
               <item.icon />
               <span>{item.title}</span>

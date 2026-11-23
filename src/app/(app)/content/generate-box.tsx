@@ -1,14 +1,13 @@
 "use client";
 
-import { ChevronDown, FileText, GalleryHorizontalEnd, Lightbulb, PenLine, Repeat2, Sparkles, WandSparkles } from "lucide-react";
+import { FileText, GalleryHorizontalEnd, Lightbulb, PenLine, Repeat2, Sparkles, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { isRtlLanguage, LanguageSelect } from "@/components/app/form-controls";
+import { HeroCard } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,120 +55,115 @@ export function GenerateBox({ defaultLanguage, defaultImageMode, aiImages, aiRea
   });
 
   const busy = step !== "idle";
+  const chip = "h-10 rounded-full border-white/80 bg-card/90 px-4 shadow-xs dark:border-white/10";
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Sparkles className="size-4 text-primary" /> New post
-          <div className="ms-auto">
-            <WriteMyselfButton defaultLanguage={language} />
+    <HeroCard>
+      <div className="flex gap-6">
+        <div aria-hidden className="hidden size-28 shrink-0 items-center justify-center rounded-[1.75rem] bg-card/70 shadow-card ring-1 ring-white lg:flex dark:bg-white/10 dark:ring-white/10">
+          <div className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2F6BFF] to-[#7C5CFF] text-white shadow-lg shadow-[#2F6BFF]/30">
+            <Sparkles className="size-8" />
           </div>
         </div>
-        {!aiReady ? (
-          <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-            Claude is not configured on this server, so AI generation is off. You can still write posts yourself.
-          </p>
-        ) : null}
-        <Textarea
-          value={idea}
-          onChange={(e) => setIdea(e.target.value)}
-          dir={isRtlLanguage(language) ? "rtl" : "ltr"}
-          rows={3}
-          maxLength={4000}
-          disabled={busy}
-          placeholder="What do you want to talk about? A result, a lesson, an opinion… Leave it empty and the AI picks from your plan, ideas or topics."
-        />
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <div className="flex items-center gap-2">
-            <Label className="text-muted-foreground">Language</Label>
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="font-heading text-lg font-bold">New post</h2>
+            <p className="text-sm text-muted-foreground">Leave it empty and the AI picks from your plan, ideas or topics.</p>
+            <div className="ms-auto">
+              <WriteMyselfButton defaultLanguage={language} />
+            </div>
+          </div>
+          {!aiReady ? (
+            <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+              Claude is not configured on this server, so AI generation is off. You can still write posts yourself.
+            </p>
+          ) : null}
+          <Textarea
+            value={idea}
+            onChange={(e) => setIdea(e.target.value)}
+            dir={isRtlLanguage(language) ? "rtl" : "ltr"}
+            rows={2}
+            maxLength={4000}
+            disabled={busy}
+            aria-label="What do you want to post about?"
+            placeholder="What do you want to post about? A result, a lesson, an opinion…"
+            className="min-h-16 rounded-2xl border-white/80 bg-card px-4 py-3.5 text-base shadow-card dark:border-white/10"
+          />
+          <div className="flex flex-wrap items-center gap-2">
             <div className="w-40">
               <LanguageSelect value={language} onValueChange={setLanguage} />
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="with-image" checked={withImage} onCheckedChange={setWithImage} disabled={busy} />
-            <Label htmlFor="with-image">With an image</Label>
-          </div>
-          {withImage ? (
-            <Select value={imageMode} onValueChange={(v) => setImageMode(v as ImageMode)} disabled={busy}>
-              <SelectTrigger className="w-52">
+            <label htmlFor="with-image" className={`inline-flex cursor-pointer items-center gap-2 border text-sm font-medium ${chip}`}>
+              <Switch id="with-image" checked={withImage} onCheckedChange={setWithImage} disabled={busy} />
+              With an image
+            </label>
+            {withImage ? (
+              <Select value={imageMode} onValueChange={(v) => setImageMode(v as ImageMode)} disabled={busy}>
+                <SelectTrigger className="w-52 rounded-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">AI picks the best style</SelectItem>
+                  <SelectItem value="template">Template (text card)</SelectItem>
+                  <SelectItem value="ai" disabled={!aiImages}>
+                    AI illustration{aiImages ? "" : " (needs OpenAI key)"}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+            <Select value={length} onValueChange={(v) => setLength(v as typeof length)}>
+              <SelectTrigger className="w-32 rounded-full" aria-label="Length">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="auto">AI picks the best style</SelectItem>
-                <SelectItem value="template">Template (text card)</SelectItem>
-                <SelectItem value="ai" disabled={!aiImages}>
-                  AI illustration{aiImages ? "" : " (needs OpenAI key)"}
-                </SelectItem>
+                <SelectItem value="SHORT">Short</SelectItem>
+                <SelectItem value="MEDIUM">Medium</SelectItem>
+                <SelectItem value="LONG">Long</SelectItem>
               </SelectContent>
             </Select>
-          ) : null}
-        </div>
-        <Collapsible>
-          <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-            <ChevronDown className="size-3.5" /> More options
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-3 flex flex-wrap gap-4">
-            <div className="flex items-center gap-2">
-              <Label className="text-muted-foreground">Length</Label>
-              <Select value={length} onValueChange={(v) => setLength(v as typeof length)}>
-                <SelectTrigger className="w-36">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="SHORT">Short</SelectItem>
-                  <SelectItem value="MEDIUM">Medium</SelectItem>
-                  <SelectItem value="LONG">Long</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center gap-2">
-              <Label className="text-muted-foreground">Type</Label>
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="w-52">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="AUTO">Let the AI choose</SelectItem>
-                  {CATEGORY_OPTIONS.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <Link href="/repurpose" className="inline-flex items-center gap-1 hover:text-foreground">
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="w-48 rounded-full" aria-label="Type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="AUTO">Any type (AI chooses)</SelectItem>
+                {CATEGORY_OPTIONS.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              size="lg"
+              className="ms-auto"
+              disabled={busy || !aiReady}
+              title={aiReady ? undefined : "The Claude API key is not configured on this server."}
+              onClick={() => {
+                setStep("text");
+                text.run({ idea, language: language as "EN" | "FR" | "AR" | "DARIJA", length, category: category === "AUTO" ? undefined : category });
+              }}
+            >
+              <WandSparkles />
+              {step === "text" ? "Writing your post… (about a minute)" : step === "image" ? "Making the image…" : "Generate post"}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs font-medium text-muted-foreground">
+            <Link href="/repurpose" className="inline-flex items-center gap-1 hover:text-primary">
               <Repeat2 className="size-3.5" /> From an article or video
             </Link>
-            <Link href="/carousels" className="inline-flex items-center gap-1 hover:text-foreground">
+            <Link href="/carousels" className="inline-flex items-center gap-1 hover:text-primary">
               <GalleryHorizontalEnd className="size-3.5" /> Carousel (PDF)
             </Link>
-            <Link href="/studio/hooks" className="inline-flex items-center gap-1 hover:text-foreground">
+            <Link href="/studio/hooks" className="inline-flex items-center gap-1 hover:text-primary">
               <Lightbulb className="size-3.5" /> Learn from a post I like
             </Link>
-            <Link href="/planner" className="inline-flex items-center gap-1 hover:text-foreground">
+            <Link href="/planner" className="inline-flex items-center gap-1 hover:text-primary">
               <FileText className="size-3.5" /> Plan my week
             </Link>
           </div>
-          <Button
-            disabled={busy || !aiReady}
-            title={aiReady ? undefined : "The Claude API key is not configured on this server."}
-            onClick={() => {
-              setStep("text");
-              text.run({ idea, language: language as "EN" | "FR" | "AR" | "DARIJA", length, category: category === "AUTO" ? undefined : category });
-            }}
-          >
-            <WandSparkles />
-            {step === "text" ? "Writing your post… (about a minute)" : step === "image" ? "Making the image…" : "Generate post"}
-          </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </HeroCard>
   );
 }
 

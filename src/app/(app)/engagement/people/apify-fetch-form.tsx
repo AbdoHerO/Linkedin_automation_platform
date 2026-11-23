@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PendingButton } from "@/components/app/form-controls";
+import { Segmented } from "@/components/engagement/hero-controls";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useServerAction } from "@/hooks/use-server-action";
 
 import { fetchViaApifyAction } from "./monitor-actions";
@@ -32,10 +32,16 @@ export function ApifyFetchForm({ ownerName }: { ownerName: string }) {
         void fetchNow.run({ kind, postUrl, ownPostConfirmed: mine, maxItems: limit, ownerName });
       }}
     >
-      <ToggleGroup type="single" variant="outline" value={kind} onValueChange={(v) => v && setKind(v as typeof kind)} aria-label="What to fetch">
-        <ToggleGroupItem value="ENGAGERS">Likers & commenters</ToggleGroupItem>
-        <ToggleGroupItem value="COMMENT_THREAD">Comment thread</ToggleGroupItem>
-      </ToggleGroup>
+      <Segmented
+        label="What to fetch"
+        className="bg-muted/60 shadow-none dark:bg-white/[0.04]"
+        value={kind}
+        onValueChange={setKind}
+        items={[
+          { value: "ENGAGERS", label: "Likers & commenters" },
+          { value: "COMMENT_THREAD", label: "Comment thread" },
+        ]}
+      />
       <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_10rem]">
         <Field>
           <FieldLabel htmlFor="apify-url">Your post URL</FieldLabel>
@@ -46,9 +52,8 @@ export function ApifyFetchForm({ ownerName }: { ownerName: string }) {
           <Input id="apify-max" type="number" min={1} max={kind === "ENGAGERS" ? 200 : 100} value={maxItems} onChange={(e) => setMaxItems(e.target.value)} />
         </Field>
       </FieldGroup>
-      <FieldDescription>
-        Estimated cost: up to ${(limit * COST_PER_RESULT).toFixed(2)} at $5 per 1,000 results{kind === "ENGAGERS" ? " (split between likers and commenters, two runs)" : ""}.
-        Results are labelled as third-party data, not official LinkedIn API.
+      <FieldDescription className="text-xs">
+        Up to ${(limit * COST_PER_RESULT).toFixed(2)} at $5 per 1,000 results{kind === "ENGAGERS" ? " (likers and commenters, two runs)" : ""}.
       </FieldDescription>
       <div className="flex items-start gap-2">
         <Checkbox id="apify-mine" checked={mine} onCheckedChange={(v) => setMine(v === true)} />

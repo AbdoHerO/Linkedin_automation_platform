@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 
-import { PageHeader, PageSkeleton } from "@/components/app/states";
+import { PageSkeleton } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
 import { features } from "@/lib/env";
 import { listStories } from "@/services/settings";
 
+import { ProfileHeader } from "../profile-header";
 import { CareerFacts } from "./career-facts";
 
 export const metadata = { title: "My career facts" };
@@ -12,15 +13,16 @@ export const maxDuration = 300;
 
 export default function CareerFactsPage() {
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="My career facts"
-        description="Real roles, results, turning points, setbacks and opinions, in your own words. The AI writers may use these facts as they are; nothing is invented when this list is empty."
-      />
-      <Suspense fallback={<PageSkeleton rows={4} />}>
-        <CareerFactsContent />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <ProfileHeader />
+          <PageSkeleton rows={4} />
+        </div>
+      }
+    >
+      <CareerFactsContent />
+    </Suspense>
   );
 }
 

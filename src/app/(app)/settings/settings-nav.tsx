@@ -19,14 +19,14 @@ const ITEMS = [
 export function SettingsNav() {
   const pathname = usePathname();
   return (
-    <nav className={"inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1"} aria-label="Settings sections">
+    <nav className={"inline-flex max-w-full gap-1.5 overflow-x-auto rounded-2xl bg-card/80 p-1.5 shadow-card ring-1 ring-black/[0.035] [scrollbar-width:none] dark:ring-white/[0.07] [&::-webkit-scrollbar]:hidden"} aria-label="Settings sections">
       {ITEMS.map((item) => {
         const active = item.href === "/settings" ? pathname === "/settings" : pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={cn("rounded-lg px-3.5 py-1.5 text-sm transition", active ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground hover:bg-background/70 hover:text-foreground")}
+            className={cn("shrink-0 rounded-xl px-4 py-2 text-sm whitespace-nowrap transition", active ? "bg-primary/10 font-semibold text-primary" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground")}
           >
             {item.label}
           </Link>

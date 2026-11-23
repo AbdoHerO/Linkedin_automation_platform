@@ -1,3 +1,5 @@
+import { CircleHelp, TriangleAlert } from "lucide-react";
+
 import { DetectorPanel } from "@/components/app/detector-panel";
 import { StatusBadge } from "@/components/app/status-badge";
 
@@ -24,11 +26,14 @@ export function DetectorDetails({ detector, title = "Five-check panel" }: { dete
 export function FlagList({ flags }: { flags: FlagView[] }) {
   if (!flags.length) return null;
   return (
-    <ul className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs">
+    <ul className="space-y-1 rounded-xl bg-amber-50 px-3 py-2 text-xs ring-1 ring-amber-200/70 dark:bg-amber-500/10 dark:ring-amber-500/20">
       {flags.map((f, i) => (
-        <li key={`${f.name}-${i}`}>
-          <span className="font-medium text-amber-700 dark:text-amber-400">{f.name}</span>
-          <span className="text-muted-foreground"> — {f.fix}</span>
+        <li key={`${f.name}-${i}`} className="flex gap-1.5">
+          <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
+          <span>
+            <span className="font-semibold text-amber-800 dark:text-amber-300">{f.name}</span>
+            <span className="text-muted-foreground"> — {f.fix}</span>
+          </span>
         </li>
       ))}
     </ul>
@@ -39,12 +44,14 @@ export function FlagList({ flags }: { flags: FlagView[] }) {
 export function NeedsInputList({ items }: { items: NeedsInputView[] }) {
   if (!items.length) return null;
   return (
-    <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-2 text-xs">
-      <p className="mb-1 font-medium">Fill these in before posting (never invented):</p>
+    <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs ring-1 ring-amber-200/70 dark:bg-amber-500/10 dark:ring-amber-500/20">
+      <p className="mb-1 flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
+        <CircleHelp className="size-3.5" aria-hidden /> Fill these in before posting (never invented)
+      </p>
       <ul className="space-y-0.5">
         {items.map((n) => (
           <li key={n.placeholder}>
-            <code className="rounded bg-muted px-1">{n.placeholder}</code> <span className="text-muted-foreground">{n.question}</span>
+            <code className="rounded bg-card px-1">{n.placeholder}</code> <span className="text-muted-foreground">{n.question}</span>
           </li>
         ))}
       </ul>

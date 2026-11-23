@@ -2,151 +2,173 @@
 
 import { Check, Heart, ShieldAlert, Trash2, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 
-import { CopyButton } from "@/components/app/copy-button";
-import { CharCount, PendingButton } from "@/components/app/form-controls";
-import { StatusBadge } from "@/components/app/status-badge";
-import { ContentTextarea } from "@/components/engagement/content-textarea";
+import { PendingButton } from "@/components/app/form-controls";
+import { InitialsAvatar, Pill } from "@/components/app/kit";
+import { HumanBadge, StatusPill, SUBTLE, SURFACE } from "@/components/engagement/bento";
 import { DetectorDetails } from "@/components/engagement/detector-details";
-import { textDir } from "@/lib/engagement/formats";
+import { EditableText } from "@/components/engagement/editable-text";
 import type { ReplyDraftView } from "@/components/engagement/types";
-import { Badge } from "@/components/ui/badge";
 import { useServerAction } from "@/hooks/use-server-action";
 import { cn } from "@/lib/utils";
 
 import { createLeadFromReplyAction, discardReplyAction, editReplyAction, markReplyPostedAction, selectReplyAction } from "../actions";
 
+/** One comment under your post: who, what they said, two replies to pick from, and what to do next. */
 export function ReplyCard({ reply }: { reply: ReplyDraftView }) {
   const editable = reply.status === "DRAFT" || reply.status === "APPROVED";
   const select = useServerAction(selectReplyAction, { success: null });
+  const save = useServerAction(editReplyAction, { success: "Reply updated." });
   const markPosted = useServerAction(markReplyPostedAction, { success: "Marked as replied." });
   const discard = useServerAction(discardReplyAction, { success: "Skipped." });
   const lead = useServerAction(createLeadFromReplyAction, { success: (d) => `${d.fullName} saved to People.` });
-  const dir = textDir(reply.language);
   const noise = reply.bucket === "NOISE";
 
   return (
-    <div className={cn("space-y-3 rounded-xl border p-4", !editable && "bg-muted/20", reply.status === "DISCARDED" && "opacity-70")}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs tabular-nums text-muted-foreground">#{reply.priority}</span>
-        <span className="font-medium">{reply.commenterName}</span>
-        {reply.commenterRole ? <span className="text-sm text-muted-foreground">· {reply.commenterRole}</span> : null}
-        {reply.status !== "DRAFT" ? <StatusBadge status={reply.status} label={reply.status === "POSTED_MANUALLY" ? "Replied manually" : undefined} /> : null}
-        {reply.returning ? (
-          <Badge variant="secondary">
-            <Users /> Commented before
-          </Badge>
-        ) : null}
-        {reply.injectionSuspected ? (
-          <Badge variant="destructive">
-            <ShieldAlert /> Addresses an AI — ignored
-          </Badge>
-        ) : null}
-        {reply.untriaged ? <Badge variant="outline">Not classified — review it</Badge> : null}
+    <article className={cn(SURFACE, "space-y-3 p-4 md:p-5", reply.status === "DISCARDED" && "opacity-70")}>
+      <div className="flex items-start gap-3">
+        <InitialsAvatar name={reply.commenterName} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span dir="auto" className="font-semibold">
+              {reply.commenterName}
+            </span>
+            {reply.commenterRole ? (
+              <span dir="auto" className="truncate text-sm text-muted-foreground">
+                {reply.commenterRole}
+              </span>
+            ) : null}
+            {reply.status !== "DRAFT" ? <StatusPill status={reply.status} label={reply.status === "POSTED_MANUALLY" ? "Replied manually" : undefined} /> : null}
+            {reply.returning ? (
+              <Pill tone="teal" icon={Users}>
+                Commented before
+              </Pill>
+            ) : null}
+            {reply.injectionSuspected ? (
+              <Pill tone="red" icon={ShieldAlert}>
+                Addresses an AI — ignored
+              </Pill>
+            ) : null}
+            {reply.untriaged ? <Pill tone="orange">Not classified — review it</Pill> : null}
+          </div>
+          <blockquote dir="auto" className="content-text mt-1.5 border-s-2 border-primary/30 ps-3 text-sm whitespace-pre-wrap text-muted-foreground">
+            {reply.commentText}
+          </blockquote>
+        </div>
+        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums" title="Answer in this order">
+          #{reply.priority}
+        </span>
       </div>
-
-      <blockquote dir="auto" className="content-text border-s-2 ps-3 text-sm whitespace-pre-wrap text-muted-foreground">
-        {reply.commentText}
-      </blockquote>
-      {reply.why ? <p className="text-xs text-muted-foreground">{reply.why}</p> : null}
-      {reply.duplicateOf ? <p className="text-xs text-muted-foreground">Near-duplicate of comment {reply.duplicateOf}.</p> : null}
+      {reply.why || reply.duplicateOf ? (
+        <p className="text-xs text-muted-foreground">
+          {reply.why}
+          {reply.duplicateOf ? `${reply.why ? " " : ""}Near-duplicate of comment ${reply.duplicateOf}.` : ""}
+        </p>
+      ) : null}
 
       {noise ? (
-        <p className="text-sm">
+        <p className={cn(SUBTLE, "px-3 py-2 text-sm")}>
           <strong>Skipped:</strong> {reply.skipReason ?? "Replying gives it reach."}
         </p>
       ) : (
         <>
           {reply.likeOnly ? (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Heart className="size-3.5" /> Like it on LinkedIn. Reply to the first three SUPPORT comments only.
-            </p>
+            <Pill tone="pink" icon={Heart}>
+              Like it on LinkedIn: reply to the first three support comments only
+            </Pill>
           ) : null}
-          <div className="grid gap-2 md:grid-cols-2">
+          <div className="grid gap-2.5 md:grid-cols-2">
             {reply.suggestions.map((s, i) => {
               const selected = reply.selectedText === s.text;
               return (
-                <div key={i} className={cn("flex flex-col gap-2 rounded-lg border p-3", selected && "border-[#0A66C2] ring-1 ring-[#0A66C2]/40")}>
-                  <p className="text-xs font-medium text-muted-foreground">{s.angle}</p>
-                  <p dir={dir} className="content-text flex-1 text-sm whitespace-pre-wrap">
-                    {s.text}
-                  </p>
-                  <DetectorDetails detector={s.detector} />
-                  <div className="flex flex-wrap gap-2">
-                    <CopyButton text={s.text} />
-                    {editable && !selected ? (
-                      <PendingButton size="sm" variant="secondary" pending={select.pending} onClick={() => select.run({ id: reply.id, index: i })}>
-                        Use this
-                      </PendingButton>
+                <div key={i} className={cn(SUBTLE, "flex flex-col gap-2.5 p-3.5", selected && "ring-2 ring-primary/40 dark:ring-primary/50")}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Pill tone="blue">{s.angle}</Pill>
+                    {selected ? (
+                      <Pill tone="green" icon={Check}>
+                        Selected
+                      </Pill>
                     ) : null}
+                    <HumanBadge score={s.humanScore} className="ms-auto" />
                   </div>
+                  <EditableText
+                    key={selected ? (reply.selectedText ?? s.text) : s.text}
+                    value={selected ? (reply.selectedText ?? s.text) : s.text}
+                    language={reply.language}
+                    editable={editable && selected}
+                    onSave={(text) => save.run({ id: reply.id, text })}
+                    saving={save.pending}
+                    max={1250}
+                    warnAt={300}
+                    rows={3}
+                    label={`Reply to ${reply.commenterName}`}
+                    textClassName="text-sm"
+                    actions={
+                      editable && !selected ? (
+                        <PendingButton size="sm" variant="soft" pending={select.pending} onClick={() => select.run({ id: reply.id, index: i })}>
+                          Use this
+                        </PendingButton>
+                      ) : null
+                    }
+                  />
+                  <DetectorDetails detector={s.detector} />
                 </div>
               );
             })}
           </div>
-          {reply.selectedText ? <SelectedReply key={reply.selectedText} reply={reply} editable={editable} /> : null}
+          {reply.selectedText && !reply.suggestions.some((s) => s.text === reply.selectedText) ? (
+            <div className={cn(SUBTLE, "p-3.5 ring-2 ring-primary/40")}>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">{editable ? "Your reply (edited)" : "Your reply"}</p>
+              <EditableText
+                key={reply.selectedText}
+                value={reply.selectedText}
+                language={reply.language}
+                editable={editable}
+                onSave={(text) => save.run({ id: reply.id, text })}
+                saving={save.pending}
+                max={1250}
+                warnAt={300}
+                rows={3}
+                label={`Reply to ${reply.commenterName}`}
+                copyLabel="Copy reply"
+                textClassName="text-sm"
+              />
+            </div>
+          ) : null}
         </>
       )}
 
       {reply.followUpSuggestion ? (
         <p className="text-xs">
-          <strong>Next step:</strong> {reply.followUpSuggestion}
+          <span className="font-semibold">Next step:</span> <span className="text-muted-foreground">{reply.followUpSuggestion}</span>
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {editable && !noise ? (
-          <PendingButton size="sm" pending={markPosted.pending} onClick={() => markPosted.run({ id: reply.id })}>
-            <Check /> Mark as replied manually
-          </PendingButton>
-        ) : null}
-        {editable ? (
-          <PendingButton size="sm" variant="ghost" pending={discard.pending} onClick={() => discard.run({ id: reply.id })}>
-            <Trash2 /> {noise ? "Dismiss" : "Skip"}
-          </PendingButton>
-        ) : null}
-        {reply.bucket === "LEAD" ? (
-          reply.lead ? (
-            <Link href={`/engagement/people/${reply.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
-              In People: {reply.lead.fullName}
-            </Link>
-          ) : (
-            <PendingButton size="sm" variant="outline" pending={lead.pending} onClick={() => lead.run({ id: reply.id })}>
-              <UserPlus /> Save to People
+      {editable || reply.bucket === "LEAD" ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+          {editable && !noise ? (
+            <PendingButton size="sm" pending={markPosted.pending} onClick={() => markPosted.run({ id: reply.id })}>
+              <Check /> Mark as replied manually
             </PendingButton>
-          )
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function SelectedReply({ reply, editable }: { reply: ReplyDraftView; editable: boolean }) {
-  const [text, setText] = useState(reply.selectedText ?? "");
-  const save = useServerAction(editReplyAction, { success: "Reply updated." });
-  const changed = text.trim() !== (reply.selectedText ?? "").trim();
-  return (
-    <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium">{editable ? "Your reply (edit before pasting)" : "Your reply"}</p>
-        <CharCount value={text} max={1250} warnAt={300} />
-      </div>
-      {editable ? (
-        <ContentTextarea language={reply.language} rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label={`Reply to ${reply.commenterName}`} />
-      ) : (
-        <p dir={textDir(reply.language)} className="content-text text-sm whitespace-pre-wrap">
-          {reply.selectedText}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <CopyButton text={text} label="Copy reply" />
-        {editable && changed ? (
-          <PendingButton size="sm" variant="secondary" pending={save.pending} onClick={() => save.run({ id: reply.id, text })}>
-            Save edit
-          </PendingButton>
-        ) : null}
-      </div>
-    </div>
+          ) : null}
+          {editable ? (
+            <PendingButton size="sm" variant="ghost" pending={discard.pending} onClick={() => discard.run({ id: reply.id })}>
+              <Trash2 /> {noise ? "Dismiss" : "Skip"}
+            </PendingButton>
+          ) : null}
+          {reply.bucket === "LEAD" ? (
+            reply.lead ? (
+              <Link href={`/engagement/people/${reply.lead.id}`} className="ms-auto text-xs font-semibold text-primary hover:underline">
+                In People: {reply.lead.fullName}
+              </Link>
+            ) : (
+              <PendingButton size="sm" variant="outline" className="ms-auto" pending={lead.pending} onClick={() => lead.run({ id: reply.id })}>
+                <UserPlus /> Save to People
+              </PendingButton>
+            )
+          ) : null}
+        </div>
+      ) : null}
+    </article>
   );
 }

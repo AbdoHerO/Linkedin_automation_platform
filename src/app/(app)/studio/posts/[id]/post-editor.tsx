@@ -322,7 +322,7 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         {/* Editor column */}
         <div className="space-y-6">
           <Card>

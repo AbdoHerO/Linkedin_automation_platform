@@ -10,21 +10,22 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
+      <AppSidebar
+        account={
+          <Suspense fallback={<Skeleton className="h-14 w-full rounded-2xl" />}>
+            <UserMenu />
+          </Suspense>
+        }
+      />
+      <SidebarInset className="min-w-0">
         <TopBar>
-          <div className="ms-auto flex items-center gap-1">
-            <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
-              <NotificationBell />
-            </Suspense>
-            <Suspense fallback={<Skeleton className="h-8 w-28 rounded-md" />}>
-              <UserMenu />
-            </Suspense>
-          </div>
+          <Suspense fallback={<Skeleton className="size-10 rounded-xl" />}>
+            <NotificationBell />
+          </Suspense>
         </TopBar>
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
-        </main>
+        <div className="min-w-0 flex-1 px-4 pt-2 pb-10 md:px-8 lg:px-10">
+          <div className="mx-auto w-full max-w-[1400px]">{children}</div>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

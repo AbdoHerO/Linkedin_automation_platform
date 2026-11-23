@@ -7,6 +7,7 @@ import { useMemo } from "react";
 
 import { DataTable } from "@/components/app/data-table";
 import { PendingButton } from "@/components/app/form-controls";
+import { InitialsAvatar, Pill } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
 
@@ -47,7 +48,7 @@ function AddToCrmButton({ importId, row }: { importId: string; row: RosterRow })
     );
   }
   return (
-    <PendingButton variant="outline" size="sm" pending={add.pending} onClick={() => void add.run(importId, row.index)}>
+    <PendingButton variant="soft" size="sm" pending={add.pending} onClick={() => void add.run(importId, row.index)}>
       <UserPlus /> Save to People
     </PendingButton>
   );
@@ -65,30 +66,42 @@ export function EngagerRoster({ importId, rows }: { importId: string; rows: Rost
         cell: ({ row }) => {
           const r = row.original;
           return (
-            <div className="max-w-sm min-w-48 space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="font-medium" dir="auto">
-                  {r.name}
-                </span>
-                {r.profileUrl ? (
-                  <a href={r.profileUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground" aria-label={`${r.name} on LinkedIn`}>
-                    <ExternalLink className="size-3.5" />
-                  </a>
+            <div className="flex max-w-sm min-w-56 items-start gap-3">
+              <InitialsAvatar name={r.name} size={34} />
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-semibold" dir="auto">
+                    {r.name}
+                  </span>
+                  {r.profileUrl ? (
+                    <a href={r.profileUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground" aria-label={`${r.name} on LinkedIn`}>
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  ) : null}
+                </div>
+                <p className="text-xs whitespace-normal text-muted-foreground" dir="auto">
+                  {r.headline ?? "No headline"}
+                </p>
+                {r.comment ? (
+                  <p className="line-clamp-3 text-xs whitespace-normal" dir="auto">
+                    “{r.comment}”
+                  </p>
                 ) : null}
               </div>
-              <p className="text-xs whitespace-normal text-muted-foreground" dir="auto">
-                {r.headline ?? "No headline"}
-              </p>
-              {r.comment ? (
-                <p className="line-clamp-3 text-xs whitespace-normal" dir="auto">
-                  “{r.comment}”
-                </p>
-              ) : null}
             </div>
           );
         },
       },
-      { id: "type", header: "Type", accessorFn: (r) => r.type, cell: ({ row }) => <span className="capitalize">{row.original.type}</span> },
+      {
+        id: "type",
+        header: "Type",
+        accessorFn: (r) => r.type,
+        cell: ({ row }) => (
+          <Pill tone="slate" className="capitalize">
+            {row.original.type}
+          </Pill>
+        ),
+      },
       {
         id: "tier",
         header: "Fit",
@@ -112,7 +125,7 @@ export function EngagerRoster({ importId, rows }: { importId: string; rows: Rost
         cell: ({ row }) =>
           row.original.followUp ? (
             <div className="max-w-xs min-w-40 space-y-0.5">
-              <p className="text-sm">{FOLLOW_UP_LABELS[row.original.followUp] ?? row.original.followUp}</p>
+              <p className="text-sm font-medium">{FOLLOW_UP_LABELS[row.original.followUp] ?? row.original.followUp}</p>
               {row.original.followUpNote ? <p className="text-xs whitespace-normal text-muted-foreground">{row.original.followUpNote}</p> : null}
             </div>
           ) : (

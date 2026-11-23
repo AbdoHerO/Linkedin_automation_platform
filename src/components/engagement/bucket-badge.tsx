@@ -1,15 +1,16 @@
-import { Badge } from "@/components/ui/badge";
+import { Pill, TONES, type Tone } from "@/components/app/kit";
 import { cn } from "@/lib/utils";
 
-const TONES: Record<string, string> = {
-  LEAD: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  SUBSTANCE: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
-  PEER: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
-  SUPPORT: "bg-muted text-muted-foreground",
-  NOISE: "bg-destructive/10 text-destructive",
-  RECRUITER: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400",
-  ASK: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  SPAM: "bg-destructive/10 text-destructive",
+/** Bucket colors follow the design-system meanings: opportunity green, needs attention orange, noise red. */
+export const BUCKET_TONES: Record<string, Tone> = {
+  LEAD: "green",
+  SUBSTANCE: "blue",
+  PEER: "teal",
+  SUPPORT: "slate",
+  NOISE: "red",
+  RECRUITER: "violet",
+  ASK: "orange",
+  SPAM: "red",
 };
 
 /** What each bucket gets (li-reply / li-inbox tables), shown under bucket headings. */
@@ -28,29 +29,35 @@ export const BUCKET_GUIDANCE: Record<string, string> = {
  * Display names. The stored bucket keys stay as the skills define them; LEAD reads as OPPORTUNITY for
  * a career (someone who may hire, refer or work with the owner).
  */
-export const BUCKET_LABELS: Record<string, string> = { LEAD: "OPPORTUNITY" };
+export const BUCKET_LABELS: Record<string, string> = { LEAD: "Opportunity", SUBSTANCE: "Substance", PEER: "Peer", SUPPORT: "Support", NOISE: "Noise", RECRUITER: "Recruiter", ASK: "Ask", SPAM: "Spam" };
+
+export function bucketLabel(bucket: string): string {
+  return BUCKET_LABELS[bucket] ?? bucket;
+}
 
 export function BucketBadge({ bucket, count, className }: { bucket: string; count?: number; className?: string }) {
   return (
-    <Badge variant="secondary" className={cn("border-transparent font-semibold tracking-wide", TONES[bucket] ?? "bg-muted text-muted-foreground", className)}>
-      {BUCKET_LABELS[bucket] ?? bucket}
-      {count !== undefined ? <span className="tabular-nums">{count}</span> : null}
-    </Badge>
+    <Pill tone={BUCKET_TONES[bucket] ?? "slate"} className={className}>
+      {bucketLabel(bucket)}
+      {count !== undefined ? <span className="tabular-nums opacity-80">{count}</span> : null}
+    </Pill>
   );
 }
 
-/** "17 comments · 1 LEAD, 3 SUBSTANCE, …" — counts first (li-reply / li-inbox output format). */
-export function BucketCounts({ label, total, noun, order, counts }: { label: string; total: number; noun: string; order: readonly string[]; counts: Record<string, number | undefined> }) {
+/** One tile per bucket, counts first (li-reply / li-inbox output format). */
+export function BucketCounts({ order, counts }: { order: readonly string[]; counts: Record<string, number | undefined> }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-semibold tracking-wide">{label}</span>
-      <span className="text-sm text-muted-foreground">
-        · {total} {noun}
-        {total === 1 ? "" : "s"} ·
-      </span>
-      {order.map((bucket) => (
-        <BucketBadge key={bucket} bucket={bucket} count={counts[bucket] ?? 0} />
-      ))}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      {order.map((bucket) => {
+        const tone = BUCKET_TONES[bucket] ?? "slate";
+        const n = counts[bucket] ?? 0;
+        return (
+          <div key={bucket} className={cn("rounded-2xl px-3 py-2.5", TONES[tone].soft, !n && "opacity-60")}>
+            <p className={cn("text-xs font-semibold", TONES[tone].text)}>{bucketLabel(bucket)}</p>
+            <p className="font-heading text-2xl font-extrabold tracking-tight tabular-nums">{n}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }

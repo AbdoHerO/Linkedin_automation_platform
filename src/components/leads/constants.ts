@@ -1,3 +1,4 @@
+import type { Tone } from "@/components/app/kit";
 import type { LeadSource, LeadStatus } from "@/generated/prisma/enums";
 
 /**
@@ -14,6 +15,21 @@ export const LEAD_STATUS_OPTIONS: Array<{ value: LeadStatus; label: string }> = 
   { value: "CONVERTED", label: "Opportunity" },
   { value: "NOT_INTERESTED", label: "Not now" },
 ];
+
+/** One tone per status, the same everywhere: opportunity green, in conversation violet (follow-up due is orange). */
+export const LEAD_STATUS_TONES: Record<LeadStatus, Tone> = {
+  NEW: "blue",
+  QUALIFIED: "teal",
+  CONTACTED: "slate",
+  REPLIED: "pink",
+  INTERESTED: "violet",
+  CONVERTED: "green",
+  NOT_INTERESTED: "slate",
+};
+
+export function statusTone(status: string): Tone {
+  return LEAD_STATUS_TONES[status as LeadStatus] ?? "slate";
+}
 
 export const LEAD_SOURCE_OPTIONS: Array<{ value: LeadSource; label: string }> = [
   { value: "MANUAL", label: "Added by you" },

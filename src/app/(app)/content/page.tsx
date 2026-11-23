@@ -1,24 +1,52 @@
-import { BellRing, BriefcaseBusiness, CalendarClock, CalendarDays, CircleAlert, ClipboardCheck, Send } from "lucide-react";
+import {
+  ArrowLeft,
+  BellRing,
+  BriefcaseBusiness,
+  CalendarClock,
+  CalendarDays,
+  CircleAlert,
+  CircleCheck,
+  ClipboardCheck,
+  Send,
+} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { DateTime } from "@/components/app/date-time";
-import { EmptyState, PageHeader, PageSkeleton } from "@/components/app/states";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  BoardColumn,
+  Em,
+  IconBadge,
+  InitialsAvatar,
+  PageTitle,
+  Pill,
+  ScoreRing,
+  StatTile,
+} from "@/components/app/kit";
+import { EmptyState, PageSkeleton } from "@/components/app/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
 import { features } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { CONTENT_FILTERS, getToday, listContentFeed, parseContentFilter, type ContentFilter } from "@/services/content";
+import { listJobs } from "@/services/career";
+import {
+  CONTENT_FILTERS,
+  getToday,
+  listContentFeed,
+  parseContentFilter,
+  type ContentCard,
+  type ContentFilter,
+} from "@/services/content";
 
 import { AutoPublishSwitch, DailySettingsButton } from "./auto-publish";
 import { GenerateBox } from "./generate-box";
 import { MarkNotificationsReadButton } from "./mark-read-button";
 import { PostCard } from "./post-card";
+import { PostTile } from "./post-tile";
 
 export const metadata = { title: "Content" };
-// Generation and image actions run from this page (Claude + images).
+// Generation (text + image) runs inside Server Actions on this page.
 export const maxDuration = 300;
 
 const FILTER_LABELS: Record<ContentFilter, string> = {
@@ -29,6 +57,7 @@ const FILTER_LABELS: Record<ContentFilter, string> = {
   failed: "Failed",
   all: "All",
 };
+const COLUMN_LIMIT = 6;
 
 export default function ContentPage({ searchParams }: PageProps<"/content">) {
   return (
@@ -38,148 +67,482 @@ export default function ContentPage({ searchParams }: PageProps<"/content">) {
   );
 }
 
-async function ContentWorkspace({ searchParams }: { searchParams: PageProps<"/content">["searchParams"] }) {
+function greeting(timezone: string): string {
+  let hour = new Date().getUTCHours();
+  try {
+    hour = Number(
+      new Intl.DateTimeFormat("en-GB", {
+        hour: "numeric",
+        hourCycle: "h23",
+        timeZone: timezone,
+      }).format(new Date()),
+    );
+  } catch {
+    /* unknown timezone: UTC */
+  }
+  return hour < 12
+    ? "Good morning"
+    : hour < 18
+      ? "Good afternoon"
+      : "Good evening";
+}
+
+async function ContentWorkspace({
+  searchParams,
+}: {
+  searchParams: PageProps<"/content">["searchParams"];
+}) {
   const user = await requireUser();
   const sp = await searchParams;
   const requested = typeof sp.filter === "string" ? sp.filter : undefined;
-  const today = await getToday(user.id);
-  // Land on the most useful list: what needs you, else what's coming, else everything.
-  const filter: ContentFilter = requested
-    ? parseContentFilter(requested)
-    : today.counts.review
-      ? "review"
-      : today.counts.ready
-        ? "ready"
-        : today.counts.scheduled
-          ? "scheduled"
-          : "all";
-  const feed = await listContentFeed(user.id, filter);
+  // No filter (or "all") = the board; a status filter = the detailed view of that status.
+  const focus: ContentFilter | null =
+    requested && requested !== "all" ? parseContentFilter(requested) : null;
+  const [today, feed, matches] = await Promise.all([
+    getToday(user.id),
+    listContentFeed(user.id, focus ?? "all", focus ? 60 : 150),
+    listJobs(user.id, { stage: "NEW", sort: "score" }),
+  ]);
   const aiImages = features.openaiImages();
   const { settings, counts, connection } = today;
+  const firstName = user.name.split(/\s+/)[0] || user.name;
+  const topMatches = matches
+    .filter((j) => (j.matchScore ?? 0) >= 70)
+    .slice(0, 3);
+  const upNext = (focus ? [] : feed)
+    .filter((p) => p.status === "SCHEDULED" && p.scheduledAt)
+    .sort((a, b) => a.scheduledAt!.getTime() - b.scheduledAt!.getTime())
+    .slice(0, 4);
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Content"
-        description="Your LinkedIn posts in one place: generate them, review them, publish or schedule them."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <DailySettingsButton settings={settings} aiImages={aiImages} />
-            <AutoPublishSwitch settings={settings} canPublish={connection.canPublish} />
-          </div>
+      <PageTitle
+        title={`${greeting(settings.timezone)}, ${firstName}`}
+        subtitle={
+          <>
+            {counts.review ? (
+              <Em>
+                {counts.review === 1
+                  ? "1 post needs"
+                  : `${counts.review} posts need`}{" "}
+                your review
+              </Em>
+            ) : (
+              "Nothing waits for your review"
+            )}
+            {" · "}
+            {today.next?.scheduledAt ? (
+              <>
+                next post{" "}
+                <DateTime value={today.next.scheduledAt} format="datetime" />
+              </>
+            ) : (
+              "nothing scheduled yet"
+            )}
+          </>
         }
       />
 
       {!connection.canPublish ? (
-        <Alert>
-          <CircleAlert />
-          <AlertTitle>LinkedIn is not connected yet</AlertTitle>
-          <AlertDescription>
-            You can generate and approve posts now. To publish them, connect your profile in{" "}
-            <Link href="/integrations" className="underline underline-offset-2">
-              Settings → LinkedIn connection
-            </Link>
-            .
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      <section aria-label="Today" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <TodayTile href="/content?filter=review" icon={ClipboardCheck} label="Needs your review" value={String(counts.review)} hint={counts.ready ? `${counts.ready} approved, ready to publish` : "Approve, edit or rewrite them"} highlight={counts.review > 0} />
-        <TodayTile
-          href="/content?filter=scheduled"
-          icon={CalendarClock}
-          label="Next post"
-          value={today.next?.scheduledAt ? <DateTime value={today.next.scheduledAt} format="datetime" /> : "Nothing scheduled"}
-          hint={today.next?.title ?? (settings.dailyGeneration ? `Daily posts on, at ${settings.postingTime}` : "Turn on Daily posts to fill your week")}
-        />
-        <TodayTile href="/content?filter=published" icon={Send} label="Published this week" value={String(today.publishedWeek)} hint={counts.failed ? `${counts.failed} failed — open Failed` : "Results show on each post"} highlight={counts.failed > 0} />
-        <TodayTile href="/jobs" icon={BriefcaseBusiness} label="New job matches" value={String(today.jobMatches)} hint="Jobs that fit your CV (70+)" />
-      </section>
-
-      {today.notifications.length ? (
-        <Card id="notifications" className="gap-2 py-3">
-          <CardContent className="space-y-1.5">
-            {today.notifications.map((n) => (
-              <div key={n.id} className="flex items-start gap-2 text-sm">
-                <BellRing className={cn("mt-0.5 size-4 shrink-0", n.severity === "ERROR" ? "text-destructive" : "text-primary")} />
-                <div className="min-w-0 flex-1">
-                  {n.link ? (
-                    <Link href={n.link} className="font-medium hover:underline">
-                      {n.title}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{n.title}</span>
-                  )}
-                  {n.body ? <span className="text-muted-foreground"> — {n.body}</span> : null}
-                </div>
-                <DateTime value={n.createdAt} format="date" className="shrink-0 text-xs text-muted-foreground" />
-              </div>
-            ))}
-            <div className="flex justify-end">
-              <MarkNotificationsReadButton />
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <GenerateBox defaultLanguage={settings.defaultLanguage} defaultImageMode={settings.imageMode} aiImages={aiImages} aiReady={features.anthropic()} />
-
-      <section aria-label="Posts" className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {CONTENT_FILTERS.map((f) => (
-            <Link
-              key={f}
-              href={`/content?filter=${f}`}
-              className={cn("rounded-full border px-3.5 py-1.5 text-sm font-medium transition", f === filter ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25" : "border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")}
-            >
-              {FILTER_LABELS[f]}
-              {f !== "all" && counts[f] ? <span className="ms-1.5 opacity-80">{counts[f]}</span> : null}
-            </Link>
-          ))}
-          <Button asChild variant="ghost" size="sm" className="ms-auto">
-            <Link href="/calendar">
-              <CalendarDays /> Calendar view
-            </Link>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200/70 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/20">
+          <CircleAlert className="size-5 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="font-semibold">
+              LinkedIn is not connected yet.
+            </span>{" "}
+            You can generate and approve posts now; connect your profile to
+            publish them.
+          </span>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/integrations">Connect LinkedIn</Link>
           </Button>
         </div>
-        {feed.length ? (
-          <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {feed.map((post) => (
-              <PostCard key={post.id} post={post} canPublish={connection.canPublish} aiImages={aiImages} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title={filter === "review" ? "Nothing to review" : `No ${FILTER_LABELS[filter].toLowerCase()} posts`}
-            description={filter === "review" ? "Generate a post above, or turn on Daily posts and the AI prepares one on each posting day." : "Posts move here as you approve, schedule and publish them."}
-          />
-        )}
+      ) : null}
+
+      <GenerateBox
+        defaultLanguage={settings.defaultLanguage}
+        defaultImageMode={settings.imageMode}
+        aiImages={aiImages}
+        aiReady={features.anthropic()}
+      />
+
+      <section
+        aria-label="Today"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <StatTile
+          href="/content?filter=review"
+          icon={ClipboardCheck}
+          tone="orange"
+          label="Needs review"
+          value={counts.review}
+          active={focus === "review"}
+        />
+        <StatTile
+          href="/content?filter=ready"
+          icon={CircleCheck}
+          tone="green"
+          label="Ready"
+          value={counts.ready}
+          active={focus === "ready"}
+        />
+        <StatTile
+          href="/content?filter=scheduled"
+          icon={CalendarClock}
+          tone="violet"
+          label="Scheduled"
+          value={counts.scheduled}
+          active={focus === "scheduled"}
+        />
+        <StatTile
+          href="/content?filter=published"
+          icon={Send}
+          tone="blue"
+          label="Published this week"
+          value={today.publishedWeek}
+          hint={counts.failed ? `${counts.failed} failed` : undefined}
+          active={focus === "published"}
+        />
       </section>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="min-w-0 space-y-6">
+          {focus ? (
+            <FocusList
+              focus={focus}
+              feed={feed}
+              counts={counts}
+              canPublish={connection.canPublish}
+              aiImages={aiImages}
+            />
+          ) : (
+            <Board
+              feed={feed}
+              canPublish={connection.canPublish}
+              aiImages={aiImages}
+            />
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          <Card className="gap-4">
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <h2 className="font-heading text-lg font-bold">Up next</h2>
+                <Link
+                  href="/calendar"
+                  className="ms-auto text-xs font-semibold text-primary hover:underline"
+                >
+                  Calendar
+                </Link>
+              </div>
+              <AutoPublishSwitch
+                settings={settings}
+                canPublish={connection.canPublish}
+              />
+              {upNext.length ? (
+                <ol className="relative space-y-4 border-s-2 border-dashed border-border ps-5">
+                  {upNext.map((p) => (
+                    <li key={p.id} className="relative">
+                      <span
+                        className="absolute top-1 -start-[27px] size-3 rounded-full bg-primary ring-4 ring-card"
+                        aria-hidden
+                      />
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        <DateTime value={p.scheduledAt!} format="datetime" />
+                      </p>
+                      <div className="mt-1.5 flex items-center gap-2.5">
+                        {p.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- owner-only asset stream
+                          <img
+                            src={`/api/assets/${p.image.assetId}`}
+                            alt=""
+                            className="size-11 shrink-0 rounded-lg object-cover"
+                            loading="lazy"
+                          />
+                        ) : null}
+                        <div className="min-w-0">
+                          <p
+                            dir="auto"
+                            className="line-clamp-2 text-sm font-semibold leading-snug"
+                          >
+                            {p.title}
+                          </p>
+                          <Pill tone="blue" className="mt-1">
+                            {p.language}
+                          </Pill>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+                  Nothing scheduled. Approve a post and schedule it, or turn on
+                  daily posts.
+                </p>
+              )}
+              <DailySettingsButton settings={settings} aiImages={aiImages} />
+            </CardContent>
+          </Card>
+
+          {topMatches.length ? (
+            <Card className="gap-3">
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <IconBadge icon={BriefcaseBusiness} tone="green" size="sm" />
+                  <h2 className="font-heading text-base font-bold">
+                    New job matches
+                  </h2>
+                  <Link
+                    href="/jobs"
+                    className="ms-auto text-xs font-semibold text-primary hover:underline"
+                  >
+                    All jobs
+                  </Link>
+                </div>
+                <ul className="space-y-2.5">
+                  {topMatches.map((j) => (
+                    <li key={j.id}>
+                      <Link
+                        href={`/jobs/${j.id}`}
+                        className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-muted/60"
+                      >
+                        <InitialsAvatar name={j.company ?? j.title} size={36} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">
+                            {j.title}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {[j.company, j.location]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <ScoreRing value={j.matchScore} size={40} stroke={4} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {today.notifications.length ? (
+            <Card id="notifications" className="scroll-mt-24 gap-3">
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <IconBadge icon={BellRing} tone="pink" size="sm" />
+                  <h2 className="font-heading text-base font-bold">
+                    Notifications
+                  </h2>
+                </div>
+                <ul className="space-y-2">
+                  {today.notifications.map((n) => (
+                    <li key={n.id} className="text-sm">
+                      {n.link ? (
+                        <Link
+                          href={n.link}
+                          className={cn(
+                            "font-semibold hover:underline",
+                            n.severity === "ERROR" && "text-destructive",
+                          )}
+                        >
+                          {n.title}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">{n.title}</span>
+                      )}
+                      {n.body ? (
+                        <span className="line-clamp-2 text-xs text-muted-foreground">
+                          {n.body}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex justify-end">
+                  <MarkNotificationsReadButton />
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
     </div>
   );
 }
 
-function TodayTile({ href, icon: Icon, label, value, hint, highlight }: { href: string; icon: typeof Send; label: string; value: React.ReactNode; hint: string; highlight?: boolean }) {
+function Board({
+  feed,
+  canPublish,
+  aiImages,
+}: {
+  feed: ContentCard[];
+  canPublish: boolean;
+  aiImages: boolean;
+}) {
+  const columns = [
+    {
+      key: "review",
+      title: "Needs review",
+      icon: ClipboardCheck,
+      tone: "orange" as const,
+      statuses: ["DRAFT", "PENDING_APPROVAL", "REJECTED"],
+      empty: "Nothing to review.",
+    },
+    {
+      key: "ready",
+      title: "Ready",
+      icon: CircleCheck,
+      tone: "green" as const,
+      statuses: ["APPROVED", "FAILED"],
+      empty: "Approved posts land here.",
+    },
+    {
+      key: "scheduled",
+      title: "Scheduled",
+      icon: CalendarClock,
+      tone: "violet" as const,
+      statuses: ["SCHEDULED", "PUBLISHING"],
+      empty: "Nothing scheduled.",
+    },
+    {
+      key: "published",
+      title: "Published",
+      icon: Send,
+      tone: "blue" as const,
+      statuses: ["PUBLISHED"],
+      empty: "Your published posts.",
+    },
+  ];
+  if (!feed.length) {
+    return (
+      <EmptyState
+        icon={CalendarDays}
+        title="No posts yet"
+        description="Describe an idea above and click Generate post, or write one yourself."
+      />
+    );
+  }
   return (
-    <Link href={href} className="group rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-      <Card
-        className={cn(
-          "h-full gap-1 py-4 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-card-hover group-hover:ring-primary/30",
-          highlight && "ring-amber-300 dark:ring-amber-800",
-        )}
-      >
-        <CardContent className="space-y-2">
-          <div className="flex items-center gap-2.5 text-xs font-medium text-muted-foreground">
-            <span className={cn("flex size-8 items-center justify-center rounded-xl", highlight ? "bg-amber-500/12 text-amber-600 dark:text-amber-400" : "bg-primary/10 text-primary")}>
-              <Icon className="size-4" />
-            </span>
-            {label}
-          </div>
-          <div className="text-2xl font-semibold tracking-tight">{value}</div>
-          <p className="truncate text-xs text-muted-foreground">{hint}</p>
-        </CardContent>
-      </Card>
-    </Link>
+    <section
+      aria-label="Posts"
+      className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4"
+    >
+      {columns.map((col) => {
+        const posts = feed.filter((p) => col.statuses.includes(p.status));
+        const extra = posts.length - COLUMN_LIMIT;
+        return (
+          <BoardColumn
+            key={col.key}
+            title={col.title}
+            count={posts.length}
+            icon={col.icon}
+            tone={col.tone}
+            empty={col.empty}
+            footer={
+              extra > 0 ? (
+                <Link
+                  href={`/content?filter=${col.key}`}
+                  className="block rounded-xl py-1.5 text-center text-xs font-semibold text-muted-foreground hover:bg-card hover:text-primary"
+                >
+                  + {extra} more
+                </Link>
+              ) : null
+            }
+          >
+            {posts.slice(0, COLUMN_LIMIT).map((p) => (
+              <PostTile
+                key={p.id}
+                post={p}
+                canPublish={canPublish}
+                aiImages={aiImages}
+              />
+            ))}
+          </BoardColumn>
+        );
+      })}
+    </section>
+  );
+}
+
+/** One status in detail (full cards with every action): from the stat tiles, notifications and links. */
+function FocusList({
+  focus,
+  feed,
+  counts,
+  canPublish,
+  aiImages,
+}: {
+  focus: ContentFilter;
+  feed: ContentCard[];
+  counts: Record<ContentFilter, number>;
+  canPublish: boolean;
+  aiImages: boolean;
+}) {
+  return (
+    <section aria-label="Posts" className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/content">
+            <ArrowLeft className="rtl:rotate-180" /> Board
+          </Link>
+        </Button>
+        {CONTENT_FILTERS.filter((f) => f !== "all").map((f) => (
+          <Link
+            key={f}
+            href={`/content?filter=${f}`}
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
+              f === focus
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                : "bg-card text-muted-foreground shadow-card ring-1 ring-black/[0.035] hover:text-foreground dark:ring-white/[0.07]",
+            )}
+          >
+            {FILTER_LABELS[f]}
+            {counts[f] ? (
+              <span className="ms-1.5 opacity-80">{counts[f]}</span>
+            ) : null}
+          </Link>
+        ))}
+      </div>
+      {feed.length === 0 ? (
+        <EmptyState
+          icon={
+            focus === "review"
+              ? ClipboardCheck
+              : focus === "ready"
+                ? CircleCheck
+                : focus === "scheduled"
+                  ? CalendarClock
+                  : Send
+          }
+          title={
+            focus === "review"
+              ? "Nothing to review"
+              : focus === "ready"
+                ? "Nothing ready to publish"
+                : focus === "scheduled"
+                  ? "Nothing scheduled"
+                  : focus === "published"
+                    ? "Nothing published yet"
+                    : "No failed posts"
+          }
+          description="Generate a post above, or open another status."
+        />
+      ) : (
+        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {feed.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              canPublish={canPublish}
+              aiImages={aiImages}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

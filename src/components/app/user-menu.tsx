@@ -1,9 +1,8 @@
-import { LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 
 import { signOutAction } from "@/app/(auth)/actions";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { InitialsAvatar } from "@/components/app/kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,28 +13,29 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { requireUser } from "@/lib/auth/session";
 
+/** The account card at the bottom of the sidebar (avatar, name, email) with Settings and Sign out. */
 export async function UserMenu() {
   const user = await requireUser();
-  const initials = user.name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-2" aria-label="Account menu">
-          <Avatar className="size-7">
-            <AvatarFallback className="text-xs">{initials || "ME"}</AvatarFallback>
-          </Avatar>
-          <span className="hidden max-w-36 truncate text-sm sm:inline">{user.name}</span>
-        </Button>
+        <button
+          type="button"
+          aria-label="Account menu"
+          className="flex w-full items-center gap-3 rounded-2xl p-2 text-start transition outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+        >
+          <InitialsAvatar name={user.name} size={40} className="group-data-[collapsible=icon]:size-8!" />
+          <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+            <span className="block truncate text-sm font-semibold">{user.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+          </span>
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="start" side="top" className="w-60">
         <DropdownMenuLabel className="space-y-0.5">
-          <p className="truncate text-sm font-medium">{user.name}</p>
+          <p className="truncate text-sm font-semibold">{user.name}</p>
           <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

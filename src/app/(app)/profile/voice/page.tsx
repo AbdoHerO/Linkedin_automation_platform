@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 
-import { PageHeader, PageSkeleton } from "@/components/app/states";
+import { PageSkeleton } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
 import { features } from "@/lib/env";
 import { getVoiceProfile, VOICE_TEMPLATE } from "@/services/settings";
 
+import { ProfileHeader } from "../profile-header";
 import { VoiceEditor } from "./voice-editor";
 
 export const metadata = { title: "My voice" };
@@ -12,15 +13,16 @@ export const maxDuration = 300;
 
 export default function VoicePage() {
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="My voice"
-        description="Every AI writer (posts, comments, replies, messages) reads this. Paste three of your own posts and Claude writes your voice profile, then edit it freely."
-      />
-      <Suspense fallback={<PageSkeleton rows={3} />}>
-        <VoiceContent />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <ProfileHeader />
+          <PageSkeleton rows={3} />
+        </div>
+      }
+    >
+      <VoiceContent />
+    </Suspense>
   );
 }
 

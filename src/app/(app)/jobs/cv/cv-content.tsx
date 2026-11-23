@@ -1,9 +1,12 @@
+import { Em, PageTitle } from "@/components/app/kit";
 import { requireUser } from "@/lib/auth/session";
 import { features } from "@/lib/env";
 import { EXPERIENCE_LEVELS, WORK_MODE_PREFERENCES, type ExperienceLevel, type WorkModePreference } from "@/lib/jobs/shared";
-import { CV_MAX_CHARS, CV_MIN_CHARS, CV_PDF_MAX_BYTES, getCareerProfile, parseCvAnalysis } from "@/services/career";
+import { CV_MAX_CHARS, CV_MIN_CHARS, CV_PDF_MAX_BYTES, getCareerProfile, parseCvAnalysis, type CvAnalysis } from "@/services/career";
 
+import { JobsNav } from "../jobs-nav";
 import { CvWorkspace, type CvView } from "./cv-workspace";
+import { LEVEL_SHORT } from "./levels";
 
 export async function CvContent() {
   const user = await requireUser();
@@ -27,5 +30,26 @@ export async function CvContent() {
     targetsSavedAt: profile?.updatedAt.toISOString() ?? null,
   };
 
-  return <CvWorkspace cv={view} aiConfigured={features.anthropic()} limits={{ minChars: CV_MIN_CHARS, maxChars: CV_MAX_CHARS, pdfMaxBytes: CV_PDF_MAX_BYTES }} />;
+  return (
+    <div className="space-y-6">
+      <PageTitle title="My CV" subtitle={<Subtitle analysis={view.analysis} hasCv={view.chars > 0} />} actions={<JobsNav active="cv" />} />
+      <CvWorkspace cv={view} aiConfigured={features.anthropic()} limits={{ minChars: CV_MIN_CHARS, maxChars: CV_MAX_CHARS, pdfMaxBytes: CV_PDF_MAX_BYTES }} />
+    </div>
+  );
+}
+
+function Subtitle({ analysis, hasCv }: { analysis: CvAnalysis | null; hasCv: boolean }) {
+  if (!analysis) return <>{hasCv ? "Saved, not read yet" : "Add it once: every score and document uses only its facts"}</>;
+  return (
+    <>
+      <Em>{LEVEL_SHORT[analysis.seniority]}</Em>
+      {analysis.yearsOfExperience !== null ? <> · about {analysis.yearsOfExperience} years</> : null}
+      {analysis.skills.length ? (
+        <>
+          {" · "}
+          <Em tone="green">{analysis.skills.length} skills</Em>
+        </>
+      ) : null}
+    </>
+  );
 }

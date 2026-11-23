@@ -1,70 +1,78 @@
-import { CircleCheck, Search } from "lucide-react";
+import { CircleAlert, CircleCheck, Search } from "lucide-react";
 import Link from "next/link";
 
 import { CopyButton } from "@/components/app/copy-button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Pill } from "@/components/app/kit";
 import type { ProfileKeywords } from "@/services/profile";
 
-/** Search keywords for the target role: what the profile already says and what is missing (checked in code). */
-export function KeywordsCard({ keywords }: { keywords: ProfileKeywords }) {
+import { ProfileCard } from "./profile-card";
+
+/** Search keywords for the target role: missing ones in red, the ones already on the profile in green (checked in code). */
+export function KeywordsCard({ keywords, targetRoles }: { keywords: ProfileKeywords | null; targetRoles: string[] }) {
+  const role = keywords?.targetRole ?? (targetRoles.length ? targetRoles.join(", ") : null);
+  const fromCv = keywords ? keywords.source === "career" : targetRoles.length > 0;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Search className="size-4" /> Keywords recruiters search for
-        </CardTitle>
-        <CardDescription>
-          Target role: <span className="font-medium text-foreground">{keywords.targetRole}</span>{" "}
-          {keywords.source === "career" ? (
-            "(from your CV in Jobs)."
+    <ProfileCard
+      icon={Search}
+      tone="violet"
+      title="Missing keywords for your target roles"
+      hint={
+        <>
+          {role ? (
+            <>
+              For <span className="font-semibold text-foreground">{role}</span>
+              {fromCv ? " (from your CV)" : null}.{" "}
+            </>
+          ) : null}
+          {fromCv ? (
+            "Add only the ones that are true for you."
           ) : (
             <>
-              (read from your profile).{" "}
-              <Link href="/jobs" className="text-[#0A66C2] hover:underline">
+              <Link href="/jobs/cv" className="font-semibold text-primary hover:underline">
                 Add your CV in Jobs
               </Link>{" "}
-              to aim this list at the roles you want.
+              to aim them at the roles you want.
             </>
           )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium">Missing from your profile ({keywords.missing.length})</p>
-            {keywords.missing.length ? <CopyButton text={keywords.missing.join(", ")} label="Copy" size="sm" variant="ghost" /> : null}
-          </div>
+        </>
+      }
+      actions={keywords?.missing.length ? <CopyButton text={keywords.missing.join(", ")} label="Copy" size="sm" variant="ghost" /> : null}
+    >
+      {keywords === null ? (
+        <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">Analyze your profile again to check the keywords for your target roles.</p>
+      ) : (
+        <div className="space-y-4">
           {keywords.missing.length ? (
-            <div className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-2" aria-label="Missing keywords">
               {keywords.missing.map((k) => (
-                <Badge key={k} variant="secondary" className="border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300">
-                  {k}
-                </Badge>
+                <li key={k}>
+                  <Pill tone="red" icon={CircleAlert} className="px-3 py-1.5 text-sm">
+                    {k}
+                  </Pill>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
-              <CircleCheck className="size-4" /> No obvious gap for this role.
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              <CircleCheck className="size-4" aria-hidden /> No obvious gap for this role.
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
-            Add one only if it is true for you, in your headline, About or Skills. Each one was checked against the text you gave: none of them appears in it.
-          </p>
-        </div>
-        {keywords.present.length ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Already on your profile ({keywords.present.length})</p>
-            <div className="flex flex-wrap gap-1.5">
-              {keywords.present.map((k) => (
-                <Badge key={k} variant="outline">
-                  {k}
-                </Badge>
-              ))}
+          {keywords.present.length ? (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">Already on your profile</p>
+              <ul className="flex flex-wrap gap-1.5" aria-label="Keywords already on your profile">
+                {keywords.present.map((k) => (
+                  <li key={k}>
+                    <Pill tone="green" icon={CircleCheck}>
+                      {k}
+                    </Pill>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+          ) : null}
+        </div>
+      )}
+    </ProfileCard>
   );
 }

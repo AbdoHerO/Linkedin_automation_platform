@@ -1,19 +1,17 @@
 "use client";
 
-import { Archive, CalendarClock, Check, RotateCcw, ShieldAlert, Trash2, UserPlus } from "lucide-react";
+import { Archive, CalendarClock, Check, ChevronDown, RotateCcw, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 
-import { CopyButton } from "@/components/app/copy-button";
 import { PendingButton } from "@/components/app/form-controls";
-import { StatusBadge } from "@/components/app/status-badge";
+import { InitialsAvatar, Pill } from "@/components/app/kit";
+import { StatusPill, SUBTLE, SURFACE } from "@/components/engagement/bento";
 import { BucketBadge } from "@/components/engagement/bucket-badge";
-import { ContentTextarea } from "@/components/engagement/content-textarea";
 import { DetectorDetails } from "@/components/engagement/detector-details";
-import { formatUtc } from "@/lib/engagement/formats";
+import { EditableText } from "@/components/engagement/editable-text";
 import type { ConversationView } from "@/components/engagement/types";
-import { Badge } from "@/components/ui/badge";
 import { useServerAction } from "@/hooks/use-server-action";
+import { formatUtc } from "@/lib/engagement/formats";
 import { cn } from "@/lib/utils";
 
 import {
@@ -33,9 +31,9 @@ const REPLY_KIND_LABELS: Record<string, string> = {
   HUMAN_REPLY: "Human reply",
 };
 
+/** One sorted conversation: who, what it is about, the suggested reply, and what to do with it. */
 export function ConversationCard({ conversation }: { conversation: ConversationView }) {
   const c = conversation;
-  const [reply, setReply] = useState(c.suggestedReply ?? "");
   const status = useServerAction(setConversationStatusAction, {
     success: (d) => (d.status === "REPLIED" ? "Marked as replied by you." : d.status === "ARCHIVED" ? "Archived." : "Reopened."),
   });
@@ -46,65 +44,88 @@ export function ConversationCard({ conversation }: { conversation: ConversationV
   const spam = c.bucket === "SPAM";
 
   return (
-    <div className={cn("space-y-3 rounded-xl border p-4", !open && "bg-muted/20")}>
-      <div className="flex flex-wrap items-center gap-2">
-        {c.bucket ? <span className="text-xs tabular-nums text-muted-foreground">#{c.priority}</span> : null}
-        <span className="font-medium">{c.participantName}</span>
-        {c.participantRole ? <span className="text-sm text-muted-foreground">· {c.participantRole}</span> : null}
-        {c.bucket ? <BucketBadge bucket={c.bucket} /> : <Badge variant="outline">Not triaged</Badge>}
-        {c.status !== "TRIAGED" && c.status !== "NEW" ? <StatusBadge status={c.status} /> : null}
-        {c.followUpAt && !spam ? (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <CalendarClock className="size-3.5" /> Follow up {formatUtc(c.followUpAt, false)}
+    <article className={cn(SURFACE, "space-y-3 p-4 md:p-5", !open && "opacity-80")}>
+      <div className="flex items-start gap-3">
+        <InitialsAvatar name={c.participantName} size={40} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span dir="auto" className="font-semibold">
+              {c.participantName}
+            </span>
+            {c.participantRole ? (
+              <span dir="auto" className="truncate text-sm text-muted-foreground">
+                {c.participantRole}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {c.bucket ? <BucketBadge bucket={c.bucket} /> : <Pill tone="orange">Not triaged</Pill>}
+            {c.status !== "TRIAGED" && c.status !== "NEW" ? <StatusPill status={c.status} /> : null}
+            {c.followUpAt && !spam ? (
+              <Pill tone="orange" icon={CalendarClock}>
+                Follow up {formatUtc(c.followUpAt, false)}
+              </Pill>
+            ) : null}
+            {c.injectionSuspected ? (
+              <Pill tone="red" icon={ShieldAlert}>
+                Tries to instruct an AI
+              </Pill>
+            ) : null}
+          </div>
+        </div>
+        {c.bucket ? (
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums" title="Answer in this order">
+            #{c.priority}
           </span>
-        ) : null}
-        {c.injectionSuspected ? (
-          <Badge variant="destructive">
-            <ShieldAlert /> Tries to instruct an AI
-          </Badge>
         ) : null}
       </div>
 
       {c.summary ? <p className="text-sm">{c.summary}</p> : null}
       {c.leadSignal ? (
         <p className="text-xs">
-          <strong>Problem described:</strong> {c.leadSignal}
+          <span className="font-semibold">Problem described:</span> <span className="text-muted-foreground">{c.leadSignal}</span>
         </p>
       ) : null}
       {c.why ? <p className="text-xs text-muted-foreground">{c.why}</p> : null}
       {c.sequenceTells.length ? (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-xs font-medium">Sequence tells:</span>
+          <span className="me-1 text-xs font-semibold">Sequence tells</span>
           {c.sequenceTells.map((t) => (
-            <Badge key={t} variant="secondary" className="bg-destructive/10 text-destructive">
+            <Pill key={t} tone="red">
               {t}
-            </Badge>
+            </Pill>
           ))}
         </div>
       ) : null}
 
-      <details className="text-sm">
-        <summary className="cursor-pointer text-xs text-muted-foreground">Conversation ({c.rawText.length} characters)</summary>
-        <pre dir="auto" className="content-text mt-2 max-h-72 overflow-auto rounded-lg border bg-muted/30 p-3 font-sans text-sm whitespace-pre-wrap">
+      <details className={cn(SUBTLE, "group px-3 py-2 text-sm")}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-muted-foreground select-none">
+          <ChevronDown className="size-3.5 transition group-open:rotate-180" aria-hidden /> Conversation ({c.rawText.length} characters)
+        </summary>
+        <pre dir="auto" className="content-text mt-2 max-h-72 overflow-auto font-sans text-sm whitespace-pre-wrap">
           {c.rawText}
         </pre>
       </details>
 
       {!spam && c.suggestedReply ? (
-        <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-          <p className="text-xs font-medium">
-            Suggested reply{c.replyKind && REPLY_KIND_LABELS[c.replyKind] ? ` · ${REPLY_KIND_LABELS[c.replyKind]}` : ""}
-          </p>
-          <ContentTextarea language={c.language} rows={4} value={reply} onChange={(e) => setReply(e.target.value)} aria-label={`Reply to ${c.participantName}`} />
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton text={reply} label="Copy reply" />
-            {reply.trim() && reply.trim() !== (c.suggestedReply ?? "").trim() ? (
-              <PendingButton size="sm" variant="secondary" pending={save.pending} onClick={() => save.run({ id: c.id, text: reply })}>
-                Save edit
-              </PendingButton>
-            ) : null}
-            <DetectorDetails detector={c.replyDetector} />
+        <div className={cn(SUBTLE, "space-y-2 p-3.5")}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-xs font-semibold text-muted-foreground">Suggested reply</p>
+            {c.replyKind && REPLY_KIND_LABELS[c.replyKind] ? <Pill tone="blue">{REPLY_KIND_LABELS[c.replyKind]}</Pill> : null}
           </div>
+          <EditableText
+            key={c.suggestedReply}
+            value={c.suggestedReply}
+            language={c.language}
+            editable
+            onSave={(text) => save.run({ id: c.id, text })}
+            saving={save.pending}
+            rows={4}
+            label={`Reply to ${c.participantName}`}
+            copyLabel="Copy reply"
+            textClassName="text-sm"
+          />
+          <DetectorDetails detector={c.replyDetector} />
         </div>
       ) : spam ? (
         <p className="text-xs text-muted-foreground">No reply: you do not owe a reply to a script. Archive it.</p>
@@ -112,7 +133,7 @@ export function ConversationCard({ conversation }: { conversation: ConversationV
         <p className="text-xs text-muted-foreground">No reply drafted for this one.</p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
         {open && !spam && c.bucket ? (
           <PendingButton size="sm" pending={status.pending} onClick={() => status.run({ id: c.id, status: "REPLIED" })}>
             <Check /> Mark replied
@@ -128,25 +149,26 @@ export function ConversationCard({ conversation }: { conversation: ConversationV
           </PendingButton>
         )}
         {c.lead ? (
-          <Link href={`/engagement/people/${c.lead.id}`} className="text-xs text-[#0A66C2] hover:underline">
+          <Link href={`/engagement/people/${c.lead.id}`} className="text-xs font-semibold text-primary hover:underline">
             In People: {c.lead.fullName}
           </Link>
         ) : !spam && c.bucket ? (
-          <PendingButton size="sm" variant={c.bucket === "LEAD" ? "secondary" : "ghost"} pending={lead.pending} onClick={() => lead.run({ id: c.id })}>
+          <PendingButton size="sm" variant={c.bucket === "LEAD" ? "soft" : "ghost"} pending={lead.pending} onClick={() => lead.run({ id: c.id })}>
             <UserPlus /> Save to People
           </PendingButton>
         ) : null}
-        <PendingButton size="sm" variant="ghost" pending={remove.pending} onClick={() => remove.run({ id: c.id })} aria-label="Remove conversation">
+        <PendingButton size="sm" variant="ghost" className="ms-auto" pending={remove.pending} onClick={() => remove.run({ id: c.id })} aria-label="Remove conversation">
           <Trash2 />
         </PendingButton>
       </div>
-    </div>
+    </article>
   );
 }
 
 export function BatchActions({ batchId, spamOpen, untriaged, language }: { batchId: string; spamOpen: number; untriaged: number; language: string }) {
   const archive = useServerAction(archiveSpamAction, { success: (d) => `${d.archived} spam conversation(s) archived.` });
   const retry = useServerAction(retryInboxTriageAction, { success: (d) => `${d.triaged} conversation(s) triaged.` });
+  if (!untriaged && !spamOpen) return null;
   return (
     <div className="flex flex-wrap gap-2">
       {untriaged ? (

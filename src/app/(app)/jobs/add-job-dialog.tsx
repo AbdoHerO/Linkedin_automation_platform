@@ -22,7 +22,17 @@ const AD_MAX = 30_000;
 type Mode = "paste" | "link";
 
 /** "Add a job": paste the ad (works for every site, LinkedIn included) or a public link. */
-export function AddJobDialog({ aiConfigured, variant = "outline" }: { aiConfigured: boolean; variant?: "outline" | "default" }) {
+export function AddJobDialog({
+  aiConfigured,
+  variant = "outline",
+  size = "default",
+  className,
+}: {
+  aiConfigured: boolean;
+  variant?: "outline" | "default";
+  size?: "default" | "lg";
+  className?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("paste");
@@ -63,7 +73,7 @@ export function AddJobDialog({ aiConfigured, variant = "outline" }: { aiConfigur
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant={variant}>
+        <Button type="button" variant={variant} size={size} className={className}>
           <Plus /> Add a job
         </Button>
       </DialogTrigger>

@@ -1,9 +1,11 @@
 import { History } from "lucide-react";
 import Link from "next/link";
 
-import { EmptyState } from "@/components/app/states";
-import { cn } from "@/lib/utils";
 import { DateTime } from "@/components/app/date-time";
+import { scoreTone, TONES } from "@/components/app/kit";
+import { cn } from "@/lib/utils";
+
+import { ProfileCard } from "./profile-card";
 
 export interface AnalysisHistoryItem {
   id: string;
@@ -12,35 +14,44 @@ export interface AnalysisHistoryItem {
   rescore: number | null;
 }
 
+/** Earlier analyses, newest first, with the change since the previous one. */
 export function HistoryList({ items, selectedId }: { items: AnalysisHistoryItem[]; selectedId: string | null }) {
-  if (!items.length) {
-    return <EmptyState icon={History} title="No scores yet" description="Each time you score your profile, the result is kept here so you can compare before and after." />;
-  }
+  if (!items.length) return null;
   return (
-    <ol className="divide-y rounded-xl border">
-      {items.map((item, index) => {
-        const previous = items[index + 1];
-        const delta = previous ? item.score - previous.score : null;
-        return (
-          <li key={item.id}>
-            <Link
-              href={`/profile?analysis=${item.id}`}
-              className={cn("flex flex-wrap items-center justify-between gap-2 p-3 text-sm hover:bg-muted/50", item.id === selectedId && "bg-muted/60")}
-            >
-              <span><DateTime value={item.createdAt} /></span>
-              <span className="flex items-center gap-3 tabular-nums">
-                <span className="font-semibold">{item.score}/100</span>
-                {item.rescore !== null ? <span className="text-muted-foreground">estimate {item.rescore}</span> : null}
+    <ProfileCard icon={History} tone="slate" title={`Earlier analyses (${items.length})`}>
+      <ol className="max-h-80 space-y-1 overflow-y-auto">
+        {items.map((item, index) => {
+          const previous = items[index + 1];
+          const delta = previous ? item.score - previous.score : null;
+          return (
+            <li key={item.id}>
+              <Link
+                href={`/profile?analysis=${item.id}`}
+                aria-current={item.id === selectedId ? "true" : undefined}
+                className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition hover:bg-muted/60", item.id === selectedId && "bg-primary/10 ring-1 ring-primary/20")}
+              >
+                <span className={cn("inline-flex h-7 min-w-11 items-center justify-center rounded-lg px-1.5 text-xs font-bold tabular-nums", TONES[scoreTone(item.score)].badge)}>{item.score}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <DateTime value={item.createdAt} />
+                </span>
+                {item.rescore !== null ? <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">estimate {item.rescore}</span> : null}
                 {delta !== null ? (
-                  <span className={cn("text-xs", delta > 0 ? "text-emerald-700 dark:text-emerald-400" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>
-                    {delta > 0 ? `+${delta}` : delta} vs previous
+                  <span
+                    className={cn(
+                      "w-10 text-end text-xs font-semibold tabular-nums",
+                      delta > 0 ? "text-emerald-600 dark:text-emerald-300" : delta < 0 ? "text-destructive" : "text-muted-foreground",
+                    )}
+                  >
+                    {delta > 0 ? `+${delta}` : delta}
                   </span>
-                ) : null}
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
+                ) : (
+                  <span className="w-10" />
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </ProfileCard>
   );
 }

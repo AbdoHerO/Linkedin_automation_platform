@@ -1,56 +1,36 @@
-import { Hand, Info, MessageSquareLock, ShieldAlert } from "lucide-react";
+import { Gauge, Lock, ShieldCheck } from "lucide-react";
 
+import { Pill } from "@/components/app/kit";
 import { humanizeEnum } from "@/components/app/status-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-/** Comments are drafts the owner posts by hand unless w_member_social_feed is granted. */
-export function CommentApiNotice({ available, message }: { available: boolean; message: string | null }) {
-  if (available) {
-    return (
-      <Alert>
-        <Info />
-        <AlertTitle>API commenting is available</AlertTitle>
-        <AlertDescription>
-          Your LinkedIn connection has the comment permission. A comment is published only after you approve its exact text and confirm. Nothing is posted
-          automatically.
-        </AlertDescription>
-      </Alert>
-    );
-  }
+/**
+ * Small status pills instead of stacked alerts. The LinkedIn restriction itself ("drafts you post yourself") is
+ * said once, in the Engagement header.
+ */
+
+/** Only when w_member_social_feed is granted: a comment is published after you approve its exact text and confirm. */
+export function CommentApiNotice({ available }: { available: boolean }) {
+  if (!available) return null;
   return (
-    <Alert>
-      <Hand />
-      <AlertTitle>Drafts only</AlertTitle>
-      <AlertDescription>{message ?? "Post it yourself."} Copy the comment, post it on LinkedIn, then mark it as posted manually.</AlertDescription>
-    </Alert>
+    <Pill tone="green" icon={ShieldCheck}>
+      API commenting on: approve the exact text, then publish
+    </Pill>
   );
 }
 
-/** Prominent Inbox Assistant notice (Module 16). */
-export function MessagingApiNotice() {
-  return (
-    <Alert className="border-amber-500/40 bg-amber-500/5">
-      <MessageSquareLock />
-      <AlertTitle>LinkedIn&apos;s messaging API is restricted to approved partners — this works on conversations you paste or upload.</AlertTitle>
-      <AlertDescription>
-        The app never logs into LinkedIn, reads your inbox or sends a message. Paste conversations (or upload a .txt export), get them sorted, and send the
-        replies yourself.
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-/** DM Assistant notice: sending is manual and the send policies are locked. */
+/** DM assistant: the send policies are locked to manual, and LinkedIn throttles beyond ~20 invites a day. */
 export function ManualSendNotice({ sendDm, sendInvitation }: { sendDm: string; sendInvitation: string }) {
   return (
-    <Alert>
-      <ShieldAlert />
-      <AlertTitle>You send every message yourself</AlertTitle>
-      <AlertDescription>
-        There is no supported API for member messages or connection invitations, so nothing here is sent for you. Policies: Send DM is{" "}
-        <strong>{humanizeEnum(sendDm)}</strong>, Send invitation is <strong>{humanizeEnum(sendInvitation)}</strong> (both locked). Keep it under 20
-        invites a day: beyond that LinkedIn throttles the account.
-      </AlertDescription>
-    </Alert>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Pill tone="slate" icon={Lock}>
+        Send DM: {humanizeEnum(sendDm)}
+      </Pill>
+      <Pill tone="slate" icon={Lock}>
+        Send invitation: {humanizeEnum(sendInvitation)}
+      </Pill>
+      <Pill tone="amber" icon={Gauge}>
+        Under 20 invites a day
+      </Pill>
+    </div>
   );
 }

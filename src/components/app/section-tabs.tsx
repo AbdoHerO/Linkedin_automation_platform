@@ -26,7 +26,7 @@ export function activeSectionTab(items: SectionTab[], pathname: string | null, f
 
 function TabLinks({ items, label, active }: { items: SectionTab[]; label: string; active: string | null }) {
   return (
-    <nav className={"inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-border/70 bg-muted/60 p-1"} aria-label={label}>
+    <nav className="inline-flex max-w-full gap-1.5 overflow-x-auto rounded-2xl bg-card/80 p-1.5 shadow-card ring-1 ring-black/[0.035] [scrollbar-width:none] dark:ring-white/[0.07] [&::-webkit-scrollbar]:hidden" aria-label={label}>
       {items.map((item) => {
         const current = item.href === active;
         const Icon = item.icon;
@@ -36,8 +36,8 @@ function TabLinks({ items, label, active }: { items: SectionTab[]; label: string
             href={item.href}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm transition",
-              current ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-sm whitespace-nowrap transition",
+              current ? "bg-primary/10 font-semibold text-primary" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {Icon ? <Icon className="size-4" aria-hidden /> : null}

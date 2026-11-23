@@ -15,10 +15,10 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cn("flex flex-col gap-4 md:flex-row md:items-end md:justify-between", className)}>
       <div className="min-w-0 space-y-1.5">
-        <h1 className="font-heading text-[1.75rem] leading-tight font-semibold tracking-tight md:text-[2rem]">{title}</h1>
-        {description ? <p className="max-w-3xl text-[0.95rem] leading-relaxed text-muted-foreground">{description}</p> : null}
+        <h1 className="font-heading text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.5rem]">{title}</h1>
+        {description ? <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -41,7 +41,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/50 p-10 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-[1.375rem] border-2 border-dashed border-border/80 bg-card/60 p-10 text-center",
         className,
       )}
     >

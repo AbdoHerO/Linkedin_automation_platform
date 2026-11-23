@@ -46,7 +46,7 @@ export function LeadHeaderActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={status} onValueChange={(v) => void changeStatus.run(leadId, v)} disabled={changeStatus.pending}>
-        <SelectTrigger className="w-40" aria-label="Status">
+        <SelectTrigger className="w-44 rounded-full font-semibold" aria-label="Status">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -137,11 +137,11 @@ export function LogInteractionForm({ leadId }: { leadId: string }) {
         />
       </Field>
       <div className="flex flex-wrap items-end gap-2">
-        <Field className="w-44">
+        <Field className="min-w-36 flex-1">
           <FieldLabel htmlFor="interaction-date">Date (default: today)</FieldLabel>
           <Input id="interaction-date" type="date" value={at} onChange={(e) => setAt(e.target.value)} />
         </Field>
-        <PendingButton type="submit" size="sm" pending={log.pending} disabled={!note.trim()}>
+        <PendingButton type="submit" pending={log.pending} disabled={!note.trim()}>
           Log interaction
         </PendingButton>
       </div>

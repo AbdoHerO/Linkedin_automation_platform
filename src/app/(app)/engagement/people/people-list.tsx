@@ -1,16 +1,17 @@
-import { CalendarClock, Plus, Users } from "lucide-react";
-import Link from "next/link";
+import { CalendarClock, MessagesSquare, Plus, Trophy, Users } from "lucide-react";
 
+import { Em, StatTile } from "@/components/app/kit";
 import { EmptyState } from "@/components/app/states";
+import { SURFACE } from "@/components/engagement/bento";
 import { LeadFilters, type LeadFilterValues } from "@/components/leads/lead-filters";
 import { LeadFormDialog } from "@/components/leads/lead-form-dialog";
 import { LeadImportDialog } from "@/components/leads/lead-import-dialog";
 import { LeadsTable, type LeadRow } from "@/components/leads/leads-table";
 import { TagManagerDialog } from "@/components/leads/tag-manager-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import type { LeadSource, LeadStatus } from "@/generated/prisma/enums";
 import { requireUser } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 import { endOfTodayUtc, getLeadStats, LEAD_SOURCES, LEAD_STATUSES, listLeads, listLeadTags, type FollowUpFilter } from "@/services/leads";
 
 const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -62,84 +63,91 @@ export async function PeopleList({ searchParams }: { searchParams: PageProps<"/e
     interactions: l._count.replyDrafts + l._count.messageDrafts + l._count.conversations,
   }));
   const tagOptions = tags.map((t) => ({ name: t.name, color: t.color }));
+  const filtered = Object.values(filters).some((v) => v !== "ALL");
 
-  const actions = (
-    <div className="flex flex-wrap items-center gap-2">
-      <LeadFormDialog
-        allTags={tagOptions}
-        trigger={
-          <Button>
-            <Plus /> Add a person
-          </Button>
-        }
-      />
-      <LeadImportDialog />
-      <TagManagerDialog tags={tags.map((t) => ({ id: t.id, name: t.name, color: t.color, leads: t._count.leads }))} />
-      <p className="basis-full text-xs text-muted-foreground">
-        LinkedIn does not let apps search people, send invitations or send messages. Add the people you meet, import LinkedIn&apos;s connections export (CSV), or
-        save the people who engaged with your posts (below).
-      </p>
+  const header = (
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="min-w-0 flex-1">
+        <h2 className="font-heading text-2xl font-extrabold tracking-tight">Your network</h2>
+        <p className="text-sm text-muted-foreground">
+          {stats.total ? (
+            <>
+              {stats.total.toLocaleString()} {stats.total === 1 ? "person" : "people"}
+              {" · "}
+              {stats.followUpsDue ? (
+                <Em tone="orange">
+                  {stats.followUpsDue} follow-up{stats.followUpsDue === 1 ? "" : "s"} due
+                </Em>
+              ) : (
+                "no follow-up due"
+              )}
+            </>
+          ) : (
+            "Recruiters, hiring managers, peers and mentors you stay in touch with"
+          )}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <LeadFormDialog
+          allTags={tagOptions}
+          trigger={
+            <Button>
+              <Plus /> Add a person
+            </Button>
+          }
+        />
+        <LeadImportDialog />
+        <TagManagerDialog tags={tags.map((t) => ({ id: t.id, name: t.name, color: t.color, leads: t._count.leads }))} />
+      </div>
     </div>
   );
 
   if (!stats.total) {
     return (
-      <section className="space-y-4" aria-label="Your people">
-        {actions}
+      <section className="space-y-5" aria-label="Your people">
+        {header}
         <EmptyState
           icon={Users}
           title="Nobody saved yet"
-          description="Add a recruiter, a hiring manager, a peer or a mentor you are really in touch with. Set a follow-up date and the app reminds you here."
+          description="Add someone you are really in touch with, import LinkedIn's connections export (CSV), or save the people who engaged with your posts (below)."
         />
       </section>
     );
   }
 
-  const tiles = [
-    { label: "People", value: stats.total, href: null },
-    { label: "Follow-ups due", value: stats.followUpsDue, href: "/engagement/people?followUp=due" },
-    { label: "In conversation", value: stats.byStatus.INTERESTED ?? 0, href: "/engagement/people?status=INTERESTED" },
-    { label: "Opportunities", value: stats.byStatus.CONVERTED ?? 0, href: "/engagement/people?status=CONVERTED" },
-  ] as const;
-
   return (
-    <section className="space-y-4" aria-label="Your people">
-      {actions}
-      {stats.followUpsDue && filters.followUp !== "due" ? (
-        <Link
-          href="/engagement/people?followUp=due"
-          className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm hover:bg-amber-500/10"
-        >
-          <CalendarClock className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
-          <span>
-            <strong>
-              {stats.followUpsDue} follow-up{stats.followUpsDue === 1 ? "" : "s"} due
-            </strong>{" "}
-            · show who to get back to today
-          </span>
-        </Link>
-      ) : null}
+    <section className="space-y-5" aria-label="Your people">
+      {header}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map((t) => {
-          const body = (
-            <CardContent className="space-y-1">
-              <p className="text-sm text-muted-foreground">{t.label}</p>
-              <p className="text-2xl font-semibold">{t.value.toLocaleString()}</p>
-            </CardContent>
-          );
-          return t.href ? (
-            <Link key={t.label} href={t.href} className="rounded-xl transition-colors hover:bg-muted/40">
-              <Card size="sm">{body}</Card>
-            </Link>
-          ) : (
-            <Card key={t.label} size="sm">
-              {body}
-            </Card>
-          );
-        })}
+        <StatTile href="/engagement/people" icon={Users} tone="blue" label="People" value={stats.total.toLocaleString()} hint={filtered ? "Clear the filters" : undefined} />
+        <StatTile
+          href="/engagement/people?followUp=due"
+          icon={CalendarClock}
+          tone="orange"
+          label="Follow-ups due"
+          value={stats.followUpsDue}
+          active={filters.followUp === "due"}
+        />
+        <StatTile
+          href="/engagement/people?status=INTERESTED"
+          icon={MessagesSquare}
+          tone="violet"
+          label="In conversation"
+          value={stats.byStatus.INTERESTED ?? 0}
+          active={filters.status === "INTERESTED"}
+        />
+        <StatTile
+          href="/engagement/people?status=CONVERTED"
+          icon={Trophy}
+          tone="green"
+          label="Opportunities"
+          value={stats.byStatus.CONVERTED ?? 0}
+          active={filters.status === "CONVERTED"}
+        />
       </div>
-      <LeadFilters filters={filters} tags={tags} total={rows.length} />
-      <LeadsTable leads={rows} allTags={tagOptions} todayEnd={endOfTodayUtc().toISOString()} />
+      <div className={cn(SURFACE, "p-4 md:p-5")}>
+        <LeadsTable leads={rows} allTags={tagOptions} todayEnd={endOfTodayUtc().toISOString()} toolbar={<LeadFilters filters={filters} tags={tags} total={rows.length} />} />
+      </div>
     </section>
   );
 }

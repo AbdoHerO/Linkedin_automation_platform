@@ -9,6 +9,13 @@ A complete, page-by-page and feature-by-feature reference of the personal Linked
 - **Part V — Cross-cutting topics:** chapters 21–36 (LinkedIn, publishing, daily posts, images, notifications, policies, audit, AI, limits, storage, RTL, data model, environment, API, operations).
 - **Part VI — Reference:** chapter 37 (inconsistencies), chapter 38 (glossary).
 
+> **Visual layout (Bento redesign, 2026-11-23).** Behaviour, actions, labels of buttons and limits described here are unchanged, but the screens were rebuilt as bento boards (tokens and components: `docs/DESIGN_SYSTEM.md`, kit: `src/components/app/kit.tsx`). Main layout changes:
+> - **Shell:** white sidebar with the account card at the bottom (Sign out lives there); the top bar is a floating pill with the bell, the RTL toggle and the theme toggle.
+> - **Content:** greeting title, full-width composer, four stat tiles, then a four-column board (Needs review, Ready, Scheduled, Published) with an aside (Up next with Auto Publish, new job matches, notifications). A tile opens the full post in a side panel. `?filter=review|ready|scheduled|published|failed` shows a grid of full post cards.
+> - **Jobs:** search bar, "New matches for you" cards, a pipeline board (Saved, Applied, Interview, Offer) with a My CV card; `?view=list` (or `stage`/`sort`) shows the list. The job page has a match-score hero, a journey stepper, and the documents in tabs (Tailored CV, Cover letter, Interview prep).
+> - **Engagement:** each tab has a hero composer and an aside (follow-ups due, people you commented on). People keeps the table with stat tiles above it.
+> - **Profile:** page title "Your LinkedIn profile"; score gauges (now / after the rewrites), section-score bars, missing keywords and side-by-side rewrites; the profile text opens in a side panel.
+
 ## Table of contents
 
 - [1. About this document](#1-about-this-document)
@@ -39,7 +46,7 @@ A complete, page-by-page and feature-by-feature reference of the personal Linked
   - [5.9 Data read and written](#59-data-read-and-written)
   - [5.10 Notifications and audit entries produced from this page](#510-notifications-and-audit-entries-produced-from-this-page)
 - [6. Jobs (/jobs, /jobs/cv, /jobs/[id])](#6-jobs-jobs-jobscv-jobsid)
-  - [6.1 /jobs — "Jobs and applications"](#61-jobs--jobs-and-applications)
+  - [6.1 /jobs — "Pipeline"](#61-jobs--pipeline)
   - [6.2 /jobs/cv — "My CV"](#62-jobscv--my-cv)
   - [6.3 /jobs/[id] — one job](#63-jobsid--one-job)
   - [6.4 Data](#64-data)
@@ -601,7 +608,7 @@ How the daily post is produced is described in chapter 23.
 
 **Purpose.** For a job seeker: read the CV once, find jobs (JSearch) or add any ad by pasting it, score each job against the CV, track applications, and write a tailored CV, a cover letter and interview preparation for each job — built only from real facts. Nothing is ever sent to an employer or to LinkedIn.
 
-**Tabs** (layout): "Jobs and applications" (`/jobs`, also active on `/jobs/<id>`) and "My CV" (`/jobs/cv`).
+**Tabs** (a pill switch in each page title, no shared layout): "Pipeline" (`/jobs`, also active on `/jobs/<id>`) and "My CV" (`/jobs/cv`).
 
 **General rules for this section:**
 - Every AI call uses the policy `GENERATE_CONTENT`, the AI rate limit (60/hour) and the monthly budget (chapter 28). All calls are user clicks, so "Manual only" does not block them; "Disabled" does.
@@ -609,7 +616,7 @@ How the daily post is produced is described in chapter 23.
 - **No notification** is created by Jobs.
 - Zod messages written for these forms (for example "Type a job title or keywords.") are shown only as the generic "Please fix the highlighted fields." (§2.5).
 
-### 6.1 `/jobs` — "Jobs and applications"
+### 6.1 `/jobs` — "Pipeline"
 
 Header "Jobs" — "Find jobs that match your CV, see why each one fits (or not), and track your applications. Nothing is ever sent to an employer or to LinkedIn: you apply yourself."
 

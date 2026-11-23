@@ -1,6 +1,8 @@
+import { Megaphone } from "lucide-react";
 import { Suspense } from "react";
 
-import { PageHeader, PageSkeleton } from "@/components/app/states";
+import { PageTitle } from "@/components/app/kit";
+import { PageSkeleton } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
 import { features } from "@/lib/env";
 import { listAdvocacyPlans } from "@/services/settings";
@@ -13,10 +15,7 @@ export const maxDuration = 300;
 export default function AdvocacyPage() {
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Team advocacy (planning)"
-        description="Plan an employee advocacy program: 14-day launch, operating model, cadence, KPIs and governance (linkedin-employee-advocacy). V1 manages only your own profile — multi-account publishing is disabled; the data model is ready for teams."
-      />
+      <PageTitle icon={Megaphone} tone="pink" title="Team advocacy (planning)" subtitle="Plan an employee advocacy program. Advisory only: nothing is posted for anyone." />
       <Suspense fallback={<PageSkeleton rows={3} />}>
         <AdvocacyContent />
       </Suspense>
