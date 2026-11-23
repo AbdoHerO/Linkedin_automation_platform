@@ -72,7 +72,9 @@ export function PostCard({ post, canPublish, aiImages }: { post: ContentCard; ca
             )}
           </span>
         </div>
-        <p className="font-medium leading-snug">{post.title}</p>
+        <p dir={rtl ? "rtl" : "ltr"} className="font-medium leading-snug">
+          {post.title}
+        </p>
         <div dir={rtl ? "rtl" : "ltr"} className={cn("whitespace-pre-line text-sm text-muted-foreground", !expanded && long && "line-clamp-[9]")}>
           {post.text}
         </div>

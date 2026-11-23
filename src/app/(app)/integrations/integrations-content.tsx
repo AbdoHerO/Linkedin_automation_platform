@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
-import { readEnv } from "@/lib/env";
+import { features, readEnv } from "@/lib/env";
 import { getApifyStatus } from "@/lib/integrations/apify";
 import { COMMENT_SCOPE, getScopes } from "@/lib/linkedin/config";
 import { getIntegrationBoard } from "@/services/integrations";
@@ -98,7 +98,23 @@ export async function IntegrationsContent({ searchParams }: { searchParams: Page
 
       <SandboxTestCard canPublish={linkedin.canPublish} lastTest={lastTest} confirmationText={TEST_CONFIRMATION} />
 
+      <details className="group rounded-xl border p-4">
+        <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:mb-4 hover:text-foreground">
+          Technical services (AI, images, job search, background jobs, storage) — for troubleshooting
+        </summary>
       <div className="grid gap-4 md:grid-cols-2">
+        <OptionalKeyCard
+          name="OpenAI GPT Image"
+          configured={features.openaiImages()}
+          summary="AI-illustrated images for your posts. Without it, posts use the built-in templates."
+          variable="OPENAI_API_KEY"
+        />
+        <OptionalKeyCard
+          name="JSearch (job discovery)"
+          configured={features.jobSearch()}
+          summary="Finds jobs that match your CV on the Jobs page. Without it, you add jobs by pasting an ad or a link."
+          variable="JSEARCH_API_KEY"
+        />
         {board
           .filter((c) => c.type !== "LINKEDIN")
           .map((card) => (
@@ -126,6 +142,26 @@ export async function IntegrationsContent({ searchParams }: { searchParams: Page
           ))}
         <ApifyCard status={apify} />
       </div>
+      </details>
     </div>
+  );
+}
+
+function OptionalKeyCard({ name, configured, summary, variable }: { name: string; configured: boolean; summary: string; variable: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between gap-2 text-base">
+          <span>
+            {name} <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+          </span>
+          <StatusBadge status={configured ? "CONNECTED" : "NOT_CONFIGURED"} />
+        </CardTitle>
+        <CardDescription>{summary}</CardDescription>
+      </CardHeader>
+      <CardContent className="text-sm text-muted-foreground">
+        {configured ? "Key configured on the server." : <>Add <code className="font-mono text-xs">{variable}</code> to the server&apos;s environment settings, then restart the app.</>}
+      </CardContent>
+    </Card>
   );
 }

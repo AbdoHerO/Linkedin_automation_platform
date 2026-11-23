@@ -1,9 +1,11 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { LanguageSelect, PendingButton } from "@/components/app/form-controls";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,7 +38,7 @@ export function GeneralSettingsForm({ initial, envModel, models }: { initial: Se
     <Card>
       <CardHeader>
         <CardTitle>Preferences</CardTitle>
-        <CardDescription>Applied to planning, drafting and publishing.</CardDescription>
+        <CardDescription>Language and time zone for your posts, and a monthly limit on AI spending.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5 sm:grid-cols-2">
         <Field>
@@ -64,42 +66,10 @@ export function GeneralSettingsForm({ initial, envModel, models }: { initial: Se
           <Input id="tone" value={s.defaultTone} onChange={(e) => set("defaultTone", e.target.value)} placeholder="e.g. Direct" />
         </Field>
         <Field>
-          <FieldLabel htmlFor="handle">LinkedIn handle (for carousels)</FieldLabel>
+          <FieldLabel htmlFor="handle">Your LinkedIn handle (shown on images)</FieldLabel>
           <Input id="handle" value={s.linkedinHandle} onChange={(e) => set("linkedinHandle", e.target.value)} placeholder="@yourname" />
         </Field>
 
-        <Field>
-          <FieldLabel>Claude model</FieldLabel>
-          <Select value={s.aiModel || "env"} onValueChange={(v) => set("aiModel", v === "env" ? "" : v)}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="env">Use ANTHROPIC_MODEL ({envModel})</SelectItem>
-              {models.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.label} — {m.price}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldDescription>Default is Claude Opus 5.5. Cheaper models are your decision; quality may differ.</FieldDescription>
-        </Field>
-        <Field>
-          <FieldLabel>Default effort</FieldLabel>
-          <Select value={s.aiEffort} onValueChange={(v) => set("aiEffort", v)}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {["low", "medium", "high", "xhigh", "max"].map((e) => (
-                <SelectItem key={e} value={e}>
-                  {e}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
         <Field>
           <FieldLabel htmlFor="budget">Monthly AI budget (USD)</FieldLabel>
           <Input
@@ -113,29 +83,68 @@ export function GeneralSettingsForm({ initial, envModel, models }: { initial: Se
           />
           <FieldDescription>AI calls stop when the estimated monthly cost reaches this amount.</FieldDescription>
         </Field>
-        <Field>
-          <FieldLabel htmlFor="maxpub">Max publications per day</FieldLabel>
-          <Input id="maxpub" type="number" min={1} max={20} value={s.maxPublishesPerDay} onChange={(e) => set("maxPublishesPerDay", Number(e.target.value))} />
-        </Field>
-        <Field>
-          <FieldLabel>Publishing API</FieldLabel>
-          <Select value={s.linkedinPublishApi} onValueChange={(v) => set("linkedinPublishApi", v as "POSTS" | "UGC")}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="POSTS">Posts API (/rest/posts) — recommended</SelectItem>
-              <SelectItem value="UGC">Legacy ugcPosts API (text only)</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <label className="flex items-start gap-3 text-sm">
-          <Switch checked={s.ugcFallbackOnDenied} onCheckedChange={(v) => set("ugcFallbackOnDenied", v)} />
-          <span>
-            If the Posts API denies a text post (403), retry once through the ugcPosts API documented for Share on LinkedIn.
-            <span className="block text-xs text-muted-foreground">A 403 means nothing was created, so this cannot double-post.</span>
-          </span>
-        </label>
+        <Collapsible className="sm:col-span-2">
+          <CollapsibleTrigger className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ChevronDown className="size-4" /> Advanced (technical)
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field>
+            <FieldLabel>Claude model</FieldLabel>
+            <Select value={s.aiModel || "env"} onValueChange={(v) => set("aiModel", v === "env" ? "" : v)}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="env">Use ANTHROPIC_MODEL ({envModel})</SelectItem>
+                {models.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.label} — {m.price}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>Default is Claude Opus 5.5. Cheaper models are your decision; quality may differ.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel>Default effort</FieldLabel>
+            <Select value={s.aiEffort} onValueChange={(v) => set("aiEffort", v)}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["low", "medium", "high", "xhigh", "max"].map((e) => (
+                  <SelectItem key={e} value={e}>
+                    {e}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="maxpub">Max publications per day</FieldLabel>
+            <Input id="maxpub" type="number" min={1} max={20} value={s.maxPublishesPerDay} onChange={(e) => set("maxPublishesPerDay", Number(e.target.value))} />
+          </Field>
+          <Field>
+            <FieldLabel>Publishing API</FieldLabel>
+            <Select value={s.linkedinPublishApi} onValueChange={(v) => set("linkedinPublishApi", v as "POSTS" | "UGC")}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="POSTS">Posts API (/rest/posts) — recommended</SelectItem>
+                <SelectItem value="UGC">Legacy ugcPosts API (text only)</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <label className="flex items-start gap-3 text-sm">
+            <Switch checked={s.ugcFallbackOnDenied} onCheckedChange={(v) => set("ugcFallbackOnDenied", v)} />
+            <span>
+              If the Posts API denies a text post (403), retry once through the ugcPosts API documented for Share on LinkedIn.
+              <span className="block text-xs text-muted-foreground">A 403 means nothing was created, so this cannot double-post.</span>
+            </span>
+          </label>
+          </CollapsibleContent>
+        </Collapsible>
       </CardContent>
       <CardFooter>
         <PendingButton
