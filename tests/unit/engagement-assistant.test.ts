@@ -133,7 +133,7 @@ describe("comment publishing gate", () => {
     const res = evaluateCommentPublish({ ...ready, connection: { ...ready.connection, canPublishComments: false }, approval: null });
     expect(res).toEqual({ ok: false, code: "PERMISSION_RESTRICTED", message: COMMENT_PUBLISH_UNAVAILABLE_MESSAGE });
     expect(COMMENT_PUBLISH_UNAVAILABLE_MESSAGE).toBe(
-      "Post it yourself — API commenting needs the w_member_social_feed permission (Community Management API)",
+      "Post it yourself — API commenting needs the w_member_social_feed permission (Community Management API).",
     );
   });
 

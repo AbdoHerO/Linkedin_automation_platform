@@ -17,7 +17,7 @@ import { linkedinRequest } from "./http";
  * validated (linkedin.com only) and short links (lnkd.in) are rejected instead of guessed.
  */
 
-export const COMMENT_PUBLISH_UNAVAILABLE_MESSAGE = `Post it yourself — API commenting needs the ${COMMENT_SCOPE} permission (Community Management API)`;
+export const COMMENT_PUBLISH_UNAVAILABLE_MESSAGE = `Post it yourself — API commenting needs the ${COMMENT_SCOPE} permission (Community Management API).`;
 
 export type PostUrnKind = "activity" | "share" | "ugcPost";
 
