@@ -10,12 +10,16 @@ const ITEMS = [
   { href: "/jobs/cv", label: "My CV" },
 ];
 
-export function JobsNav() {
-  const pathname = usePathname();
+/** Reads the URL: render inside <Suspense> (the URL is request data on the dynamic /jobs/[id] route). */
+export function ActiveJobsNav() {
+  return <JobsNav pathname={usePathname()} />;
+}
+
+export function JobsNav({ pathname }: { pathname: string | null }) {
   return (
     <nav className="flex flex-wrap gap-1 border-b pb-2" aria-label="Jobs sections">
       {ITEMS.map((item) => {
-        const active = item.href === "/jobs" ? pathname !== "/jobs/cv" : pathname.startsWith(item.href);
+        const active = pathname === null ? false : item.href === "/jobs" ? pathname !== "/jobs/cv" : pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
