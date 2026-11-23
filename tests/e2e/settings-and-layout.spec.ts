@@ -16,7 +16,7 @@ test("messaging, invitations and likes are locked to Disabled", async ({ page })
 });
 
 test("the interface switches to right-to-left and remembers it", async ({ page }) => {
-  await page.goto("/overview");
+  await page.goto("/content");
   await expect(page.locator("html")).not.toHaveAttribute("dir", "rtl");
 
   await page.getByRole("button", { name: "Toggle right-to-left interface" }).click();

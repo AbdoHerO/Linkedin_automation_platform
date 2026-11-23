@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, FileText, GalleryHorizontalEnd, Lightbulb, Repeat2, Sparkles, WandSparkles } from "lucide-react";
+import { ChevronDown, FileText, GalleryHorizontalEnd, Lightbulb, PenLine, Repeat2, Sparkles, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,12 +9,15 @@ import { isRtlLanguage, LanguageSelect } from "@/components/app/form-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 
+import { createManualPostAction } from "../studio/actions";
 import { CATEGORY_OPTIONS } from "../studio/generate-form";
 import { generateContentAction, generateImageAction } from "./actions";
 
@@ -58,7 +61,15 @@ export function GenerateBox({ defaultLanguage, defaultImageMode, aiImages, aiRea
       <CardContent className="space-y-4">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="size-4 text-primary" /> New post
+          <div className="ms-auto">
+            <WriteMyselfButton defaultLanguage={language} />
+          </div>
         </div>
+        {!aiReady ? (
+          <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            Claude is not configured on this server, so AI generation is off. You can still write posts yourself.
+          </p>
+        ) : null}
         <Textarea
           value={idea}
           onChange={(e) => setIdea(e.target.value)}
@@ -159,5 +170,65 @@ export function GenerateBox({ defaultLanguage, defaultImageMode, aiImages, aiRea
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** Write a post yourself (no AI): saved as a draft, then opened in the editor. */
+function WriteMyselfButton({ defaultLanguage }: { defaultLanguage: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [language, setLanguage] = useState(defaultLanguage);
+  const save = useServerAction(createManualPostAction, {
+    success: "Draft saved.",
+    onSuccess: (r) => {
+      setOpen(false);
+      router.push(`/studio/posts/${r.postId}`);
+    },
+  });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          <PenLine /> Write it myself
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Write a post yourself</DialogTitle>
+          <DialogDescription>Saved as a draft in Content. You can add an image, check it and approve it like any other post.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="manual-title">Working title</Label>
+            <Input id="manual-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Only for you, not published" />
+          </div>
+          <div className="space-y-2">
+            <Label>Language</Label>
+            <LanguageSelect value={language} onValueChange={setLanguage} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="manual-text">Post</Label>
+            <Textarea id="manual-text" rows={9} maxLength={3000} dir={isRtlLanguage(language) ? "rtl" : "ltr"} value={content} onChange={(e) => setContent(e.target.value)} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            disabled={save.pending || !content.trim()}
+            onClick={() =>
+              save.run({
+                title: title.trim() || content.trim().split(/\r?\n/)[0]!.slice(0, 80),
+                content,
+                language: language as "EN" | "FR" | "AR" | "DARIJA",
+                category: "OTHER",
+              })
+            }
+          >
+            Save draft
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
