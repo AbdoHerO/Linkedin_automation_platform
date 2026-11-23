@@ -52,9 +52,9 @@ export function commentTypeLabel(type: string | null | undefined): string {
 export const REPLY_BUCKET_ORDER = ["LEAD", "SUBSTANCE", "PEER", "SUPPORT", "NOISE"] as const;
 export const INBOX_BUCKET_ORDER = ["LEAD", "RECRUITER", "PEER", "ASK", "SPAM"] as const;
 
+/** Purposes offered in the form. "sales" is still accepted by the server for older drafts, but not offered: this is a career assistant. */
 export const DM_PURPOSES = [
   { value: "networking", label: "Networking" },
-  { value: "sales", label: "Sales" },
   { value: "job", label: "Job" },
   { value: "referral", label: "Referral" },
   { value: "other", label: "Other" },
@@ -299,4 +299,42 @@ const NOISE_REASON_FALLBACK = "Skipped: replying gives a pitch or spam reach.";
 
 export function noiseReason(reason: string | null | undefined): string {
   return reason?.trim() ? reason.trim() : NOISE_REASON_FALLBACK;
+}
+
+/**
+ * "Worth a like?" for one comment suggestion. Advice only: LinkedIn gives personal apps no way to
+ * like a post, so the owner decides and clicks Like on LinkedIn. Follow-ups already say when a like
+ * is enough, so they get no hint here.
+ */
+export interface LikeHint {
+  kind: "LIKE_ONLY" | "COMMENT";
+  title: string;
+  detail: string;
+}
+
+export const LIKE_ONLY_AFTER_COMMENTS_THIS_WEEK = 2;
+
+export function likeHint(draft: {
+  isFollowUp: boolean;
+  skipSuggestion: string | null;
+  alreadyThisWeek: number;
+  authorName: string | null;
+}): LikeHint | null {
+  if (draft.isFollowUp) return null;
+  if (draft.skipSuggestion?.trim()) {
+    return { kind: "LIKE_ONLY", title: "A like is enough here", detail: draft.skipSuggestion.trim() };
+  }
+  if (draft.alreadyThisWeek >= LIKE_ONLY_AFTER_COMMENTS_THIS_WEEK) {
+    const who = draft.authorName?.trim() || "this author";
+    return {
+      kind: "LIKE_ONLY",
+      title: "A like may be enough this time",
+      detail: `You already have ${draft.alreadyThisWeek} comments on ${who}'s posts this week. A like keeps you visible without overdoing it.`,
+    };
+  }
+  return {
+    kind: "COMMENT",
+    title: "Worth a comment",
+    detail: "A specific comment does more for you than a like alone. Like the post too if you mean it.",
+  };
 }

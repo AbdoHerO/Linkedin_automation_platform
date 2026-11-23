@@ -74,7 +74,7 @@ export function LeadFilters({ filters, tags, total }: { filters: LeadFilterValue
         </Button>
       ) : null}
       <span className="text-sm text-muted-foreground tabular-nums">
-        {formatCount(total)} lead{total === 1 ? "" : "s"}
+        {formatCount(total)} {total === 1 ? "person" : "people"}
       </span>
       <Button variant="outline" size="sm" asChild className="ms-auto">
         <a href={`/api/leads/export${filtersToQuery(filters)}`} download>

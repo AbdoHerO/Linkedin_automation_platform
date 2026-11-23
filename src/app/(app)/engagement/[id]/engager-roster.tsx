@@ -10,8 +10,8 @@ import { PendingButton } from "@/components/app/form-controls";
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { addEngagerToCrmAction } from "../actions";
-import { TIER_LABELS, TierBadge } from "../stage-badge";
+import { addEngagerToCrmAction } from "../people/monitor-actions";
+import { TIER_LABELS, TierBadge } from "../people/stage-badge";
 
 export interface RosterRow {
   index: number;
@@ -31,24 +31,24 @@ export interface RosterRow {
 const FOLLOW_UP_LABELS: Record<string, string> = {
   REPLY_TO_COMMENT: "Reply to their comment",
   COMMENT_BACK: "Comment on their next post",
-  ADD_TO_CRM: "Worth adding to CRM",
+  ADD_TO_CRM: "Worth saving to People",
   NONE: "No follow-up",
 };
 
 function AddToCrmButton({ importId, row }: { importId: string; row: RosterRow }) {
   const add = useServerAction(addEngagerToCrmAction, {
-    success: (d) => (d.alreadyAdded ? `${row.name} is already in your CRM` : `${row.name} added to your CRM`),
+    success: (d) => (d.alreadyAdded ? `${row.name} is already in People` : `${row.name} saved to People`),
   });
   if (row.leadId) {
     return (
       <Button variant="ghost" size="sm" asChild>
-        <Link href={`/leads/${row.leadId}`}>View lead</Link>
+        <Link href={`/engagement/people/${row.leadId}`}>View person</Link>
       </Button>
     );
   }
   return (
     <PendingButton variant="outline" size="sm" pending={add.pending} onClick={() => void add.run(importId, row.index)}>
-      <UserPlus /> Add to CRM
+      <UserPlus /> Save to People
     </PendingButton>
   );
 }
@@ -91,7 +91,7 @@ export function EngagerRoster({ importId, rows }: { importId: string; rows: Rost
       { id: "type", header: "Type", accessorFn: (r) => r.type, cell: ({ row }) => <span className="capitalize">{row.original.type}</span> },
       {
         id: "tier",
-        header: "ICP fit",
+        header: "Fit",
         accessorFn: (r) => (r.tier ? TIER_LABELS[r.tier] : ""),
         cell: ({ row }) =>
           row.original.tier ? (

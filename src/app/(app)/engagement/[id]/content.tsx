@@ -11,7 +11,7 @@ import { AppError } from "@/lib/errors";
 import { APIFY_DATA_LABEL } from "@/lib/integrations/apify";
 import { getDefaultIcp, getEngagementImport, readAnalysis, readItems } from "@/services/engagement-monitor";
 
-import { SourceBadge, TIER_LABELS } from "../stage-badge";
+import { SourceBadge, TIER_LABELS } from "../people/stage-badge";
 import { EngagerRoster, type RosterRow } from "./engager-roster";
 import { AnalyzeForm, DeleteImportButton } from "./import-actions";
 
@@ -82,9 +82,9 @@ export async function EngagementImportContent({ params }: { params: PageProps<"/
 
       <Card>
         <CardHeader>
-          <CardTitle>ICP fit</CardTitle>
+          <CardTitle>Fit with who you want to reach</CardTitle>
           <CardDescription>
-            Peer, aspirational, prospect or other — judged only from each person&apos;s headline and comment against your ICP. No DMs or outreach lists are
+            Opportunity, peer, senior / mentor or other: judged only from each person&apos;s headline and comment against who you want to reach. No DMs or outreach lists are
             produced.
           </CardDescription>
         </CardHeader>
@@ -101,7 +101,7 @@ export async function EngagementImportContent({ params }: { params: PageProps<"/
                 ))}
               </div>
               <p className="text-sm">{analysis.summary}</p>
-              <p className="text-xs text-muted-foreground">ICP used: {analysis.icpUsed}</p>
+              <p className="text-xs text-muted-foreground">Compared with: {analysis.icpUsed}</p>
               {analysis.commentThemes.length ? (
                 <div className="space-y-1">
                   <p className="text-sm font-medium">Comment themes</p>
@@ -190,7 +190,7 @@ export async function EngagementImportContent({ params }: { params: PageProps<"/
                 </div>
               );
             })}
-            <p className="text-xs text-muted-foreground">Reply on LinkedIn yourself; the Comments & Replies module can draft replies for you.</p>
+            <p className="text-xs text-muted-foreground">Reply on LinkedIn yourself; the Replies tab drafts replies for you.</p>
           </CardContent>
         </Card>
       ) : null}
@@ -199,7 +199,7 @@ export async function EngagementImportContent({ params }: { params: PageProps<"/
         <CardHeader>
           <CardTitle>People ({total})</CardTitle>
           <CardDescription>
-            &quot;Add to CRM&quot; creates a lead (source: Engagement Monitor) only when you click it. Never messaged, invited or followed automatically.
+            &quot;Save to People&quot; adds someone to your People list only when you click it. Nobody is messaged, invited or followed automatically.
           </CardDescription>
         </CardHeader>
         <CardContent>

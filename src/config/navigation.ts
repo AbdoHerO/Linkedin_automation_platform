@@ -27,7 +27,7 @@ export const MAIN_NAV: NavItem[] = [
     href: "/engagement",
     icon: MessagesSquare,
     description: "Comments, replies, people and messages, drafted for you",
-    match: ["/engagement", "/engagement-assistant", "/inbox", "/leads"],
+    match: ["/engagement"],
   },
   { title: "Profile", href: "/profile", icon: IdCard, description: "Analyze and improve your LinkedIn profile", match: ["/profile"] },
 ];

@@ -86,7 +86,7 @@ export async function DashboardContent({ searchParams }: { searchParams: PagePro
         <Stat label="Scheduled" value={d.stats.scheduled} icon={CalendarClock} href="/publishing" />
         <Stat label="Drafts" value={d.stats.drafts} hint={`${d.stats.approved} approved, ${d.stats.failed} failed`} icon={Sparkles} href="/studio" />
         <Stat label="Pending approvals" value={d.stats.pendingApprovals} icon={ShieldCheck} href="/approvals" />
-        <Stat label="Leads" value={d.stats.leads} icon={Users} href="/leads" />
+        <Stat label="People" value={d.stats.leads} icon={Users} href="/engagement/people" />
         <Stat label="AI usage" value={`$${d.stats.ai.costUsd.toFixed(2)}`} hint={`${d.stats.ai.calls} calls · ${d.stats.ai.tokens.toLocaleString()} tokens`} icon={Sparkles} href="/settings/system" />
         <Stat label="Workflows active" value={`${d.workflows.enabled}/${d.workflows.total}`} hint={d.workflows.autoPublish ? `${d.workflows.autoPublish} with auto-publish` : "none auto-publish"} icon={Workflow} href="/automations" />
       </div>

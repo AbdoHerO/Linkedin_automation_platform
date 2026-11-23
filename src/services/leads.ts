@@ -52,7 +52,7 @@ export function normalizeLinkedInUrl(url: string | null | undefined): string | n
 export async function createLead(userId: string, input: LeadInput, opts: { automated?: boolean } = {}) {
   await assertPolicyAllows(userId, "IMPORT_LEAD", { automated: Boolean(opts.automated) });
   const fullName = input.fullName.trim();
-  if (!fullName) throw new AppError("VALIDATION", "Lead name is required.");
+  if (!fullName) throw new AppError("VALIDATION", "Name is required.");
   const linkedinUrl = normalizeLinkedInUrl(input.linkedinUrl);
   if (linkedinUrl) {
     const existing = await db.lead.findFirst({ where: { userId, linkedinUrl } });
@@ -265,7 +265,7 @@ export interface LeadFormInput {
 
 function validateLeadForm(input: LeadFormInput) {
   const fullName = clean(input.fullName, LEAD_LIMITS.name, "Name");
-  if (!fullName) throw new AppError("VALIDATION", "Lead name is required.");
+  if (!fullName) throw new AppError("VALIDATION", "Name is required.");
   return {
     fullName,
     linkedinUrl: normalizeLinkedInUrl(input.linkedinUrl),
@@ -287,7 +287,7 @@ export async function createLeadManually(userId: string, input: LeadFormInput) {
   if (data.linkedinUrl) {
     const existing = await db.lead.findFirst({ where: { userId, linkedinUrl: data.linkedinUrl }, select: { id: true, fullName: true, deletedAt: true } });
     if (existing && !existing.deletedAt) {
-      throw new AppError("CONFLICT", `${existing.fullName} already has this LinkedIn URL in your CRM.`, { leadId: existing.id });
+      throw new AppError("CONFLICT", `${existing.fullName} already has this LinkedIn URL in People.`, { leadId: existing.id });
     }
     if (existing?.deletedAt) {
       // Same person was deleted earlier: restore the record and apply what the owner just entered.
@@ -620,7 +620,7 @@ async function planLeadImport(userId: string, csvText: string, opts: { dateOrder
     const match = c.linkedinUrl ? byUrl.get(c.linkedinUrl) : undefined;
     if (!match) toCreate.push(c);
     else if (match.deletedAt) toRestore.push({ candidate: c, leadId: match.id });
-    else skipped.push({ row: c.row, reason: `Already in your CRM (${match.fullName})` });
+    else skipped.push({ row: c.row, reason: `Already in People (${match.fullName})` });
   }
   skipped.sort((a, b) => a.row - b.row);
   const report: LeadImportReport = {
@@ -686,7 +686,7 @@ export async function importLeadsCsv(userId: string, csvText: string, opts: { da
       report.created += 1;
     } catch (error) {
       const code = (error as { code?: string }).code;
-      if (code === "P2002") report.skipped.push({ row: c.row, reason: "Already in your CRM (added while importing)" });
+      if (code === "P2002") report.skipped.push({ row: c.row, reason: "Already in People (added while importing)" });
       else report.errors.push({ row: c.row, message: "Could not be saved." });
     }
   }

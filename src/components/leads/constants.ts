@@ -1,23 +1,26 @@
 import type { LeadSource, LeadStatus } from "@/generated/prisma/enums";
 
-/** Client-safe lead constants (mirrors src/services/leads.ts). */
+/**
+ * Client-safe constants for People (the Lead model; mirrors src/services/leads.ts). The enum values
+ * stay as stored; only the labels speak about a career network instead of a sales pipeline.
+ */
 
 export const LEAD_STATUS_OPTIONS: Array<{ value: LeadStatus; label: string }> = [
   { value: "NEW", label: "New" },
-  { value: "QUALIFIED", label: "Qualified" },
+  { value: "QUALIFIED", label: "Worth contacting" },
   { value: "CONTACTED", label: "Contacted" },
   { value: "REPLIED", label: "Replied" },
-  { value: "INTERESTED", label: "Interested" },
-  { value: "CONVERTED", label: "Converted" },
-  { value: "NOT_INTERESTED", label: "Not interested" },
+  { value: "INTERESTED", label: "In conversation" },
+  { value: "CONVERTED", label: "Opportunity" },
+  { value: "NOT_INTERESTED", label: "Not now" },
 ];
 
 export const LEAD_SOURCE_OPTIONS: Array<{ value: LeadSource; label: string }> = [
-  { value: "MANUAL", label: "Manual" },
+  { value: "MANUAL", label: "Added by you" },
   { value: "CSV_IMPORT", label: "CSV import" },
-  { value: "REPLY_TRIAGE", label: "Reply triage" },
-  { value: "INBOX_TRIAGE", label: "Inbox triage" },
-  { value: "ENGAGEMENT_MONITOR", label: "Engagement Monitor" },
+  { value: "REPLY_TRIAGE", label: "Replies" },
+  { value: "INBOX_TRIAGE", label: "Messages" },
+  { value: "ENGAGEMENT_MONITOR", label: "Engaged with your post" },
   { value: "CONTENT_PLAN", label: "Content plan" },
   { value: "OTHER", label: "Other" },
 ];
@@ -44,6 +47,11 @@ export const TAG_COLOR_CLASSES: Record<string, { badge: string; dot: string }> =
 };
 
 export const TAG_COLOR_NAMES = Object.keys(TAG_COLOR_CLASSES);
+
+/** "Write connection note" reuses the DM assistant in Messages, with this person filled in. */
+export function connectionNoteHref(leadId: string): string {
+  return `/engagement/messages?tab=dm&person=${encodeURIComponent(leadId)}`;
+}
 
 export function statusLabel(status: string): string {
   return LEAD_STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status;

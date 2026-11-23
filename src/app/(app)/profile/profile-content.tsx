@@ -4,7 +4,9 @@ import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import {
   PROFILE_FIELDS,
+  PROFILE_PDF_TITLE,
   RECOMMENDATION_REQUEST_TEMPLATE,
+  getCareerTargetRoles,
   getLatestProfileAnalysis,
   getProfile,
   getProfileAnalysis,
@@ -18,10 +20,11 @@ import { ProfileWorkspace } from "./profile-workspace";
 export async function ProfileContent({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const user = await requireUser();
   const params = await searchParams;
-  const [profile, history, settings] = await Promise.all([
+  const [profile, history, settings, targetRoles] = await Promise.all([
     getProfile(user.id),
     listProfileAnalyses(user.id, 30),
     db.userSettings.findUnique({ where: { userId: user.id }, select: { defaultLanguage: true } }),
+    getCareerTargetRoles(user.id),
   ]);
 
   let row = null;
@@ -44,6 +47,8 @@ export async function ProfileContent({ searchParams }: { searchParams: PageProps
       defaultLanguage={settings?.defaultLanguage ?? "EN"}
       aiConfigured={features.anthropic()}
       recommendationTemplate={RECOMMENDATION_REQUEST_TEMPLATE}
+      targetRoles={targetRoles}
+      pdfTitle={PROFILE_PDF_TITLE}
     />
   );
 }

@@ -3,7 +3,7 @@
 import { Tags, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { createTagAction, deleteTagAction, updateTagAction } from "@/app/(app)/leads/actions";
+import { createTagAction, deleteTagAction, updateTagAction } from "@/app/(app)/engagement/people/actions";
 import { PendingButton } from "@/components/app/form-controls";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -57,7 +57,7 @@ function TagEditor({ tag }: { tag: TagRow }) {
       />
       <ColorSelect value={tag.color} onChange={(color) => void update.run(tag.id, { color })} label={`Colour of ${tag.name}`} />
       <span className="text-xs text-muted-foreground tabular-nums">
-        {tag.leads} lead{tag.leads === 1 ? "" : "s"}
+        {tag.leads} {tag.leads === 1 ? "person" : "people"}
       </span>
       <Button
         variant="ghost"
@@ -65,7 +65,7 @@ function TagEditor({ tag }: { tag: TagRow }) {
         className="ms-auto"
         disabled={remove.pending}
         onClick={() => {
-          if (window.confirm(`Delete the tag "${tag.name}"? It is removed from ${tag.leads} lead(s); the leads stay.`)) void remove.run(tag.id);
+          if (window.confirm(`Delete the tag "${tag.name}"? It is removed from ${tag.leads} ${tag.leads === 1 ? "person" : "people"}; they stay in your list.`)) void remove.run(tag.id);
         }}
         aria-label={`Delete ${tag.name}`}
       >
@@ -89,8 +89,8 @@ export function TagManagerDialog({ tags }: { tags: TagRow[] }) {
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Lead tags</DialogTitle>
-          <DialogDescription>Create, rename and colour tags. Deleting a tag removes it from leads but keeps the leads.</DialogDescription>
+          <DialogTitle>Tags</DialogTitle>
+          <DialogDescription>Create, rename and colour tags (recruiter, mentor, referral…). Deleting a tag removes it from people but keeps them in your list.</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-wrap items-center gap-2"

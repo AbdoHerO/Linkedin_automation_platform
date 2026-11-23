@@ -1,11 +1,11 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { deleteLeadAction } from "@/app/(app)/leads/actions";
+import { deleteLeadAction } from "@/app/(app)/engagement/people/actions";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import {
@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
 
-import { formatDay, leadToFormValues, sourceLabel, statusLabel } from "./constants";
+import { connectionNoteHref, formatDay, leadToFormValues, sourceLabel, statusLabel } from "./constants";
 import { LeadFormDialog } from "./lead-form-dialog";
 import { TagList } from "./tag-badge";
 
@@ -65,7 +65,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
           return (
             <div className="min-w-48 space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <Link href={`/leads/${l.id}`} className="font-medium hover:underline" dir="auto">
+                <Link href={`/engagement/people/${l.id}`} className="font-medium hover:underline" dir="auto">
                   {l.fullName}
                 </Link>
                 {l.linkedinUrl ? (
@@ -130,6 +130,11 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
           const l = row.original;
           return (
             <div className="flex items-center justify-end gap-0.5">
+              <Button variant="ghost" size="icon-sm" asChild>
+                <Link href={connectionNoteHref(l.id)} aria-label={`Write a connection note to ${l.fullName}`} title="Write connection note">
+                  <Send />
+                </Link>
+              </Button>
               <LeadFormDialog
                 leadId={l.id}
                 initial={leadToFormValues(l)}
@@ -140,7 +145,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
                   </Button>
                 }
               />
-              <Button variant="ghost" size="icon-sm" aria-label={`Delete ${l.fullName}`} onClick={() => setToDelete(l)}>
+              <Button variant="ghost" size="icon-sm" aria-label={`Remove ${l.fullName}`} onClick={() => setToDelete(l)}>
                 <Trash2 />
               </Button>
             </div>
@@ -153,13 +158,13 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
 
   return (
     <>
-      <DataTable columns={columns} data={leads} searchPlaceholder="Search name, title, company…" emptyMessage="No leads match these filters." pageSize={25} />
+      <DataTable columns={columns} data={leads} searchPlaceholder="Search name, title, company…" emptyMessage="Nobody matches these filters." pageSize={25} />
       <AlertDialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {toDelete?.fullName}?</AlertDialogTitle>
+            <AlertDialogTitle>Remove {toDelete?.fullName} from People?</AlertDialogTitle>
             <AlertDialogDescription>
-              The lead is hidden from your CRM (soft delete). Linked drafts keep their history. Adding the same LinkedIn URL again restores it.
+              They are hidden from your list (nothing is deleted on LinkedIn). Linked drafts keep their history. Adding the same LinkedIn URL again brings them back.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -171,7 +176,7 @@ export function LeadsTable({ leads, allTags, todayEnd }: { leads: LeadRow[]; all
               }}
               disabled={remove.pending}
             >
-              Delete lead
+              Remove
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

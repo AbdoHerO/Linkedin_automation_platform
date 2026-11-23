@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { createLeadAction, updateLeadAction } from "@/app/(app)/leads/actions";
+import { createLeadAction, updateLeadAction } from "@/app/(app)/engagement/people/actions";
 import { PendingButton } from "@/components/app/form-controls";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -66,7 +66,7 @@ export function LeadFormDialog({
   const save = useServerAction(async (payload: LeadFormValues) => (leadId ? updateLeadAction(leadId, payload) : createLeadAction(payload)), {
     onSuccess: (data) => {
       setOpen(false);
-      if (!editing && openAfterCreate && data?.id) router.push(`/leads/${data.id}`);
+      if (!editing && openAfterCreate && data?.id) router.push(`/engagement/people/${data.id}`);
     },
   });
 
@@ -100,9 +100,9 @@ export function LeadFormDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={submit} className="space-y-5">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit lead" : "Add a lead"}</DialogTitle>
+            <DialogTitle>{editing ? "Edit person" : "Add a person"}</DialogTitle>
             <DialogDescription>
-              Leads are records for your own follow-up. Nothing is sent to LinkedIn and no invitation or message goes out from here.
+              A private record for your own follow-up: a recruiter, a hiring manager, a peer or a mentor. Nothing is sent to LinkedIn and no invitation or message goes out from here.
             </DialogDescription>
           </DialogHeader>
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
@@ -155,7 +155,7 @@ export function LeadFormDialog({
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="lead-source">Lead source</FieldLabel>
+              <FieldLabel htmlFor="lead-source">Where you met</FieldLabel>
               <Select value={values.source} onValueChange={(v) => set("source", v)}>
                 <SelectTrigger id="lead-source" className="w-full">
                   <SelectValue />
@@ -181,7 +181,7 @@ export function LeadFormDialog({
             </Field>
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="lead-tags">Tags</FieldLabel>
-              <Input id="lead-tags" value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="prospect, event-2026" />
+              <Input id="lead-tags" value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="recruiter, mentor, event-2026" />
               {allTags.length ? (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {allTags.map((t) => {
@@ -227,7 +227,7 @@ export function LeadFormDialog({
               Cancel
             </Button>
             <PendingButton type="submit" pending={save.pending}>
-              {editing ? "Save changes" : "Add lead"}
+              {editing ? "Save changes" : "Add person"}
             </PendingButton>
           </DialogFooter>
         </form>

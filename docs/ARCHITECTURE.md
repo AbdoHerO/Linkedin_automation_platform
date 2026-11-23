@@ -26,20 +26,20 @@ Background: ScheduledJob table ◄── dispatcher (SKIP LOCKED) ◄── Trig
 |---|---|---|
 | 1 Dashboard | `/overview` | `services/dashboard.ts` |
 | 2 AI Content Studio | `/studio`, `/studio/posts/[id]`, `/studio/hooks` | `agents/content-agent.ts`, `prompts/post-writer.ts`, `services/posts.ts`, `services/hook-templates.ts` |
-| 3 Voice Profile (+ Story Bank) | `/settings/voice`, `/settings/story-bank` | `services/settings.ts`, `prompts/voice-profile.ts`, `prompts/story-bank.ts`, `lib/ai/voice-context.ts` |
+| 3 Voice Profile (+ Story Bank) | `/profile/voice` (My voice), `/profile/facts` (My career facts) | `services/settings.ts`, `prompts/voice-profile.ts`, `prompts/story-bank.ts`, `lib/ai/voice-context.ts` |
 | 4 Humanizer | editor → Humanize tab | `lib/humanizer/*` (TS port of humanize.py/detect.py), `prompts/humanizer.ts`, `lib/text/diff.ts` |
 | 5 Post Audit | editor → Audit tab | `prompts/post-audit.ts`, `agents/content-agent.ts#auditPost` |
 | 6 Content Planner | `/planner`, `/calendar` | `services/planner.ts`, `prompts/content-planner.ts` |
 | 7 Publishing | `/publishing`, `/integrations` | `services/publishing.ts`, `lib/linkedin/*`, `services/linkedin-connection.ts`, `services/sandbox-test.ts` |
 | 8 Approval Center | `/approvals` | `services/approvals.ts` |
 | 9 Automation engine | `/automations`, `/automations/[id]` | `services/workflows/*`, `agents/workflow-agent.ts`, `services/jobs.ts`, `services/dispatcher.ts`, `src/trigger/jobs.ts` |
-| 10–11 Comments & Replies | `/engagement-assistant` | `services/comments.ts`, `services/replies.ts`, `agents/engagement-agent.ts`, `lib/linkedin/comments-api.ts` |
-| 12 Profile Optimizer | `/profile` | `services/profile.ts`, `agents/profile-agent.ts` |
+| 10–11 Comments & Replies | `/engagement` (Comments), `/engagement/replies` | `services/comments.ts`, `services/replies.ts`, `agents/engagement-agent.ts`, `lib/linkedin/comments-api.ts` |
+| 12 Profile Optimizer | `/profile` (Analyze My Profile, LinkedIn PDF import) | `services/profile.ts`, `agents/profile-agent.ts` |
 | 13 Carousel Studio | `/carousels` | `services/carousels.ts`, `lib/carousel/*` |
 | 14 Repurposer | `/repurpose` | `services/repurpose.ts`, `agents/repurposing-agent.ts` |
-| 15–16 DM & Inbox | `/inbox` | `services/messages.ts`, `services/inbox.ts` |
-| 17 Leads & CRM | `/leads` | `services/leads.ts`, `/api/leads/export` |
-| 18 Engagement Monitor | `/engagement` | `services/engagement-monitor.ts`, `lib/integrations/apify.ts` (optional, disabled) |
+| 15–16 DM & Inbox | `/engagement/messages` (sort messages, write connection note) | `services/messages.ts`, `services/inbox.ts` |
+| 17 Leads & CRM | `/engagement/people`, `/engagement/people/[id]` (People) | `services/leads.ts`, `/api/leads/export` |
+| 18 Engagement Monitor | `/engagement/people` (Find people from your posts), `/engagement/[id]` | `services/engagement-monitor.ts`, `lib/integrations/apify.ts` (optional, disabled) |
 | 19 Analytics | `/analytics` | `services/analytics.ts`, `services/content-audit.ts`, `services/metrics-import.ts`, `services/reports.ts` |
 | 20 Multi-account prep / advocacy | `/settings/advocacy` | `Organization`, `OrganizationMembership`, `ConnectedAccount.accountType`, `prompts/employee-advocacy.ts` |
 | Policies (Part 9) | `/settings/policies` | `services/policies.ts` |

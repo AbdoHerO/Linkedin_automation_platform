@@ -81,7 +81,7 @@ export async function ApprovalsContent({ searchParams }: { searchParams: PagePro
       {commentApprovals.length ? (
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">
           {commentApprovals.length} comment approval{commentApprovals.length === 1 ? "" : "s"} in this list {commentApprovals.length === 1 ? "is" : "are"} reviewed next to the comment text in{" "}
-          <Link className="underline" href="/engagement-assistant">
+          <Link className="underline" href="/engagement">
             Comments &amp; Replies
           </Link>
           .

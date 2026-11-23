@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError, notFound } from "@/lib/errors";
 import { PROFILE_RUBRIC, RUBRIC_LABELS } from "@/lib/skills-data/hooks";
+import { deleteAssetData } from "@/lib/storage";
 import type { RubricId } from "@/prompts/profile-optimizer";
 
 /**
@@ -170,6 +171,15 @@ export interface ProfileBreakdownRecord {
   rescore: RescoreResult;
 }
 
+/** Search keywords for the target role, checked in code against the pasted profile (see checkKeywords). */
+export interface ProfileKeywords {
+  targetRole: string;
+  /** "career": the target roles of the CV analysis (Jobs section); "inferred": the role the profile points at. */
+  source: "career" | "inferred";
+  present: string[];
+  missing: string[];
+}
+
 export interface ProfileAnalysisView {
   id: string;
   createdAt: string;
@@ -183,6 +193,7 @@ export interface ProfileAnalysisView {
   rewrites: ProfileRewrites | null;
   needsInput: Array<{ placeholder: string; question: string }>;
   notes: string[];
+  keywords: ProfileKeywords | null;
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {
@@ -208,7 +219,15 @@ export function toAnalysisView(row: Pick<ProfileAnalysis, "id" | "createdAt" | "
     rewrites: rewrites?.v === 1 ? (rewrites as unknown as ProfileRewrites) : null,
     needsInput: Array.isArray(meta?.needsInput) ? (meta.needsInput as ProfileAnalysisView["needsInput"]) : [],
     notes: Array.isArray(meta?.notes) ? (meta.notes as string[]) : [],
+    keywords: readKeywords(meta?.keywords),
   };
+}
+
+function readKeywords(value: unknown): ProfileKeywords | null {
+  const k = asObject(value);
+  if (!k || typeof k.targetRole !== "string") return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  return { targetRole: k.targetRole, source: k.source === "career" ? "career" : "inferred", present: list(k.present), missing: list(k.missing) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -354,6 +373,52 @@ export function mergeSkills(top: ReadonlyArray<string>, existing: ReadonlyArray<
   return [...pinned, ...existing.filter((s) => !keys.has(s.toLowerCase()))];
 }
 
+/** Sections the keyword check searches (the owner's goals are not part of the visible profile). */
+const KEYWORD_FIELDS: ProfileField[] = ["headline", "about", "currentRole", "experience", "featured", "skills", "recommendations"];
+export const MAX_MISSING_KEYWORDS = 12;
+
+function matchText(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Whole-word, case-insensitive match ("Java" is not found in "JavaScript"). */
+export function mentionsKeyword(text: string, keyword: string): boolean {
+  const needle = matchText(keyword).trim();
+  if (!needle) return false;
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, "u").test(matchText(text));
+}
+
+/**
+ * The model's keyword lists are checked against the pasted text, never trusted: a "missing" keyword
+ * that is on the profile moves to present, a "present" one that is not on it is dropped.
+ */
+export function checkKeywords(
+  profile: ProfileSnapshot,
+  raw: { targetRole: string; present: string[]; missing: string[] },
+  targetRoles: ReadonlyArray<string> = [],
+): ProfileKeywords {
+  const text = KEYWORD_FIELDS.map((field) => profile[field] ?? "").join("\n");
+  const seen = new Set<string>();
+  const present: string[] = [];
+  const missing: string[] = [];
+  const entries = [...raw.present.map((k) => ({ k, claimed: true })), ...raw.missing.map((k) => ({ k, claimed: false }))];
+  for (const { k, claimed } of entries) {
+    const keyword = (typeof k === "string" ? k : "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!keyword || seen.has(keyword.toLowerCase())) continue;
+    seen.add(keyword.toLowerCase());
+    if (mentionsKeyword(text, keyword)) present.push(keyword);
+    else if (!claimed) missing.push(keyword);
+  }
+  const roles = targetRoles.map((r) => r.trim()).filter(Boolean);
+  return {
+    targetRole: roles.length ? roles.join(", ") : raw.targetRole.trim() || "Not stated",
+    source: roles.length ? "career" : "inferred",
+    present,
+    missing: missing.slice(0, MAX_MISSING_KEYWORDS),
+  };
+}
+
 export function profileSnapshot(profile: Partial<Record<ProfileField, string | null>> | null): ProfileSnapshot {
   const out: ProfileSnapshot = {};
   if (!profile) return out;
@@ -370,6 +435,25 @@ export function profileSnapshot(profile: Partial<Record<ProfileField, string | n
 
 export async function getProfile(userId: string) {
   return db.userProfile.findUnique({ where: { userId } });
+}
+
+/** Target roles of the CV analysis. Read-only here: the Jobs section owns CareerProfile (often absent). */
+export async function getCareerTargetRoles(userId: string): Promise<string[]> {
+  const career = await db.careerProfile.findUnique({ where: { userId }, select: { targetRoles: true } });
+  return (career?.targetRoles ?? []).map((r) => r.trim()).filter(Boolean).slice(0, 5);
+}
+
+/** Title the Analyze page gives the profile PDF upload (POST /api/assets), so only that upload is ever discarded. */
+export const PROFILE_PDF_TITLE = "LinkedIn profile export";
+
+/** The uploaded profile PDF is only kept while Claude reads it: the file and its row are then deleted. */
+export async function discardProfilePdf(userId: string, assetId: string) {
+  const asset = await db.postAsset.findFirst({
+    where: { id: assetId, userId, kind: "DOCUMENT", title: PROFILE_PDF_TITLE, postId: null, carouselId: null },
+  });
+  if (!asset) return;
+  await deleteAssetData(asset);
+  await db.postAsset.delete({ where: { id: asset.id } });
 }
 
 export type ProfileInput = Partial<Record<ProfileField, string | null>>;

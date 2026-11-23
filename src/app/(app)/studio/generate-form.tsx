@@ -118,7 +118,7 @@ export function GenerateForm({
             <AlertTitle>Set up your voice profile first</AlertTitle>
             <AlertDescription>
               Drafts sound generic without it. Paste three of your own posts in{" "}
-              <Link className="underline" href="/settings/voice">
+              <Link className="underline" href="/profile/voice">
                 Settings → Voice profile
               </Link>
               .

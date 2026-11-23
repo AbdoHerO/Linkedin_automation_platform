@@ -18,7 +18,7 @@ export const REPLY_BUCKETS = ["LEAD", "SUBSTANCE", "PEER", "SUPPORT", "NOISE"] a
 export const replyBucketSchema = z.enum(REPLY_BUCKETS);
 
 export const REPLY_BUCKET_GUIDE = `TRIAGE FIRST — five buckets (linkedin-agent-skill/li-reply)
-LEAD — someone describing the problem the owner solves. Gets a real answer + a soft open door.
+LEAD — a possible career opportunity: a recruiter, hiring manager or team lead in the owner's field, someone asking about the owner's experience or availability, offering an introduction, or describing a problem the owner works on. Gets a real answer + a soft open door.
 SUBSTANCE — adds data, disagrees, extends. Gets the longest reply on the thread.
 PEER — a name worth being seen next to. Gets a reply that gives them something.
 SUPPORT — "great post", an emoji, a tag. Gets a like, and a 3-8 word reply at most.
@@ -37,7 +37,7 @@ export const REPLY_RULES = `HOW TO REPLY (li-reply)
 - Use their name once, at the start, and never with an exclamation mark.
 - Match their length. A two-line comment does not get a six-line reply. LEAD/SUBSTANCE/PEER replies are usually 150-300 characters; SUPPORT replies are 3-8 words.
 - To a critic: concede the true part first, in their words, then hold the line on the part the owner believes. Never defensive.
-- To a lead: answer fully in public. The open door is one sentence at the end, and it is an offer of help, not a pitch. Public value is what makes the next person DM.
+- To a lead: answer fully in public. The open door is one sentence at the end (happy to talk, happy to share more), never a pitch and never asking for a job in public. Public value is what makes the next person DM.
 - To a pitch in the comments: no reply. Replying gives it reach.
 - Never a canned "thanks!" on a comment with content. Lead with a word that is not "thanks" unless a specific favour is being acknowledged.
 - No em dashes, no hashtags, no links, no stock AI vocabulary.

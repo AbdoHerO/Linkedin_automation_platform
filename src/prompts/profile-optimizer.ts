@@ -103,6 +103,13 @@ export const profileOptimizerSchema = z.object({
     }),
   }),
   rescore: z.object(rubricShape(rescoreItem)),
+  keywords: z.object({
+    targetRole: z.string().describe("The role these keywords are for: the owner's target role(s) when given, otherwise the role the profile points at"),
+    present: z.array(z.string()).describe("Search keywords for that role that ARE already on the profile, as written there"),
+    missing: z
+      .array(z.string())
+      .describe("Up to 10 search keywords (role titles, skills, tools, domains) recruiters use for that role that are NOT on the profile and that the owner's experience plausibly supports"),
+  }),
   needsInput: needsInputSchema,
   notes: z.array(z.string()),
 });
@@ -131,6 +138,8 @@ export interface ProfilePromptInput {
   profile: ProfileSectionInput;
   language: Language;
   ownerName?: string | null;
+  /** Target roles from the owner's CV analysis (Jobs section), when there is one. */
+  targetRoles?: string[] | null;
 }
 
 const SECTION_LABELS: Array<[keyof ProfileSectionInput, string]> = [
@@ -160,7 +169,7 @@ function rubricForPrompt(): string {
 
 export const profileOptimizerPrompt = definePrompt({
   key: "profile-optimizer",
-  version: "1.0.0",
+  version: "1.1.0",
   feature: "PROFILE_OPTIMIZER",
   description: "Score a pasted profile on the 12-part rubric, rewrite what loses points, estimate the re-score",
   sources: ["linkedin-agent-skill/li-profile", "linkedin-skills/linkedin-profile-optimizer", "linkedin-agent-skill/li-human"],
@@ -186,13 +195,22 @@ STEP 2 — REWRITE (copy-ready; the owner pastes each one in by hand, nothing is
 - Skills: the top three skills the owner wants to be hired for, taken from their list when possible.
 - Positioning: a one-sentence positioning statement, the sharpest honest target audience, up to three personal-brand pillars.
 
-STEP 3 — HONEST RE-SCORE
+STEP 3 — KEYWORDS FOR THE TARGET ROLE
+Recruiters find profiles by searching role titles, skills, tools and domains. For the target role (given below, or the role the profile points at when none is given), list the search keywords already on the profile and up to ten that are missing. Only suggest a missing keyword the owner's pasted experience plausibly supports; the owner adds it only if it is true. No soft-skill filler ("team player", "hard-working").
+
+STEP 4 — HONEST RE-SCORE
 Estimate each item's score IF the owner pastes your rewrites. A rewrite cannot create recommendations, a real banner image, a new photo, posting activity or contact details: keep those at their current score and say what they need. If a rewrite relies on {{placeholders}}, say the estimate assumes the owner fills them with true numbers. If the rewrite gets to 88, say 88, not 98.
 
 ${HONESTY_RULES}`,
   buildUser: (input: ProfilePromptInput) => {
     const parts: string[] = [`Language for every rewrite: ${languageInstruction(input.language)}`];
     if (input.ownerName) parts.push(`Owner's name (never open the about with it): ${input.ownerName}`);
+    const roles = (input.targetRoles ?? []).map((r) => r.trim()).filter(Boolean);
+    parts.push(
+      roles.length
+        ? `Target role(s) from the owner's CV analysis, for the keywords and the headline: ${wrapOwner("target_roles", roles.join("; "))}`
+        : "Target role: not stated. Use the role the profile points at for the keywords and say which in keywords.targetRole.",
+    );
     for (const [key, label] of SECTION_LABELS) {
       const value = input.profile[key]?.trim();
       parts.push(value ? wrapOwner(label, value) : `${label}: NOT PROVIDED`);

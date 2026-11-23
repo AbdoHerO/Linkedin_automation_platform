@@ -38,6 +38,23 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Pages merged into the four sections (docs/REDESIGN_PLAN.md §3) keep working from old links and bookmarks.
+  // Temporary (307) while the redesign settles. Query strings are passed through to the destination.
+  async redirects() {
+    return [
+      // Profile: the voice profile and the story bank moved out of Settings.
+      { source: "/settings/voice", destination: "/profile/voice", permanent: false },
+      { source: "/settings/story-bank", destination: "/profile/facts", permanent: false },
+      // Engagement: Comments & Replies became the Comments and Replies tabs (the old ?tab= picks the tab).
+      { source: "/engagement-assistant", has: [{ type: "query", key: "tab", value: "replies" }], destination: "/engagement/replies", permanent: false },
+      { source: "/engagement-assistant", destination: "/engagement", permanent: false },
+      // Leads & CRM became People (same records); filters such as ?status= or ?followUp= are kept.
+      { source: "/leads/:id", destination: "/engagement/people/:id", permanent: false },
+      { source: "/leads", destination: "/engagement/people", permanent: false },
+      // Inbox Assistant became Messages (?tab=dm still opens the connection-note form).
+      { source: "/inbox", destination: "/engagement/messages", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;
