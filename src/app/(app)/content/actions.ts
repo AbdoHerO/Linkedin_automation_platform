@@ -4,8 +4,10 @@ import { z } from "zod";
 
 import { runAction } from "@/lib/actions";
 import { approveNow, generateContentPost, setAutoPublish, updateDailySettings } from "@/services/content";
+import { markNotificationsRead } from "@/services/notifications";
 import { generatePostImage, removePostImage } from "@/services/post-images";
 import { archivePost } from "@/services/posts";
+import { emitWorkflowEvent } from "@/services/workflows/engine";
 
 const id = z.string().min(1).max(64);
 const languageEnum = z.enum(["EN", "FR", "AR", "DARIJA"]);
@@ -41,7 +43,9 @@ export async function removeImageAction(input: { postId: string }) {
 export async function approveNowAction(input: { postId: string; versionId: string }) {
   return runAction(async (user) => {
     const data = z.object({ postId: id, versionId: id }).parse(input);
-    await approveNow(user.id, data.postId, data.versionId);
+    const approval = await approveNow(user.id, data.postId, data.versionId);
+    // Event for "New approved draft" workflows (they still obey policies and auto-publish switches).
+    if (approval.postId) await emitWorkflowEvent(user.id, "APPROVED_DRAFT", { postId: approval.postId, approvalId: approval.id });
     return { ok: true };
   }, { message: "Approved. Publish it now or schedule it." });
 }
@@ -68,4 +72,8 @@ export async function archiveContentAction(input: { postId: string }) {
   return runAction(async (user) => {
     await archivePost(user.id, z.object({ postId: id }).parse(input).postId);
   });
+}
+
+export async function markNotificationsReadAction() {
+  return runAction(async (user) => markNotificationsRead(user.id), { message: "Notifications marked as read." });
 }

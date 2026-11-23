@@ -132,6 +132,7 @@ The agent only **sees** the tools its scopes allow (`tools/list` is filtered), a
   - the publish preflight (LinkedIn connected and allowed to publish, approval valid, daily publish limit, policies);
   - the monthly AI budget and the provider rate limits.
 - **LinkedIn limits.** LinkedIn does not let apps comment, reply, like, send messages or invitations, or edit a profile. The engagement tools return drafts, and the owner (or the agent with its own browser) posts them by hand, then marks them as posted.
+- **Your automation policies apply to agents.** In Settings → Advanced: policies, an action set to **Manual only** (only when you click) or **Disabled** is refused to agents. The tool reference lists the policy behind each tool. The defaults let agents generate, save drafts and request approval. They can publish only what is approved.
 - **Rate limit.** 120 tool calls per minute per token. Invalid tokens are throttled per client IP.
 - **Errors** come back as a normal tool result with `isError: true`, for example `APPROVAL_REQUIRED: Cannot publish: …` or `CONFLICT: This post changed since you read it…`. Nothing partial is left behind.
 - **Long calls.** AI tools can take up to a minute. The app allows 300 s. Behind Cloudflare, requests over 100 s are cut, so generate text and image in two calls (`generate_post`, then `add_post_image`).

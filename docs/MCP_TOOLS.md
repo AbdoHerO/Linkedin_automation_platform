@@ -122,7 +122,7 @@ One post with its current version (full text, hashtags, the three hook options),
 
 ### generate_post
 
-**Generate a post with AI** · scope `write`
+**Generate a post with AI** · scope `write` · policy `GENERATE_CONTENT`
 
 Claude writes a LinkedIn post in the owner's voice, from their real career facts (missing facts become {{placeholders}}). Leave idea empty to let the app pick from the plan, idea bank or topics. Takes up to a minute; uses the AI budget. The post waits in review: it is never published by this tool.
 
@@ -136,7 +136,7 @@ Claude writes a LinkedIn post in the owner's voice, from their real career facts
 
 ### create_post
 
-**Create a post from your own text** · scope `write`
+**Create a post from your own text** · scope `write` · policy `SAVE_DRAFT`
 
 Save a post written by the agent or the owner as a draft (no AI call). It waits in review.
 
@@ -149,7 +149,7 @@ Save a post written by the agent or the owner as a draft (no AI call). It waits 
 
 ### edit_post
 
-**Edit a post (new version)** · scope `write`
+**Edit a post (new version)** · scope `write` · policy `SAVE_DRAFT`
 
 Save new text (and optionally hashtags / call to action) as a new version. If the post was approved or scheduled, that approval is invalidated and the schedule cancelled: it must be approved again.
 
@@ -162,7 +162,7 @@ Save new text (and optionally hashtags / call to action) as a new version. If th
 
 ### add_post_image
 
-**Add or replace the post image** · scope `write`
+**Add or replace the post image** · scope `write` · policy `GENERATE_CONTENT`
 
 mode: template (a clean card with a number, quote or list from the post; free), ai (OpenAI illustration; needs the server's OpenAI key; paid), auto (the AI picks). Replaces any existing image and creates a new version (approval must be given again).
 
@@ -193,7 +193,7 @@ Archive a post that is not published (it leaves the workspace). Nothing on Linke
 
 ### approve_post
 
-**Approve a post version** · scope `approve`
+**Approve a post version** · scope `approve` · policy `REQUEST_APPROVAL`
 
 Approve the exact version you reviewed (versionId = get_post currentVersion.id), in the owner's name, like clicking Approve. Refused while {{placeholders}} remain or if the post changed since. Approval does not publish: use publish_post_now or schedule_post.
 
@@ -205,7 +205,7 @@ Approve the exact version you reviewed (versionId = get_post currentVersion.id),
 
 ### publish_post_now
 
-**Publish an approved post on LinkedIn now** · scope `publish` · destructive, acts on LinkedIn
+**Publish an approved post on LinkedIn now** · scope `publish` · policy `PUBLISH_POST` · destructive, acts on LinkedIn
 
 Publishes the approved current version on the owner's LinkedIn profile, after live checks (connection, approval bound to this exact version, daily limit, policies). This is visible to the owner's network.
 
@@ -215,7 +215,7 @@ Publishes the approved current version on the owner's LinkedIn profile, after li
 
 ### schedule_post
 
-**Schedule an approved post** · scope `publish` · acts on LinkedIn
+**Schedule an approved post** · scope `publish` · policy `PUBLISH_POST` · acts on LinkedIn
 
 Schedule an approved post for a future time (ISO 8601 with offset, e.g. 2026-11-25T08:30:00+01:00). The same checks as publishing run again at that time.
 
@@ -226,7 +226,7 @@ Schedule an approved post for a future time (ISO 8601 with offset, e.g. 2026-11-
 
 ### unschedule_post
 
-**Unschedule a post** · scope `publish` · acts on LinkedIn
+**Unschedule a post** · scope `publish` · policy `PUBLISH_POST` · acts on LinkedIn
 
 Cancel the scheduled publication of a post. It stays approved.
 
@@ -260,7 +260,7 @@ Change any of: dailyGeneration, postingDays (0-6), postingTime (HH:MM), contentT
 
 ### set_auto_publish
 
-**Turn Auto Publish on or off** · scope `publish` · acts on LinkedIn
+**Turn Auto Publish on or off** · scope `publish` · policy `PUBLISH_POST` · acts on LinkedIn
 
 ON: each day's AI post that passes ALL the owner's rules (quality, human score, no missing facts, LinkedIn ready) is approved by the system and scheduled. OFF cancels those automatic schedules. Requires LinkedIn to be connected.
 
@@ -322,7 +322,7 @@ Change any voice field; fields you omit keep their value. voiceMarkdown is the f
 
 ### build_voice_from_posts
 
-**Rebuild my voice from my posts** · scope `write`
+**Rebuild my voice from my posts** · scope `write` · policy `GENERATE_CONTENT`
 
 Claude reads 3 to 8 of the owner's own LinkedIn posts and writes a new voice.md (saved, replacing the previous one). Optional answers: professionalBackground, targetAudience, brandingObjectives, whatISell, languagePreferences (comma-separated). Uses the AI budget.
 
@@ -384,7 +384,7 @@ Update the app's copy of the profile sections, used by Analyze My Profile. Field
 
 ### analyze_profile
 
-**Analyze my profile** · scope `write`
+**Analyze my profile** · scope `write` · policy `GENERATE_CONTENT`
 
 Score the saved profile text out of 100 against the target roles, list missing keywords and write improved headline / about / experience. Uses the AI budget (up to a minute).
 
@@ -402,7 +402,7 @@ _No arguments._
 
 ### set_cv
 
-**Replace my CV** · scope `write`
+**Replace my CV** · scope `write` · policy `GENERATE_CONTENT`
 
 Give the full CV as text (at least 200 characters). Claude reads it; it replaces the previous CV and its reading. Targets not set yet are prefilled. Uses the AI budget.
 
@@ -427,7 +427,7 @@ Target roles and locations (up to 10 each), work mode (ANY, REMOTE, HYBRID, ONSI
 
 ### search_jobs
 
-**Search live jobs (JSearch)** · scope `write`
+**Search live jobs (JSearch)** · scope `write` · policy `GENERATE_CONTENT`
 
 One search of live job postings (Google for Jobs via JSearch; needs the server's JSEARCH_API_KEY): up to 10 jobs, saved to the list and scored against the CV. country is an ISO code like ma or fr. datePosted: all, month, week, 3days, today.
 
@@ -445,7 +445,7 @@ One search of live job postings (Google for Jobs via JSearch; needs the server's
 
 ### add_job
 
-**Add a job (ad text or public link)** · scope `write`
+**Add a job (ad text or public link)** · scope `write` · policy `GENERATE_CONTENT`
 
 Add one job ad: paste its full text, or give a public link (LinkedIn and other login-walled sites are refused: copy the ad text instead). Claude extracts the title, company, location, work mode and salary, then scores it against the CV.
 
@@ -477,7 +477,7 @@ One job with the full ad, the match analysis (score, strengths, gaps, missing ke
 
 ### score_jobs
 
-**Score jobs against my CV** · scope `write`
+**Score jobs against my CV** · scope `write` · policy `GENERATE_CONTENT`
 
 Score the given jobs (max 10), or, when jobIds is omitted, the newest unscored ones. Uses the AI budget.
 
@@ -510,7 +510,7 @@ Private notes on a job (contacts, interview times…) and/or the date you applie
 
 ### write_tailored_cv
 
-**Write a CV tailored to a job** · scope `write`
+**Write a CV tailored to a job** · scope `write` · policy `GENERATE_CONTENT`
 
 Markdown CV built only from the CV and career facts, ordered for this job. Unknown facts become {{placeholders}}. Saved on the job. Uses the AI budget.
 
@@ -521,7 +521,7 @@ Markdown CV built only from the CV and career facts, ordered for this job. Unkno
 
 ### write_cover_letter
 
-**Write a cover letter for a job** · scope `write`
+**Write a cover letter for a job** · scope `write` · policy `GENERATE_CONTENT`
 
 Cover letter in the owner's voice from real facts only; unknown facts become {{placeholders}}. Saved on the job. Uses the AI budget.
 
@@ -532,7 +532,7 @@ Cover letter in the owner's voice from real facts only; unknown facts become {{p
 
 ### prepare_interview
 
-**Prepare an interview for a job** · scope `write`
+**Prepare an interview for a job** · scope `write` · policy `GENERATE_CONTENT`
 
 Likely questions with suggested answers from the owner's real stories, questions to ask and tips. Saved on the job. Uses the AI budget.
 
@@ -565,7 +565,7 @@ Remove a job from the tracker (a later search never brings it back).
 
 ### suggest_comments
 
-**Suggest comments on someone's post** · scope `write`
+**Suggest comments on someone's post** · scope `write` · policy `GENERATE_CONTENT`
 
 Two or three comment options in the owner's voice for a post written by someone else (paste its text). LinkedIn does not let apps comment, reply, message or send invitations: these are drafts the owner (or you, outside this app) posts by hand, then marks as posted. Uses the AI budget.
 
@@ -601,7 +601,7 @@ Record that the comment was posted on LinkedIn by hand.
 
 ### suggest_replies
 
-**Suggest replies to comments on my post** · scope `write`
+**Suggest replies to comments on my post** · scope `write` · policy `GENERATE_CONTENT`
 
 Sort the comments under one of the owner's posts by priority (career opportunity first) with two reply options each. Give postId (a published post) or postText. LinkedIn does not let apps comment, reply, message or send invitations: these are drafts the owner (or you, outside this app) posts by hand, then marks as posted. Uses the AI budget.
 
@@ -625,7 +625,7 @@ Record that a suggested reply was posted on LinkedIn by hand.
 
 ### draft_connection_note
 
-**Draft a connection note and messages** · scope `write`
+**Draft a connection note and messages** · scope `write` · policy `GENERATE_CONTENT`
 
 A connection invitation note (under 200 characters) and follow-up messages for one person. purpose: networking, job, referral or other. Link it to someone in People with personId. LinkedIn does not let apps comment, reply, message or send invitations: these are drafts the owner (or you, outside this app) posts by hand, then marks as posted. Uses the AI budget.
 

@@ -23,6 +23,7 @@ const DRAFTS_ONLY =
 export const ENGAGEMENT_TOOLS = [
   defineTool({
     name: "suggest_comments",
+    policy: "GENERATE_CONTENT",
     title: "Suggest comments on someone's post",
     description: `Two or three comment options in the owner's voice for a post written by someone else (paste its text). ${DRAFTS_ONLY} Uses the AI budget.`,
     scope: "write",
@@ -55,6 +56,7 @@ export const ENGAGEMENT_TOOLS = [
   }),
   defineTool({
     name: "suggest_replies",
+    policy: "GENERATE_CONTENT",
     title: "Suggest replies to comments on my post",
     description: `Sort the comments under one of the owner's posts by priority (career opportunity first) with two reply options each. Give postId (a published post) or postText. ${DRAFTS_ONLY} Uses the AI budget.`,
     scope: "write",
@@ -77,6 +79,7 @@ export const ENGAGEMENT_TOOLS = [
   }),
   defineTool({
     name: "draft_connection_note",
+    policy: "GENERATE_CONTENT",
     title: "Draft a connection note and messages",
     description: `A connection invitation note (under 200 characters) and follow-up messages for one person. purpose: networking, job, referral or other. Link it to someone in People with personId. ${DRAFTS_ONLY} Uses the AI budget.`,
     scope: "write",

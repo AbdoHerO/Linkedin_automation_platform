@@ -4,6 +4,7 @@ import { POST } from "@/app/api/mcp/route";
 import { db } from "@/lib/db";
 import { MCP_TOOLS } from "@/lib/mcp/server";
 import { authenticateApiToken, createApiToken, listApiTokens, revokeApiToken, type TokenScope } from "@/services/api-tokens";
+import { setPolicyMode } from "@/services/policies";
 import { createPost } from "@/services/posts";
 
 import { createUser } from "../helpers/db";
@@ -181,6 +182,18 @@ describe("MCP tools", () => {
     expect((await call(token, "delete_post", { postId: otherPost.id })).isError).toBe(true);
     expect((await call(token, "list_posts", { filter: "all" })).data).toEqual([]);
     expect(await db.post.findUniqueOrThrow({ where: { id: otherPost.id } })).toMatchObject({ deletedAt: null, status: "DRAFT" });
+  });
+
+  it("respects the owner's policies: Manual only blocks agents, the default lets them work", async () => {
+    const user = await createUser();
+    const token = await tokenFor(user.id, ["read", "write"]);
+    expect((await call(token, "create_post", { content: "A draft written by the agent." })).isError).toBe(false);
+
+    await setPolicyMode(user.id, "SAVE_DRAFT", "MANUAL_ONLY");
+    const blocked = await call(token, "create_post", { content: "Another draft." });
+    expect(blocked.isError).toBe(true);
+    expect(blocked.text).toMatch(/POLICY_BLOCKED: .*Manual only.*AI agents cannot/);
+    expect(await db.post.count({ where: { userId: user.id } })).toBe(1);
   });
 
   it("reports invalid arguments plainly", async () => {

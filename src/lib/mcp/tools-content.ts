@@ -13,6 +13,7 @@ import { generatePostImage, removePostImage } from "@/services/post-images";
 import { archivePost, createPost, createVersion, getPost } from "@/services/posts";
 import { publishPost } from "@/services/publishing";
 import { getSettings } from "@/services/settings";
+import { emitWorkflowEvent } from "@/services/workflows/engine";
 
 import { defineTool } from "./define";
 
@@ -91,6 +92,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "generate_post",
+    policy: "GENERATE_CONTENT",
     title: "Generate a post with AI",
     description:
       "Claude writes a LinkedIn post in the owner's voice, from their real career facts (missing facts become {{placeholders}}). Leave idea empty to let the app pick from the plan, idea bank or topics. Takes up to a minute; uses the AI budget. The post waits in review: it is never published by this tool.",
@@ -109,6 +111,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "create_post",
+    policy: "SAVE_DRAFT",
     title: "Create a post from your own text",
     description: "Save a post written by the agent or the owner as a draft (no AI call). It waits in review.",
     scope: "write",
@@ -129,6 +132,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "edit_post",
+    policy: "SAVE_DRAFT",
     title: "Edit a post (new version)",
     description: "Save new text (and optionally hashtags / call to action) as a new version. If the post was approved or scheduled, that approval is invalidated and the schedule cancelled: it must be approved again.",
     scope: "write",
@@ -140,6 +144,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "add_post_image",
+    policy: "GENERATE_CONTENT",
     title: "Add or replace the post image",
     description: "mode: template (a clean card with a number, quote or list from the post; free), ai (OpenAI illustration; needs the server's OpenAI key; paid), auto (the AI picks). Replaces any existing image and creates a new version (approval must be given again).",
     scope: "write",
@@ -168,6 +173,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "approve_post",
+    policy: "REQUEST_APPROVAL",
     title: "Approve a post version",
     description:
       "Approve the exact version you reviewed (versionId = get_post currentVersion.id), in the owner's name, like clicking Approve. Refused while {{placeholders}} remain or if the post changed since. Approval does not publish: use publish_post_now or schedule_post.",
@@ -180,11 +186,13 @@ export const CONTENT_TOOLS = [
       const approval = await requestApproval(ctx.userId, a.postId);
       if (approval.status === "APPROVED") return { approved: true, approvalId: approval.id, alreadyApproved: true };
       const done = await approve(ctx.userId, approval.id, { expectedVersionId: a.versionId, note: [`Approved by AI agent "${ctx.tokenName}".`, a.note].filter(Boolean).join(" ") });
+      if (done.postId) await emitWorkflowEvent(ctx.userId, "APPROVED_DRAFT", { postId: done.postId, approvalId: done.id });
       return { approved: done.status === "APPROVED", approvalId: done.id };
     },
   }),
   defineTool({
     name: "publish_post_now",
+    policy: "PUBLISH_POST",
     title: "Publish an approved post on LinkedIn now",
     description: "Publishes the approved current version on the owner's LinkedIn profile, after live checks (connection, approval bound to this exact version, daily limit, policies). This is visible to the owner's network.",
     scope: "publish",
@@ -198,6 +206,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "schedule_post",
+    policy: "PUBLISH_POST",
     title: "Schedule an approved post",
     description: "Schedule an approved post for a future time (ISO 8601 with offset, e.g. 2026-11-25T08:30:00+01:00). The same checks as publishing run again at that time.",
     scope: "publish",
@@ -210,6 +219,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "unschedule_post",
+    policy: "PUBLISH_POST",
     title: "Unschedule a post",
     description: "Cancel the scheduled publication of a post. It stays approved.",
     scope: "publish",
@@ -248,6 +258,7 @@ export const CONTENT_TOOLS = [
   }),
   defineTool({
     name: "set_auto_publish",
+    policy: "PUBLISH_POST",
     title: "Turn Auto Publish on or off",
     description: "ON: each day's AI post that passes ALL the owner's rules (quality, human score, no missing facts, LinkedIn ready) is approved by the system and scheduled. OFF cancels those automatic schedules. Requires LinkedIn to be connected.",
     scope: "publish",

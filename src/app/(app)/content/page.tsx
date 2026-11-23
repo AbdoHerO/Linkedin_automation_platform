@@ -14,6 +14,7 @@ import { CONTENT_FILTERS, getToday, listContentFeed, parseContentFilter, type Co
 
 import { AutoPublishSwitch, DailySettingsButton } from "./auto-publish";
 import { GenerateBox } from "./generate-box";
+import { MarkNotificationsReadButton } from "./mark-read-button";
 import { PostCard } from "./post-card";
 
 export const metadata = { title: "Content" };
@@ -115,6 +116,9 @@ async function ContentWorkspace({ searchParams }: { searchParams: PageProps<"/co
                 <DateTime value={n.createdAt} format="date" className="shrink-0 text-xs text-muted-foreground" />
               </div>
             ))}
+            <div className="flex justify-end">
+              <MarkNotificationsReadButton />
+            </div>
           </CardContent>
         </Card>
       ) : null}

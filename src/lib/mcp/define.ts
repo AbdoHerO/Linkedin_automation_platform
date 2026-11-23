@@ -7,6 +7,7 @@ import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import type { TokenContext, TokenScope } from "@/services/api-tokens";
+import { getPolicyDefinition, getPolicyMode } from "@/services/policies";
 
 /** Calls per token per minute (AI calls are also limited by the owner's monthly AI budget). */
 export const MCP_CALLS_PER_MINUTE = 120;
@@ -26,14 +27,22 @@ export interface ToolDef<S extends z.ZodRawShape> {
   scope: TokenScope;
   input: S;
   annotations?: McpToolAnnotations;
+  /**
+   * The owner's automation policy that governs this tool (Settings → Advanced: policies). Agents are refused when it
+   * is "Disabled" or "Manual only" (= only when the owner clicks); every other rule is enforced by the service itself.
+   */
+  policy?: PolicyActionName;
   run: (ctx: TokenContext, args: z.infer<z.ZodObject<S>>) => Promise<unknown>;
 }
+
+type PolicyActionName = Parameters<typeof getPolicyMode>[1];
 
 export interface McpTool {
   name: string;
   title: string;
   description: string;
   scope: TokenScope;
+  policy: string | null;
   input: z.ZodRawShape;
   annotations: McpToolAnnotations;
   invoke: (ctx: TokenContext, raw: unknown) => Promise<McpToolResult>;
@@ -101,6 +110,7 @@ export function defineTool<S extends z.ZodRawShape>(def: ToolDef<S>): McpTool {
     title: def.title,
     description: def.description,
     scope: def.scope,
+    policy: def.policy ?? null,
     input: def.input,
     annotations: { readOnlyHint: def.scope === "read", destructiveHint: false, openWorldHint: def.scope === "publish", ...def.annotations },
     async invoke(ctx, raw) {
@@ -108,6 +118,12 @@ export function defineTool<S extends z.ZodRawShape>(def: ToolDef<S>): McpTool {
         if (!ctx.scopes.includes(def.scope)) return errorResult(`This token does not have the "${def.scope}" permission. Ask the owner to create a token with it.`);
         await enforceRateLimit(`mcp:${ctx.tokenId}`, MCP_CALLS_PER_MINUTE, 60, "agent requests");
         const args = schema.parse(raw ?? {});
+        if (def.policy) {
+          const mode = await getPolicyMode(ctx.userId, def.policy);
+          if (mode === "DISABLED" || mode === "MANUAL_ONLY") {
+            throw new AppError("POLICY_BLOCKED", `"${getPolicyDefinition(def.policy).label}" is set to ${mode === "DISABLED" ? "Disabled" : "Manual only"} in the owner's policies, so AI agents cannot do it.`);
+          }
+        }
         const result = await def.run(ctx, args);
         if (def.scope !== "read") {
           await audit({

@@ -84,7 +84,7 @@ for (const t of MCP_TOOLS) {
   lines.push(`### ${t.name}`);
   lines.push("");
   const flags = [t.annotations.readOnlyHint ? "read-only" : null, t.annotations.destructiveHint ? "destructive" : null, t.annotations.openWorldHint ? "acts on LinkedIn" : null].filter(Boolean);
-  lines.push(`**${t.title}** · scope \`${t.scope}\`${flags.length ? ` · ${flags.join(", ")}` : ""}`);
+  lines.push(`**${t.title}** · scope \`${t.scope}\`${t.policy ? ` · policy \`${t.policy}\`` : ""}${flags.length ? ` · ${flags.join(", ")}` : ""}`);
   lines.push("");
   lines.push(t.description);
   lines.push("");

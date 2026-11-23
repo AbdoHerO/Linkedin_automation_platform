@@ -87,6 +87,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "build_voice_from_posts",
+    policy: "GENERATE_CONTENT",
     title: "Rebuild my voice from my posts",
     description: "Claude reads 3 to 8 of the owner's own LinkedIn posts and writes a new voice.md (saved, replacing the previous one). Optional answers: professionalBackground, targetAudience, brandingObjectives, whatISell, languagePreferences (comma-separated). Uses the AI budget.",
     scope: "write",
@@ -161,6 +162,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "analyze_profile",
+    policy: "GENERATE_CONTENT",
     title: "Analyze my profile",
     description: "Score the saved profile text out of 100 against the target roles, list missing keywords and write improved headline / about / experience. Uses the AI budget (up to a minute).",
     scope: "write",
@@ -178,6 +180,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "set_cv",
+    policy: "GENERATE_CONTENT",
     title: "Replace my CV",
     description: "Give the full CV as text (at least 200 characters). Claude reads it; it replaces the previous CV and its reading. Targets not set yet are prefilled. Uses the AI budget.",
     scope: "write",
@@ -202,6 +205,7 @@ export const CAREER_TOOLS = [
   // ------------------------------------------------------------------ jobs
   defineTool({
     name: "search_jobs",
+    policy: "GENERATE_CONTENT",
     title: "Search live jobs (JSearch)",
     description: "One search of live job postings (Google for Jobs via JSearch; needs the server's JSEARCH_API_KEY): up to 10 jobs, saved to the list and scored against the CV. country is an ISO code like ma or fr. datePosted: all, month, week, 3days, today.",
     scope: "write",
@@ -220,6 +224,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "add_job",
+    policy: "GENERATE_CONTENT",
     title: "Add a job (ad text or public link)",
     description: "Add one job ad: paste its full text, or give a public link (LinkedIn and other login-walled sites are refused: copy the ad text instead). Claude extracts the title, company, location, work mode and salary, then scores it against the CV.",
     scope: "write",
@@ -254,6 +259,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "score_jobs",
+    policy: "GENERATE_CONTENT",
     title: "Score jobs against my CV",
     description: "Score the given jobs (max 10), or, when jobIds is omitted, the newest unscored ones. Uses the AI budget.",
     scope: "write",
@@ -280,6 +286,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "write_tailored_cv",
+    policy: "GENERATE_CONTENT",
     title: "Write a CV tailored to a job",
     description: "Markdown CV built only from the CV and career facts, ordered for this job. Unknown facts become {{placeholders}}. Saved on the job. Uses the AI budget.",
     scope: "write",
@@ -292,6 +299,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "write_cover_letter",
+    policy: "GENERATE_CONTENT",
     title: "Write a cover letter for a job",
     description: "Cover letter in the owner's voice from real facts only; unknown facts become {{placeholders}}. Saved on the job. Uses the AI budget.",
     scope: "write",
@@ -304,6 +312,7 @@ export const CAREER_TOOLS = [
   }),
   defineTool({
     name: "prepare_interview",
+    policy: "GENERATE_CONTENT",
     title: "Prepare an interview for a job",
     description: "Likely questions with suggested answers from the owner's real stories, questions to ask and tips. Saved on the job. Uses the AI budget.",
     scope: "write",
