@@ -21,23 +21,23 @@ Read this before adding a module. Keep code, identifiers, comments and docs in *
 ## Page pattern
 ```tsx
 // page.tsx (sync)
-export const metadata = { title: "Leads" };
-export default function Page({ searchParams }: PageProps<"/leads">) {
+export const metadata = { title: "People" };
+export default function Page({ searchParams }: PageProps<"/engagement/people">) {
   return (
     <div className="space-y-6">
-      <PageHeader title="Leads & CRM" description="…" />
+      <PageHeader title="People" description="…" />
       <Suspense fallback={<PageSkeleton />}>
-        <LeadsContent searchParams={searchParams} />
+        <PeopleList searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
-// content.tsx (async server component)
-export async function LeadsContent({ searchParams }: { searchParams: PageProps<"/leads">["searchParams"] }) {
+// people-list.tsx (async server component)
+export async function PeopleList({ searchParams }: { searchParams: PageProps<"/engagement/people">["searchParams"] }) {
   const user = await requireUser();
   const params = await searchParams;
   const leads = await listLeads(user.id, { ... });
-  return leads.length ? <LeadsTable leads={leads} /> : <EmptyState title="No leads yet" description="…" />;
+  return leads.length ? <LeadsTable leads={leads} /> : <EmptyState title="Nobody saved yet" description="…" />;
 }
 ```
 Server → client props must be serializable: convert `Decimal` with `Number()`, keep `Date` (allowed) or ISO strings.
