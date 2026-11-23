@@ -7,6 +7,8 @@ import { ImageResponse } from "next/og";
 
 import type { ImagePalette, ImageTemplateKind } from "@/prompts/post-image";
 
+import { rtlTextSvg, svgDataUri } from "./rtl-text";
+
 /**
  * Built-in post image templates, rendered on the server with next/og (Satori) — no external service, no cost.
  * 1200×1200 PNG (square shows large in the LinkedIn feed). Fonts are OFL files in public/fonts (copied into the
@@ -16,6 +18,8 @@ import type { ImagePalette, ImageTemplateKind } from "@/prompts/post-image";
  * in a reversed flex row (`RtlText`), which also wraps lines in the right order.
  */
 export const IMAGE_SIZE = 1200;
+const PADDING = 96;
+const CONTENT_WIDTH = IMAGE_SIZE - 2 * PADDING;
 
 const PALETTES: Record<ImagePalette, { bg: string; fg: string; muted: string; accent: string; line: string; tile: string }> = {
   dark: { bg: "#0B1220", fg: "#F3F1EC", muted: "#9AA7BD", accent: "#4C9AFF", line: "#1F2B44", tile: "#0A66C2" },
@@ -62,30 +66,14 @@ function fit(text: string, max: number, min: number, perChar: number) {
   return Math.round(Math.max(min, Math.min(max, max - (text.length - 20) * perChar)));
 }
 
-function Text({ text, size, weight, color, rtl, lineHeight = 1.12 }: { text: string; size: number; weight: 500 | 700 | 900; color: string; rtl: boolean; lineHeight?: number }) {
+function Text({ text, size, weight, color, rtl, lineHeight = 1.12, maxWidth = CONTENT_WIDTH }: { text: string; size: number; weight: 500 | 700 | 900; color: string; rtl: boolean; lineHeight?: number; maxWidth?: number }) {
   if (!rtl) {
     return <div style={{ display: "flex", fontFamily: "Archivo", fontWeight: weight, fontSize: size, color, lineHeight, letterSpacing: size > 60 ? -1.5 : 0 }}>{text}</div>;
   }
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "row-reverse",
-        flexWrap: "wrap",
-        columnGap: Math.round(size * 0.16),
-        rowGap: Math.round(size * 0.18),
-        fontFamily: "PlexArabic",
-        fontWeight: weight === 900 ? 700 : weight,
-        fontSize: size,
-        color,
-        lineHeight: 1.35,
-      }}
-    >
-      {text.split(/\s+/).filter(Boolean).map((word, i) => (
-        <span key={i}>{word}</span>
-      ))}
-    </div>
-  );
+  // Arabic/Darija: drawn as vector paths with real shaping and right-to-left word order (see rtl-text.ts).
+  const { svg, width, height } = rtlTextSvg(text, { size, color, weight: weight === 500 ? 500 : 700, maxWidth, lineHeight: 1.45 });
+  // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not a page image
+  return <img src={svgDataUri(svg)} width={width} height={height} alt="" />;
 }
 
 function Footer({ input, c }: { input: TemplateInput; c: (typeof PALETTES)[ImagePalette] }) {
@@ -138,7 +126,7 @@ function Body({ input, c }: { input: TemplateInput; c: (typeof PALETTES)[ImagePa
                   {i + 1}
                 </div>
                 <div style={{ display: "flex", flex: 1, justifyContent: align }}>
-                  <Text text={item} size={fit(item, 44, 34, 0.4)} weight={700} color={c.fg} rtl={input.rtl} lineHeight={1.2} />
+                  <Text text={item} size={fit(item, 44, 34, 0.4)} weight={700} color={c.fg} rtl={input.rtl} lineHeight={1.2} maxWidth={CONTENT_WIDTH - 90} />
                 </div>
               </div>
             ))}
@@ -169,7 +157,7 @@ export async function renderTemplateImage(input: TemplateInput): Promise<Buffer>
   const c = PALETTES[input.palette] ?? PALETTES.dark;
   const res = new ImageResponse(
     (
-      <div style={{ display: "flex", width: "100%", height: "100%", background: c.bg, padding: 96, flexDirection: "column", justifyContent: "space-between" }}>
+      <div style={{ display: "flex", width: "100%", height: "100%", background: c.bg, padding: PADDING, flexDirection: "column", justifyContent: "space-between" }}>
         <div style={{ display: "flex", width: 120, height: 10, borderRadius: 5, background: c.accent, alignSelf: input.rtl ? "flex-end" : "flex-start" }} />
         <div style={{ display: "flex", flexDirection: "column", alignItems: input.rtl ? "flex-end" : "flex-start" }}>
           <Body input={input} c={c} />
