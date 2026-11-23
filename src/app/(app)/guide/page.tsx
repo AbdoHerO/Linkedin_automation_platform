@@ -13,7 +13,7 @@ export default function GuidePage() {
     <div className="space-y-6">
       <PageHeader
         title="Video guide"
-        description="A complete walkthrough of every page and how to use it — French voice-over, Arabic subtitles, about 14 minutes. Jump to any chapter below the player."
+        description="A walkthrough of every feature — French voice-over, Arabic subtitles, about 14 minutes. Recorded before the November 2026 redesign: Overview, AI Content Studio, Approval Center and Publishing now live together in Content; Comments, Inbox and Leads in Engagement; Voice profile and Story bank in Profile."
       />
       <Suspense fallback={<PageSkeleton rows={4} />}>
         <GuideContent />
