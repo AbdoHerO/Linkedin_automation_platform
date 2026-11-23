@@ -80,6 +80,7 @@ Images are tagged `b<build>`; the five newest are kept, and `current` is the one
 | `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Filled in by the owner in CloudForge |
 | `OPENAI_API_KEY` (optional) | AI post images (GPT Image). Without it, template images only |
 | `JSEARCH_API_KEY` (optional) | Automatic job search (RapidAPI JSearch). Without it, jobs are added by pasting |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (optional) | Gmail sending from the user's own address (Settings → Email). Redirect URI to register in Google Cloud: `https://auto-link.abdocloud.com/api/integrations/google/callback`. See `docs/GMAIL_SETUP.md` |
 
 **First start:**
 1. Open `https://auto-link.abdocloud.com/setup`.

@@ -19,6 +19,7 @@ export type EnvGroup =
   | "Background Jobs"
   | "Optional OpenAI (post images)"
   | "Optional job search (JSearch)"
+  | "Optional Google (Gmail)"
   | "Optional Apify Integration"
   | "Optional Publora Integration"
   | "Scheduled Jobs Security"
@@ -230,6 +231,33 @@ export const ENV_SPECS: EnvVarSpec[] = [
     validate: minLength(20),
   },
   {
+    name: "GOOGLE_CLIENT_ID",
+    group: "Optional Google (Gmail)",
+    requirement: "optional",
+    secret: false,
+    feature: "Settings → Email: send emails from your own Gmail (applications, follow-ups). Without it, email sending is off.",
+    description: "OAuth 2.0 Client ID (Web application) from Google Cloud Console → APIs & Services → Credentials. Enable the Gmail API.",
+    validate: minLength(20),
+  },
+  {
+    name: "GOOGLE_CLIENT_SECRET",
+    group: "Optional Google (Gmail)",
+    requirement: "optional",
+    secret: true,
+    feature: "Gmail connection (token exchange)",
+    description: "Client secret of the same Google OAuth client.",
+    validate: minLength(10),
+  },
+  {
+    name: "GOOGLE_REDIRECT_URI",
+    group: "Optional Google (Gmail)",
+    requirement: "optional",
+    secret: false,
+    feature: "Gmail OAuth callback",
+    description: "Defaults to <APP_URL>/api/integrations/google/callback. Must exactly match an Authorized redirect URI of the Google OAuth client.",
+    validate: isUrl,
+  },
+  {
     name: "APIFY_TOKEN",
     group: "Optional Apify Integration",
     requirement: "optional",
@@ -403,6 +431,7 @@ export const features = {
   cron: () => Boolean(raw("CRON_SECRET")),
   openaiImages: () => Boolean(raw("OPENAI_API_KEY") || raw("OPENAI_KEY")),
   jobSearch: () => Boolean(raw("JSEARCH_API_KEY")),
+  google: () => Boolean(raw("GOOGLE_CLIENT_ID") && raw("GOOGLE_CLIENT_SECRET")),
 };
 
 export const appUrlSchema = z.string().url();

@@ -2365,3 +2365,15 @@ Since 2026-11-23 the app is also an **MCP server** for AI agents, and it serves 
 - **Shared resources:** all users share the server's provider keys (paid by the owner, each user with their own monthly AI budget) and the single LinkedIn developer app. The **LinkedIn callback URL is therefore the same for everyone** (`<APP_URL>/api/integrations/linkedin/callback`). Each person connects their own LinkedIn profile, and one LinkedIn account can belong to only one app user.
 - **More detail:** [MULTI_USER.md](MULTI_USER.md).
 - **Scheduler:** the manual "process due jobs" button on Publishing now requires the owner or an admin, because it runs every user's due jobs.
+
+**Email (Gmail)**
+- **Page:** **Settings → Email (Gmail)** (`/settings/email`). It connects the user's own Gmail through Google OAuth. Scopes: `openid email profile` and `gmail.send`, which is send-only and cannot read mail.
+- **Tokens:** stored encrypted in `ConnectedAccount` / `OAuthCredential` (provider `GOOGLE`). They refresh automatically. **Disconnect** revokes them at Google.
+- **Sending:** emails leave through the Gmail API (`src/services/email.ts`) and appear in the user's Gmail Sent folder. Each one is logged in `EmailMessage` (status, linked job or person, `sentBy` USER or AGENT) and audited (`email.sent` / `email.failed`, domains only).
+- **Where to send from:**
+  - **Email my application** on a job: cover letter prefilled, attachments, optional *mark Applied*;
+  - **Send email** on a person;
+  - **Send me a test email**;
+  - the MCP tool `send_email`. It needs the token scope `email` and the policy `SEND_EMAIL` set to Automatic (the default is Manual only).
+- **Limits:** 30 emails per hour and 200 per day per user, 20 recipients, 3.5 MB of attachments. `{{placeholders}}` block sending.
+- **Setup:** [GMAIL_SETUP.md](GMAIL_SETUP.md). Like LinkedIn, there is one Google OAuth client and one redirect URI (`<APP_URL>/api/integrations/google/callback`) for all users.

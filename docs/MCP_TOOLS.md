@@ -1,15 +1,16 @@
 # MCP tools reference
 
-> Generated from `src/lib/mcp/*` by `npm run docs:mcp` — do not edit by hand. Server `linkedin-career-assistant` v1.0.0, 55 tools. See [MCP.md](MCP.md) for setup and safety.
+> Generated from `src/lib/mcp/*` by `npm run docs:mcp` — do not edit by hand. Server `linkedin-career-assistant` v1.0.0, 57 tools. See [MCP.md](MCP.md) for setup and safety.
 
 ## Permissions (token scopes)
 
 | Scope | Meaning | Tools |
 |---|---|---|
-| `read` | See your posts, jobs, CV, voice, career facts, people and notifications. | 15 |
+| `read` | See your posts, jobs, CV, voice, career facts, people and notifications. | 16 |
 | `write` | Generate and edit drafts, images, your voice, career facts, CV, jobs, documents and people. AI calls count against your budget. | 35 |
 | `approve` | Approve a post version in your name, exactly like clicking Approve. | 1 |
 | `publish` | Publish now, schedule or unschedule approved posts on your LinkedIn profile, and switch Auto Publish. | 4 |
+| `email` | Send emails from your connected Gmail, e.g. an application to a recruiter. Also needs the "Send email" policy set to Automatic (it is Manual only by default). | 1 |
 
 ## Instructions sent to agents
 
@@ -22,12 +23,13 @@ What you can do, depending on the token's permissions:
 - Voice and career: get/update_voice_profile, build_voice_from_posts, list/save/delete_career_fact, get_linkedin_profile, update_linkedin_profile_text, analyze_profile.
 - Jobs: get_cv, set_cv, set_job_targets, search_jobs, add_job, list_jobs, get_job, score_jobs, write_tailored_cv, write_cover_letter, prepare_interview, set_job_stage, update_job_notes.
 - Engagement: suggest_comments, suggest_replies, draft_connection_note, list/get/save_person, set_person_status, log_interaction.
+- Email (needs "email"): send_email from the owner's own Gmail (e.g. an application with the tailored CV attached), list_emails.
 
 Rules:
 - Never invent facts about the owner (results, numbers, employers, dates). Use their career facts and CV; ask the owner when something is missing.
 - Approval is bound to the exact version: any edit or image change after approval requires approving again.
 - LinkedIn does not allow apps to comment, reply, send messages or invitations, or edit a profile: those tools return drafts to post by hand.
-- The app cannot submit job applications to employers: apply on the employer's site (applyUrl), then record it with set_job_stage APPLIED.
+- Job applications: apply on the employer's site (applyUrl), or by email with send_email when the ad gives an address (jobId + markApplied records it). Never send an email the owner did not ask for.
 - AI tools use the owner's monthly AI budget; publishing is visible to their whole network. Prefer asking the owner before publishing.
 ```
 
@@ -90,6 +92,8 @@ Rules:
 | [`save_person`](#save_person) | write | Add or update a person |
 | [`set_person_status`](#set_person_status) | write | Change a person's status |
 | [`log_interaction`](#log_interaction) | write | Log an interaction with a person |
+| [`send_email`](#send_email) | email | Send an email from my Gmail |
+| [`list_emails`](#list_emails) | read | Emails sent from the app |
 
 ### get_account
 
@@ -725,3 +729,33 @@ Add a dated note to a person's history (a call, a message you sent, a meeting).
 | `personId` | string | yes | length 1–64 |
 | `note` | string | yes | length 1–2000 |
 | `on` | string \| null | no | pattern `^\d{4}-\d{2}-\d{2}$` |
+
+### send_email
+
+**Send an email from my Gmail** · scope `email` · policy `SEND_EMAIL` · acts on LinkedIn
+
+Send an email from the owner's connected Gmail (it appears in their Sent folder, as if they wrote it). Use it for applications and follow-ups the owner asked for; never invent facts and fill every {{placeholder}} first. Link it to a job (jobId, optionally markApplied) or a person (personId). Attachments: base64 content, 3.5 MB in total. Needs Gmail connected (Settings → Email), the token's Email permission, and the owner's "Send email" policy on Automatic.
+
+| Argument | Type | Required | Limits / default |
+|---|---|---|---|
+| `to` | string[] | yes | 1–20 items |
+| `cc` | string[] | no | 0–20 items |
+| `bcc` | string[] | no | 0–20 items |
+| `subject` | string | yes | length 1–300 |
+| `body` | string | yes | length 1–50000 |
+| `jobId` | string | no | length 1–64 |
+| `markApplied` | boolean | no | default false |
+| `personId` | string | no | length 1–64 |
+| `attachments` | { filename: string, mimeType: string, contentBase64: string }[] | no | 0–10 items |
+
+### list_emails
+
+**Emails sent from the app** · scope `read` · read-only
+
+Emails sent through the app (by the owner or an agent), newest first, optionally for one job or one person.
+
+| Argument | Type | Required | Limits / default |
+|---|---|---|---|
+| `jobId` | string | no | length 1–64 |
+| `personId` | string | no | length 1–64 |
+| `limit` | integer | no | 1–100, default 20 |

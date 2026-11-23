@@ -7,6 +7,7 @@ import { AppError } from "@/lib/errors";
 import { approve, requestApproval } from "@/services/approvals";
 import { CONTENT_FILTERS, generateContentPost, getContentSettings, getToday, listContentFeed, setAutoPublish, updateDailySettings } from "@/services/content";
 import { cancelScheduledPost, schedulePost } from "@/services/jobs";
+import { getGoogleStatus } from "@/services/google-connection";
 import { getConnectionStatus } from "@/services/linkedin-connection";
 import { listNotifications, markNotificationsRead } from "@/services/notifications";
 import { generatePostImage, removePostImage } from "@/services/post-images";
@@ -56,16 +57,18 @@ export const CONTENT_TOOLS = [
     scope: "read",
     input: {},
     async run(ctx) {
-      const [user, settings, linkedin, today] = await Promise.all([
+      const [user, settings, linkedin, today, gmail] = await Promise.all([
         db.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { name: true, email: true, role: true } }),
         getSettings(ctx.userId),
         getConnectionStatus(ctx.userId),
         getToday(ctx.userId),
+        getGoogleStatus(ctx.userId),
       ]);
       return {
         user,
         settings: { timezone: settings.timezone, defaultLanguage: settings.defaultLanguage, defaultTone: settings.defaultTone, linkedinHandle: settings.linkedinHandle, monthlyAiBudgetUsd: settings.monthlyAiBudgetUsd },
         linkedin: { connected: linkedin.connected, canPublish: linkedin.canPublish, displayName: linkedin.displayName, status: linkedin.status, daysLeft: linkedin.daysLeft },
+        gmail: { connected: gmail.connected, canSend: gmail.canSend, email: gmail.email },
         token: { name: ctx.tokenName, scopes: ctx.scopes },
         today,
       };

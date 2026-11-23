@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 import { createTokenAction, revokeTokenAction } from "./actions";
 
-type Scope = "read" | "write" | "approve" | "publish";
+type Scope = "read" | "write" | "approve" | "publish" | "email";
 
 interface TokenRow {
   id: string;
@@ -68,7 +68,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
   });
   const revoke = useServerAction(revokeTokenAction);
   const toggle = (s: Scope, on: boolean) => setChosen((cur) => (on ? [...new Set([...cur, s])] : cur.filter((x) => x !== s || x === "read")));
-  const risky = chosen.includes("publish") || chosen.includes("approve");
+  const risky = chosen.includes("publish") || chosen.includes("approve") || chosen.includes("email");
   const placeholder = snippets(endpoint, "<your token>");
 
   return (
@@ -128,7 +128,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
                 <Checkbox checked={chosen.includes(s.id)} disabled={s.id === "read"} onCheckedChange={(v) => toggle(s.id, v === true)} className="mt-0.5" />
                 <span className="text-sm">
                   <span className="font-medium">{s.label}</span>
-                  {s.id === "publish" || s.id === "approve" ? (
+                  {s.id === "publish" || s.id === "approve" || s.id === "email" ? (
                     <Badge variant="outline" className="ms-2 border-amber-300 text-amber-700 dark:text-amber-300">
                       sensitive
                     </Badge>
@@ -141,10 +141,15 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
           {risky ? (
             <Alert>
               <ShieldAlert />
-              <AlertTitle>This agent can act on LinkedIn in your name</AlertTitle>
+              <AlertTitle>This agent can act in your name</AlertTitle>
               <AlertDescription>
-                With {chosen.includes("approve") && chosen.includes("publish") ? "Approve and Publish" : chosen.includes("publish") ? "Publish" : "Approve"}, an agent can{" "}
-                {chosen.includes("approve") && chosen.includes("publish") ? "approve and publish posts without you clicking anything" : chosen.includes("publish") ? "publish or schedule posts you approved" : "approve posts in your name"}. Every call is recorded in the audit log; revoke the token at any time.
+                <ul className="list-disc ps-4">
+                  {chosen.includes("approve") && chosen.includes("publish") ? <li>It can approve and publish LinkedIn posts without you clicking anything.</li> : null}
+                  {chosen.includes("publish") && !chosen.includes("approve") ? <li>It can publish or schedule posts you approved.</li> : null}
+                  {chosen.includes("approve") && !chosen.includes("publish") ? <li>It can approve posts in your name.</li> : null}
+                  {chosen.includes("email") ? <li>It can send emails from your Gmail once the &quot;Send email&quot; policy is set to Automatic.</li> : null}
+                </ul>
+                Every call is recorded in the audit log; revoke the token at any time.
               </AlertDescription>
             </Alert>
           ) : null}
@@ -173,7 +178,7 @@ export function AgentsContent({ endpoint, tokens, scopes }: { endpoint: string; 
                   <code className="font-mono text-xs text-muted-foreground">{t.prefix}…</code>
                   <span className="flex flex-wrap gap-1">
                     {t.scopes.map((s) => (
-                      <Badge key={s} variant={s === "publish" || s === "approve" ? "default" : "secondary"}>
+                      <Badge key={s} variant={s === "publish" || s === "approve" || s === "email" ? "default" : "secondary"}>
                         {s}
                       </Badge>
                     ))}

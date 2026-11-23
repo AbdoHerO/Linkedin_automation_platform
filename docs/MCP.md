@@ -5,7 +5,7 @@ The app is also an **MCP server** (Model Context Protocol). An AI agent you trus
 - Endpoint: `https://<your-domain>/api/mcp`, for example `https://auto-link.abdocloud.com/api/mcp`.
 - Transport: Streamable HTTP, stateless, JSON responses (MCP spec 2025-06-18; SDK `@modelcontextprotocol/sdk` 1.32.2).
 - Authentication: `Authorization: Bearer alk_…`, a **personal access token** you create in **Settings → AI agents (MCP)**.
-- Tools: 55. The full, generated list with every argument is in [MCP_TOOLS.md](MCP_TOOLS.md) (`npm run docs:mcp`).
+- Tools: 57. The full, generated list with every argument is in [MCP_TOOLS.md](MCP_TOOLS.md) (`npm run docs:mcp`).
 - Code:
   - `src/app/api/mcp/route.ts`: the route.
   - `src/lib/mcp/`: the tools.
@@ -23,6 +23,7 @@ The app is also an **MCP server** (Model Context Protocol). An AI agent you trus
 | `write` | Generate and edit drafts, images, voice, career facts, CV, job targets, job documents, people. AI calls use your monthly AI budget | 35 |
 | `approve` (sensitive) | Approve a post version in your name, like clicking **Approve** | 1 |
 | `publish` (sensitive) | Publish now, schedule, unschedule approved posts on your LinkedIn profile, switch **Auto Publish** | 4 |
+| `email` (sensitive) | Send email from your connected Gmail (`send_email`). Also needs the policy **Send email** on *Automatic*, which is *Manual only* by default | 1 |
 
 4. Choose an expiry: 30 days, 90 days, 1 year or never.
 5. **Copy the token now.** It is shown once. Only a SHA-256 hash is stored.
@@ -94,6 +95,7 @@ The agent only **sees** the tools its scopes allow (`tools/list` is filtered), a
 | Application documents | `write_tailored_cv`, `write_cover_letter`, `prepare_interview`, `save_job_document` |
 | Engagement (drafts) | `suggest_comments`, `list_comment_drafts`, `mark_comment_posted`, `suggest_replies`, `mark_reply_posted`, `draft_connection_note`, `list_message_drafts`, `mark_message_sent` |
 | People | `list_people`, `get_person`, `save_person`, `set_person_status`, `log_interaction` |
+| Email | `send_email` (scope `email`, policy `SEND_EMAIL`), `list_emails` |
 
 ### Typical workflows
 
@@ -119,7 +121,7 @@ The agent only **sees** the tools its scopes allow (`tools/list` is filtered), a
 1. `search_jobs` or `add_job` (the ad text, or a public link), then `list_jobs` sorted by score.
 2. `get_job` returns the match analysis, the missing keywords and the `applyUrl`.
 3. `write_tailored_cv`, `write_cover_letter`, and optionally `prepare_interview`.
-4. **The application itself is sent on the employer's site** (by you, or by your agent with its own browser tools). No API can send a job application, and this app never contacts employers.
+4. **Send the application.** Either apply on the employer's site (by you, or by your agent with its own browser tools), or, when the ad gives an email address, use `send_email` with `{ to, subject, body, attachments: [{ filename: "CV.pdf", contentBase64 }], jobId, markApplied: true }`. The email leaves from your own Gmail (see [GMAIL_SETUP.md](GMAIL_SETUP.md)).
 5. `set_job_stage` with `{ stage: "APPLIED" }` (the date is recorded), then `update_job_notes`. Later, `set_job_stage` to `INTERVIEW` / `OFFER` / `REJECTED`.
 
 ## 4. Safety rules (enforced by the server, not by the agent)

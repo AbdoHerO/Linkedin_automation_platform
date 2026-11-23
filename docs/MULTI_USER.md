@@ -29,12 +29,13 @@ The owner account can't be disabled, and admins can't act on the owner or on oth
 | Private to each user | Shared by everyone on the server |
 |---|---|
 | Posts, versions, approvals, schedules, images | The server's **AI keys** (Claude `ANTHROPIC_API_KEY`, OpenAI images, JSearch): **you pay** for everyone's usage. Each user has a monthly AI budget in their Settings → General |
-| LinkedIn connection and tokens (one LinkedIn account per app user, enforced) | The **LinkedIn developer app** (`LINKEDIN_CLIENT_ID` / `SECRET`) and its **callback URL** |
+| LinkedIn connection and tokens (one LinkedIn account per app user, enforced) | The **LinkedIn developer app** (`LINKEDIN_CLIENT_ID` / `SECRET`) and its **callback URL**; the **Google OAuth client** for Gmail (`GOOGLE_CLIENT_ID` / `SECRET`) and its redirect URI |
 | CV, job targets, jobs, cover letters, interview prep | The domain, the database server, the scheduler |
 | Voice profile, career facts, profile analyses |  |
 | People, comment/reply/message drafts | |
 | Notifications, policies, AI usage, audit log | |
 | AI agent (MCP) tokens | |
+| Gmail connection and the emails sent from it | |
 
 Isolation is enforced in the data layer: every query is scoped to the signed-in user (or to the token's owner for MCP). The integration tests `ownership-and-limits`, `mcp` and `user-admin` check it. Admins see counts on the Users page, never other people's content.
 

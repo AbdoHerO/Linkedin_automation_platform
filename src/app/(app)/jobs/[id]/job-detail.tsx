@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, ExternalLink, Gauge, LoaderCircle, MapPin, Save, Trash2, Wallet, X } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, ExternalLink, Gauge, LoaderCircle, Mail, MapPin, Paperclip, Save, Trash2, Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { DateTime } from "@/components/app/date-time";
+import { ComposeEmailButton, markdownToEmailText } from "@/components/email/compose-email";
 import { ScoreBadge } from "@/components/jobs/score-badge";
 import {
   AlertDialog,
@@ -54,9 +55,40 @@ export interface JobDetailView {
   tailoredCv: string | null;
   coverLetter: string | null;
   interviewPrep: InterviewPrepRecord | null;
+  emails: Array<{ id: string; to: string[]; subject: string; status: "SENT" | "FAILED"; createdAt: string; attachments: string[] }>;
 }
 
-export function JobDetail({ job, hasCv, aiConfigured, defaultLanguage }: { job: JobDetailView; hasCv: boolean; aiConfigured: boolean; defaultLanguage: string }) {
+/** Subject and body to start an application email from (the cover letter when written). */
+function applicationDraft(job: JobDetailView, language: string, ownerName: string) {
+  const fr = language === "FR";
+  const subject = fr ? `Candidature : ${job.title}${job.company ? ` — ${job.company}` : ""}` : `Application: ${job.title}${job.company ? ` — ${job.company}` : ""}`;
+  const body = job.coverLetter
+    ? markdownToEmailText(job.coverLetter)
+    : fr
+      ? `Bonjour,
+
+Je vous adresse ma candidature pour le poste de ${job.title}. Vous trouverez mon CV en pièce jointe.
+
+{{une ou deux phrases sur ce que vous apportez}}
+
+Je serais heureux·se d'en parler avec vous.
+
+Cordialement,
+${ownerName}`
+      : `Hello,
+
+Please find attached my application for the ${job.title} role.
+
+{{one or two sentences on what you bring}}
+
+I would be glad to talk.
+
+Best regards,
+${ownerName}`;
+  return { subject, body };
+}
+
+export function JobDetail({ job, hasCv, aiConfigured, defaultLanguage, gmail }: { job: JobDetailView; hasCv: boolean; aiConfigured: boolean; defaultLanguage: string; gmail: { fromEmail: string | null; ownerName: string } }) {
   const facts = [
     job.company ? { icon: Building2, text: job.company } : null,
     job.location ? { icon: MapPin, text: job.location } : null,
@@ -100,6 +132,14 @@ export function JobDetail({ job, hasCv, aiConfigured, defaultLanguage }: { job: 
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
+            <ComposeEmailButton
+              fromEmail={gmail.fromEmail}
+              defaults={applicationDraft(job, defaultLanguage, gmail.ownerName)}
+              jobId={job.id}
+              offerMarkApplied
+              label="Email my application"
+              variant="default"
+            />
             {job.applyUrl ? (
               <Button asChild variant="outline">
                 <a href={job.applyUrl} target="_blank" rel="noopener noreferrer nofollow">
@@ -275,7 +315,7 @@ function TrackerCard({ job }: { job: JobDetailView }) {
     <Card>
       <CardHeader>
         <CardTitle>Application tracker</CardTitle>
-        <CardDescription>Only for you: nothing is sent to the employer.</CardDescription>
+        <CardDescription>Only for you: nothing is sent to the employer unless you send an email yourself.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-2">
@@ -323,6 +363,30 @@ function TrackerCard({ job }: { job: JobDetailView }) {
             {save.pending ? <LoaderCircle className="animate-spin" /> : <Save />} Save notes
           </Button>
         </form>
+
+        {job.emails.length ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Emails sent</p>
+            <ul className="space-y-2">
+              {job.emails.map((e) => (
+                <li key={e.id} className="rounded-lg border p-2.5 text-xs">
+                  <p className="flex items-center gap-1.5 font-medium">
+                    <Mail className="size-3.5 text-primary" /> {e.subject}
+                    {e.status === "FAILED" ? <span className="text-destructive">(failed)</span> : null}
+                  </p>
+                  <p className="mt-0.5 text-muted-foreground">
+                    To {e.to.join(", ")} · <DateTime value={e.createdAt} format="datetime" />
+                  </p>
+                  {e.attachments.length ? (
+                    <p className="mt-0.5 flex items-center gap-1 text-muted-foreground">
+                      <Paperclip className="size-3" /> {e.attachments.join(", ")}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         <AlertDialog>
           <AlertDialogTrigger asChild>

@@ -126,6 +126,15 @@ export const POLICY_DEFINITIONS: PolicyDefinition[] = [
     external: false,
   },
   {
+    action: "SEND_EMAIL",
+    label: "Send email (Gmail)",
+    description:
+      "Emails sent from your own Gmail (Settings → Email). You can always send one yourself after reviewing it. Manual only (default) keeps AI agents from sending; Automatic lets an agent whose token has the Email permission send in your name.",
+    defaultMode: "MANUAL_ONLY",
+    allowedModes: ["MANUAL_ONLY", "AUTOMATIC", "DISABLED"],
+    external: true,
+  },
+  {
     action: "GENERATE_ANALYTICS",
     label: "Generate analytics",
     description: "Reports from data that is actually available (manual imports, app records).",

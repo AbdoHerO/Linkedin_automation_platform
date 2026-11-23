@@ -400,6 +400,8 @@ enum ActorType {
 
 enum Provider {
   LINKEDIN
+  /// Gmail: send email from the user's own address (scope gmail.send only).
+  GOOGLE
 }
 
 enum AccountType {
@@ -449,6 +451,7 @@ enum PolicyAction {
   LIKE_CONTENT
   IMPORT_LEAD
   GENERATE_ANALYTICS
+  SEND_EMAIL
 }
 
 enum PolicyMode {
@@ -552,6 +555,7 @@ model User {
   careerProfile       CareerProfile?
   jobs                JobOpportunity[]
   apiTokens           ApiToken[]
+  emailMessages       EmailMessage[]
   invitesSent         UserInvite[]             @relation("InvitesSent")
 }
 
@@ -1326,6 +1330,8 @@ model Lead {
   messageDrafts MessageDraft[]
   conversations ConversationImport[]
 
+  emails EmailMessage[]
+
   @@unique([userId, linkedinUrl])
   @@index([userId, status])
   @@index([userId, followUpAt])
@@ -1770,6 +1776,43 @@ model JobOpportunity {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  emails EmailMessage[]
+
   @@unique([userId, source, externalId])
   @@index([userId, stage])
+}
+
+enum EmailStatus {
+  SENT
+  FAILED
+}
+
+/// An email sent from the user's own Gmail (Settings → Email). It is also in their Gmail "Sent" folder.
+model EmailMessage {
+  id              String      @id @default(cuid())
+  userId          String
+  fromEmail       String
+  to              String[]
+  cc              String[]
+  bcc             String[]
+  subject         String
+  body            String
+  attachmentNames String[]
+  status          EmailStatus
+  gmailMessageId  String?
+  gmailThreadId   String?
+  error           String?
+  /// USER (sent from the app) or AGENT (sent by an AI agent through the MCP server).
+  sentBy          ActorType   @default(USER)
+  jobId           String?
+  leadId          String?
+  createdAt       DateTime    @default(now())
+
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  JobOpportunity? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  lead Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([jobId])
+  @@index([leadId])
 }

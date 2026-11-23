@@ -88,7 +88,7 @@ describe("MCP tools", () => {
     expect(readTools).not.toContain("create_post");
     expect(readTools).not.toContain("publish_post_now");
 
-    const full = await tokenFor(user.id, ["read", "write", "approve", "publish"]);
+    const full = await tokenFor(user.id, ["read", "write", "approve", "publish", "email"]);
     const allTools = (await rpc(full, "tools/list")).body.result.tools as Array<{ name: string; inputSchema: { type: string } }>;
     expect(allTools.map((t) => t.name).sort()).toEqual(MCP_TOOLS.map((t) => t.name).sort());
     expect(allTools.every((t) => t.inputSchema.type === "object")).toBe(true);

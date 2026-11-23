@@ -48,6 +48,7 @@ Upload or paste your CV once; set what you're looking for (roles, places, remote
 ## Settings
 Language and timezone of your posts, monthly AI budget, and the LinkedIn connection. Technical options (AI model, publishing API, policies, system & audit) are folded under *Advanced* — you normally never need them.
 - **AI agents (MCP)**: create a token so an AI agent (Claude Code, Claude Desktop, Cursor…) can work in your account — write and publish posts, update your voice and career facts, manage your CV and applications. Choose its permissions (read, write, approve, publish), copy it once, revoke it any time. See [MCP.md](MCP.md).
+- **Email (Gmail)**: connect your Gmail (send-only permission) and send emails from your own address — **Email my application** on a job (cover letter prefilled, attach your CV, the job is marked Applied), **Send email** on a person in People. Sent emails appear in your Gmail Sent folder. Setup: [GMAIL_SETUP.md](GMAIL_SETUP.md).
 - **Users** (owner and admins): invite other people with a one-time link; each gets a private workspace and connects their own LinkedIn. See [MULTI_USER.md](MULTI_USER.md).
 
 ## Arabic and Darija

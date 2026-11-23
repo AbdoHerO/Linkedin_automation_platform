@@ -10,7 +10,7 @@ import { AppError, notFound } from "@/lib/errors";
  * user, limited by its scopes. Only a SHA-256 hash is stored (tokens are 256-bit random, so a fast hash is enough);
  * the plain token is returned once, at creation.
  */
-export const TOKEN_SCOPES = ["read", "write", "approve", "publish"] as const;
+export const TOKEN_SCOPES = ["read", "write", "approve", "publish", "email"] as const;
 export type TokenScope = (typeof TOKEN_SCOPES)[number];
 
 export const SCOPE_INFO: Record<TokenScope, { label: string; description: string }> = {
@@ -18,6 +18,7 @@ export const SCOPE_INFO: Record<TokenScope, { label: string; description: string
   write: { label: "Write", description: "Generate and edit drafts, images, your voice, career facts, CV, jobs, documents and people. AI calls count against your budget." },
   approve: { label: "Approve posts", description: "Approve a post version in your name, exactly like clicking Approve." },
   publish: { label: "Publish on LinkedIn", description: "Publish now, schedule or unschedule approved posts on your LinkedIn profile, and switch Auto Publish." },
+  email: { label: "Send email (Gmail)", description: "Send emails from your connected Gmail, e.g. an application to a recruiter. Also needs the \"Send email\" policy set to Automatic (it is Manual only by default)." },
 };
 
 export const TOKEN_PREFIX = "alk_";

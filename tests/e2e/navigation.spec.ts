@@ -34,6 +34,7 @@ const ROUTES = [
   "/settings/advocacy",
   "/settings/system",
   "/settings/agents",
+  "/settings/email",
   "/settings/users",
   "/analytics",
   "/automations",

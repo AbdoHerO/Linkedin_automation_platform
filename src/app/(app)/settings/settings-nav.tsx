@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/settings", label: "General" },
   { href: "/integrations", label: "LinkedIn connection" },
+  { href: "/settings/email", label: "Email (Gmail)" },
   { href: "/settings/agents", label: "AI agents (MCP)" },
   { href: "/settings/users", label: "Users" },
   { href: "/settings/policies", label: "Advanced: policies" },

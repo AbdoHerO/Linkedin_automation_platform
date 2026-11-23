@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { PageHeader } from "@/components/app/states";
+import { ComposeEmailButton } from "@/components/email/compose-email";
 import { StatusBadge, humanizeEnum } from "@/components/app/status-badge";
 import { connectionNoteHref, formatDateTime, formatDay, leadToFormValues, sourceLabel, statusLabel } from "@/components/leads/constants";
 import { LeadHeaderActions, LogInteractionForm, SummarizeLeadButton } from "@/components/leads/lead-detail-actions";
@@ -14,6 +15,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
+import { getGoogleStatus } from "@/services/google-connection";
 import { getLead, listLeadTags } from "@/services/leads";
 
 interface SuggestedAction {
@@ -57,7 +59,7 @@ export async function PersonDetailContent({ params }: { params: PageProps<"/enga
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   }
-  const tags = await listLeadTags(user.id);
+  const [tags, gmail] = await Promise.all([listLeadTags(user.id), getGoogleStatus(user.id)]);
   const details = (lead.aiSuggestedActions ?? null) as AiDetails | null;
   const subtitle = [lead.jobTitle, lead.company].filter(Boolean).join(" · ");
 
@@ -83,6 +85,11 @@ export async function PersonDetailContent({ params }: { params: PageProps<"/enga
                 <Send /> Write connection note
               </Link>
             </Button>
+            <ComposeEmailButton fromEmail={gmail.canSend ? gmail.email : null} leadId={lead.id} defaults={{ body: `Bonjour ${lead.fullName.split(" ")[0]},
+
+
+
+${user.name}` }} />
             <LeadHeaderActions
               leadId={lead.id}
               name={lead.fullName}
