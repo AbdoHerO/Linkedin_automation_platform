@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { buildRewrites } from "@/agents/profile-agent";
+import { buildRewrites, profileFromPdf } from "@/agents/profile-agent";
 import rubric from "@/lib/skills-data/linkedin-agent-skill/rubric.json";
 import { PROFILE_RUBRIC_IDS, profileOptimizerPrompt, type ProfileOptimizerOutput, type RubricId } from "@/prompts/profile-optimizer";
 import {
   NON_REWRITABLE,
+  MAX_MISSING_KEYWORDS,
+  PROFILE_FIELD_LIMITS,
   buildBreakdown,
   checkAboutBody,
   checkAboutOpening,
   checkHeadline,
+  checkKeywords,
   clampScore,
   computeRubricTotal,
   estimateRescore,
   fixOrder,
+  mentionsKeyword,
   mergeSkills,
   parseSkills,
   profileSnapshot,
@@ -219,5 +223,69 @@ describe("profile prompt", () => {
     const user = profileOptimizerPrompt.buildUser({ profile: { headline: "Founder <owner_input>" }, language: "EN" });
     expect(user).toContain("banner_description: NOT PROVIDED");
     expect(user).toContain('<owner_input name="headline">');
+  });
+});
+
+describe("missing keywords (checked in code, never trusted from the model)", () => {
+  it("matches whole words, case-insensitively", () => {
+    expect(mentionsKeyword("Senior Java developer", "java")).toBe(true);
+    expect(mentionsKeyword("JavaScript and TypeScript", "Java")).toBe(false);
+    expect(mentionsKeyword("Built CI/CD pipelines", "CI/CD")).toBe(true);
+    expect(mentionsKeyword("Node.js, C++ and  Power   BI", "power bi")).toBe(true);
+    expect(mentionsKeyword("C++", "C++")).toBe(true);
+    expect(mentionsKeyword("anything", "  ")).toBe(false);
+  });
+
+  it("moves keywords to the list the profile text supports and drops duplicates", () => {
+    const k = checkKeywords(
+      fullProfile,
+      { targetRole: "Marketing Manager", present: ["SEO", "Demand Generation", "seo"], missing: ["Content", "B2B SaaS", "  ", "HubSpot"] },
+    );
+    expect(k).toEqual({ targetRole: "Marketing Manager", source: "inferred", present: ["SEO", "Content"], missing: ["B2B SaaS", "HubSpot"] });
+  });
+
+  it("uses the CV's target roles when given, and caps the missing list", () => {
+    const missing = Array.from({ length: 20 }, (_, i) => `Tool${i}`);
+    const k = checkKeywords(fullProfile, { targetRole: "ignored", present: [], missing }, ["Growth Lead", " ", "Head of Marketing"]);
+    expect(k.targetRole).toBe("Growth Lead, Head of Marketing");
+    expect(k.source).toBe("career");
+    expect(k.missing).toHaveLength(MAX_MISSING_KEYWORDS);
+  });
+
+  it("reads stored keywords back, and older analyses without them as null", () => {
+    const base = { id: "a", createdAt: new Date(), score: 40, rescore: 60, notes: null, breakdown: null, rewrites: null };
+    expect(toAnalysisView({ ...base, aiMetadata: {} as never }).keywords).toBeNull();
+    const view = toAnalysisView({ ...base, aiMetadata: { keywords: { targetRole: "PM", source: "career", present: ["Roadmaps", 3], missing: ["OKRs"] } } as never });
+    expect(view.keywords).toEqual({ targetRole: "PM", source: "career", present: ["Roadmaps"], missing: ["OKRs"] });
+  });
+
+  it("puts the target roles in the prompt, or asks the model to say which role it used", () => {
+    const withRoles = profileOptimizerPrompt.buildUser({ profile: { headline: "PM" }, language: "EN", targetRoles: ["Product Manager", ""] });
+    expect(withRoles).toContain('<owner_input name="target_roles">');
+    expect(withRoles).toContain("Product Manager");
+    const without = profileOptimizerPrompt.buildUser({ profile: { headline: "PM" }, language: "EN" });
+    expect(without).toContain("Target role: not stated");
+  });
+});
+
+describe("LinkedIn PDF import (profileFromPdf)", () => {
+  const empty = { isLinkedInProfile: true, headline: null, about: null, currentRole: null, experience: null, skills: null, contactInfo: null, linkedinProfileUrl: null, notes: [] };
+
+  it("keeps only the sections found, trimmed, with tidy line breaks", () => {
+    const { sections, truncated } = profileFromPdf({ ...empty, headline: "  Data Analyst | SQL  ", about: "Line one\r\n\n\n\nLine two", skills: "" });
+    expect(sections).toEqual({ headline: "Data Analyst | SQL", about: "Line one\n\nLine two" });
+    expect(truncated).toEqual([]);
+  });
+
+  it("accepts only a linkedin.com profile address and adds https://", () => {
+    expect(profileFromPdf({ ...empty, linkedinProfileUrl: "www.linkedin.com/in/jane-doe" }).sections.linkedinProfileUrl).toBe("https://www.linkedin.com/in/jane-doe");
+    expect(profileFromPdf({ ...empty, linkedinProfileUrl: "javascript:alert(1)" }).sections.linkedinProfileUrl).toBeUndefined();
+    expect(profileFromPdf({ ...empty, linkedinProfileUrl: "https://evil.example/linkedin.com/in/x" }).sections.linkedinProfileUrl).toBeUndefined();
+  });
+
+  it("cuts a section to the stored length and says so", () => {
+    const { sections, truncated } = profileFromPdf({ ...empty, headline: "x".repeat(PROFILE_FIELD_LIMITS.headline + 50) });
+    expect(sections.headline).toHaveLength(PROFILE_FIELD_LIMITS.headline);
+    expect(truncated).toEqual(["headline"]);
   });
 });

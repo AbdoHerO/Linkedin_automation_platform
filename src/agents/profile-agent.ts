@@ -6,26 +6,34 @@ import { aiMetadata } from "@/lib/ai/anthropic-client";
 import { runPrompt } from "@/lib/ai/prompt-manager";
 import { assertMaxLength } from "@/lib/ai/untrusted";
 import { buildVoiceContext } from "@/lib/ai/voice-context";
+import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { profileOptimizerPrompt, type ProfileOptimizerOutput } from "@/prompts/profile-optimizer";
+import { profilePdfReaderPrompt, type ProfilePdfReaderOutput } from "@/prompts/profile-pdf-reader";
 import { assertPolicyAllows } from "@/services/policies";
 import {
+  PROFILE_FIELD_LIMITS,
   buildBreakdown,
   checkAboutBody,
   checkAboutOpening,
   checkHeadline,
+  checkKeywords,
   computeRubricTotal,
   createProfileAnalysis,
+  discardProfilePdf,
   estimateRescore,
   fixOrder,
+  getCareerTargetRoles,
   getProfile,
   mergeSkills,
   parseSkills,
   profileSnapshot,
   type ProfileBreakdownRecord,
+  type ProfileField,
   type ProfileRewrites,
 } from "@/services/profile";
+import { loadPdfSource } from "@/services/repurpose";
 
 import { detectorSummary, runDeterministicHumanizer, type AgentContext } from "./content-agent";
 
@@ -143,14 +151,20 @@ export async function optimizeProfile(ctx: AgentContext, opts: { language?: Cont
   }
   assertMaxLength("Profile", Object.values(snapshot).join("\n"), 40_000);
 
-  const [settings, owner] = await Promise.all([
+  const [settings, owner, targetRoles] = await Promise.all([
     db.userSettings.findUnique({ where: { userId: ctx.userId }, select: { defaultLanguage: true } }),
     db.user.findUnique({ where: { id: ctx.userId }, select: { name: true } }),
+    getCareerTargetRoles(ctx.userId),
   ]);
   const language = opts.language ?? settings?.defaultLanguage ?? "EN";
   const context = await buildVoiceContext(ctx.userId);
-  const res = await runPrompt(profileOptimizerPrompt, { profile: snapshot, language, ownerName: owner?.name ?? null }, { userId: ctx.userId, context });
+  const res = await runPrompt(
+    profileOptimizerPrompt,
+    { profile: snapshot, language, ownerName: owner?.name ?? null, targetRoles },
+    { userId: ctx.userId, context },
+  );
   const out = res.data;
+  const keywords = checkKeywords(snapshot, out.keywords, targetRoles);
 
   const items = buildBreakdown(out.scores, snapshot);
   const score = computeRubricTotal(items);
@@ -160,13 +174,65 @@ export async function optimizeProfile(ctx: AgentContext, opts: { language?: Cont
   const meta = aiMetadata(res, { promptKey: profileOptimizerPrompt.key, promptVersion: profileOptimizerPrompt.version });
 
   const row = await createProfileAnalysis(ctx.userId, {
-    input: { profile: snapshot, language } as Prisma.InputJsonValue,
+    input: { profile: snapshot, language, targetRoles } as Prisma.InputJsonValue,
     score,
     breakdown: breakdown as unknown as Prisma.InputJsonValue,
     rewrites: rewrites as unknown as Prisma.InputJsonValue,
     rescore: rescore.total,
     notes: out.summary.trim() || null,
-    aiMetadata: { ...meta, needsInput: out.needsInput, notes: out.notes, language } as unknown as Prisma.InputJsonValue,
+    aiMetadata: { ...meta, needsInput: out.needsInput, notes: out.notes, language, keywords } as unknown as Prisma.InputJsonValue,
   });
-  return { analysisId: row.id, score, rescore: rescore.total };
+  return { analysisId: row.id, score, rescore: rescore.total, missingKeywords: keywords.missing.length };
+}
+
+/** Sections of LinkedIn's PDF export, mapped to the stored profile fields. */
+const PDF_FIELDS = ["headline", "about", "currentRole", "experience", "skills", "contactInfo", "linkedinProfileUrl"] as const satisfies ReadonlyArray<ProfileField>;
+export type PdfProfileField = (typeof PDF_FIELDS)[number];
+
+/** Cleans what Claude copied out of the PDF: trimmed, within the field limits, a valid profile URL or none. */
+export function profileFromPdf(out: ProfilePdfReaderOutput): { sections: Partial<Record<PdfProfileField, string>>; truncated: PdfProfileField[] } {
+  const sections: Partial<Record<PdfProfileField, string>> = {};
+  const truncated: PdfProfileField[] = [];
+  for (const field of PDF_FIELDS) {
+    let text = (out[field] ?? "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (field === "linkedinProfileUrl" && text) {
+      if (!/^https?:\/\//i.test(text)) text = `https://${text}`;
+      if (!/^https?:\/\/([a-z]+\.)?linkedin\.com\/\S+$/i.test(text)) text = "";
+    }
+    if (!text) continue;
+    if (text.length > PROFILE_FIELD_LIMITS[field]) {
+      text = text.slice(0, PROFILE_FIELD_LIMITS[field]).trimEnd();
+      truncated.push(field);
+    }
+    sections[field] = text;
+  }
+  return { sections, truncated };
+}
+
+/**
+ * "Upload LinkedIn's PDF": Claude copies the sections out of the owner's profile export. Nothing is
+ * rewritten or saved here (the owner reviews the text, then analyzes), and the file is deleted afterwards.
+ */
+export async function readProfilePdf(ctx: AgentContext, assetId: string) {
+  try {
+    await assertPolicyAllows(ctx.userId, "GENERATE_CONTENT", { automated: Boolean(ctx.automated) });
+    const pdf = await loadPdfSource(ctx.userId, assetId);
+    const res = await runPrompt(profilePdfReaderPrompt, null, {
+      userId: ctx.userId,
+      attachments: [{ kind: "pdf", base64: pdf.base64, title: pdf.fileName }],
+    });
+    if (!res.data.isLinkedInProfile) {
+      throw new AppError(
+        "VALIDATION",
+        "This PDF does not look like LinkedIn's profile export. On your LinkedIn profile, open More (or Resources), choose Save to PDF, then upload that file.",
+      );
+    }
+    const { sections, truncated } = profileFromPdf(res.data);
+    const fields = Object.keys(sections) as PdfProfileField[];
+    if (!fields.length) throw new AppError("VALIDATION", "No profile section could be read from this PDF. Paste your sections instead.");
+    await audit({ userId: ctx.userId, action: "profile.pdf_read", entityType: "UserProfile", metadata: { fields, truncated } });
+    return { sections, fields, truncated, notes: res.data.notes.slice(0, 5) };
+  } finally {
+    await discardProfilePdf(ctx.userId, assetId);
+  }
 }

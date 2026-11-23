@@ -73,6 +73,22 @@ function CopyBlock({ label, text, dir, meta }: { label: string; text: string; di
   );
 }
 
+/** Left column: the section as it is now (the text the owner gave), so it reads side by side with the suggestion. */
+function NowOnProfile({ text }: { text: string }) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Now on your profile</p>
+      {text.trim() ? (
+        <div dir="auto" className="content-text max-h-96 overflow-y-auto rounded-lg border border-dashed p-3 text-sm whitespace-pre-wrap text-muted-foreground">
+          {text}
+        </div>
+      ) : (
+        <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground italic">Not provided</p>
+      )}
+    </div>
+  );
+}
+
 /** Before/after for one stored section; accepting updates only the stored copy (never LinkedIn). */
 function Compare({
   section,
@@ -141,6 +157,8 @@ export function RewritesPanel({
   if (!r) return null;
 
   const lost = (rubric: string[]) => rubric.reduce((sum, id) => sum + (lostBy.get(id) ?? 0), 0);
+  const currentText = (key: SectionKey) =>
+    key === "positioning" ? [current.positioning, current.targetAudience].filter((t) => t.trim()).join("\n\n") : current[key];
   const ordered = [...SECTIONS].sort((a, b) => lost(b.rubric) - lost(a.rubric));
   const headline = r.headlineOptions[Math.min(choice, r.headlineOptions.length - 1)];
   const compare = { dir, accepting, onAccept };
@@ -289,10 +307,10 @@ export function RewritesPanel({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Rewrites, in fix-first order</h2>
+        <h2 className="text-lg font-semibold">Current vs suggested, in fix-first order</h2>
         <p className="text-sm text-muted-foreground">
-          Ordered by points lost. Each one is humanized and copy-ready; paste them into LinkedIn one at a time. Accepting a version only updates the copy stored here, so the next
-          score reflects it.
+          Ordered by points lost. Each suggestion is humanized and copy-ready: copy it, then paste it into LinkedIn yourself, one section at a time. Accepting a version only
+          updates the copy stored here, so the next analysis reflects it.
         </p>
       </div>
       {ordered.map((section, index) => {
@@ -314,7 +332,15 @@ export function RewritesPanel({
                 </CardDescription>
               ) : null}
             </CardHeader>
-            <CardContent>{render[section.key]}</CardContent>
+            <CardContent>
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <NowOnProfile text={currentText(section.key)} />
+                <div className="min-w-0 space-y-2">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Suggested</p>
+                  {render[section.key]}
+                </div>
+              </div>
+            </CardContent>
           </Card>
         );
       })}

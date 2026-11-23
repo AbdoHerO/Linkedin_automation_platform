@@ -66,6 +66,7 @@ const output: ProfileOptimizerOutput = {
     activity: { score: 10, note: "" },
     contact: { score: 6, note: "" },
   },
+  keywords: { targetRole: "Head of Growth", present: ["SEO", "Demand Generation"], missing: ["B2B SaaS", "Analytics"] },
   needsInput: [{ placeholder: "{{%}}", question: "By how much did CAC drop?" }],
   notes: [],
 };
@@ -113,12 +114,30 @@ describe("Profile Optimizer (mocked Claude, nothing sent to LinkedIn)", () => {
     expect(view.rewrites!.headlineOptions[2].text).not.toContain("—");
     expect(view.rewrites!.about.body).not.toMatch(/\bleverage\b/i);
     expect(view.needsInput[0].placeholder).toBe("{{%}}");
+    // keyword lists are checked against the pasted text: claimed-present but absent is dropped, "missing" but present moves
+    expect(view.keywords).toEqual({ targetRole: "Head of Growth", source: "inferred", present: ["SEO", "Analytics"], missing: ["B2B SaaS"] });
 
     expect(claude.calls[0].user).toContain("photo_description: NOT PROVIDED");
+    expect(claude.calls[0].user).toContain("Target role: not stated");
     expect(claude.calls[0].system).toContain("headline (Headline, max 12)");
     expect((await db.aIUsage.findFirstOrThrow({ where: { userId: user.id } })).feature).toBe("PROFILE_OPTIMIZER");
     expect(linkedin.calls).toHaveLength(0);
     expect(await db.auditLog.count({ where: { userId: user.id, action: "profile.analyzed" } })).toBe(1);
+  });
+
+  it("aims the keywords at the target roles of the CV analysis when there is one (read-only)", async () => {
+    const user = await createUser();
+    await saveProfile(user.id, pasted);
+    await db.careerProfile.create({ data: { userId: user.id, targetRoles: ["Growth Marketing Manager", "  ", "Head of Demand Generation"] } });
+    const claude = mockClaude(() => ({ parsed_output: output }));
+    restores.push(claude.restore);
+
+    const { analysisId, missingKeywords } = await optimizeProfile({ userId: user.id });
+    expect(missingKeywords).toBe(1);
+    expect(claude.calls[0].user).toContain("Growth Marketing Manager; Head of Demand Generation");
+    const view = toAnalysisView(await getProfileAnalysis(user.id, analysisId));
+    expect(view.keywords).toMatchObject({ targetRole: "Growth Marketing Manager, Head of Demand Generation", source: "career" });
+    expect((await db.careerProfile.findUniqueOrThrow({ where: { userId: user.id } })).targetRoles).toHaveLength(3);
   });
 
   it("accepting a rewrite updates only that stored section", async () => {
