@@ -52,6 +52,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
+
+import { approveNowAction } from "../../../content/actions";
 import type { DiffSegment } from "@/lib/text/diff";
 import { AUDIT_LABELS } from "@/lib/content/audit-criteria";
 
@@ -64,7 +66,6 @@ import {
   deleteAssetAction,
   duplicateAction,
   proposeHumanizeAction,
-  requestApprovalAction,
   restoreVersionAction,
   saveVersionAction,
   setFormatAction,
@@ -175,7 +176,7 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
     onSuccess: () => setProposal(null),
   });
   const runAudit = useServerAction(auditAction, { success: (d) => `Audit complete: ${d.overallScore}/100.` });
-  const askApproval = useServerAction(requestApprovalAction, { success: "Sent to the Approval Center." });
+  const askApproval = useServerAction(approveNowAction, { success: "Approved. Publish it now or schedule it." });
   const duplicate = useServerAction(duplicateAction, { success: "Duplicated.", onSuccess: (d) => router.push(`/studio/posts/${d.postId}`) });
   const restore = useServerAction(restoreVersionAction, { success: (d) => `Restored as version ${d.versionNumber}.` });
   const archive = useServerAction(archiveAction, { success: "Post archived.", onSuccess: () => router.push("/studio") });
@@ -220,8 +221,8 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
       {/* Header */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-1">
-          <Link href="/studio" className="text-xs text-muted-foreground hover:underline">
-            ← AI Content Studio
+          <Link href="/content" className="text-xs text-muted-foreground hover:underline">
+            ← Content
           </Link>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{post.title}</h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -246,14 +247,19 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
             </Button>
           ) : null}
           {!locked && !validApproval && !pendingApproval ? (
-            <PendingButton pending={askApproval.pending} disabled={dirty || placeholders.length > 0} onClick={() => askApproval.run({ postId: post.id })} title={dirty ? "Save your changes first" : undefined}>
-              <ShieldCheck /> Request approval
+            <PendingButton
+              pending={askApproval.pending}
+              disabled={dirty || placeholders.length > 0 || !post.current}
+              onClick={() => post.current && askApproval.run({ postId: post.id, versionId: post.current.id })}
+              title={dirty ? "Save your changes first" : placeholders.length ? "Fill in the missing facts first" : undefined}
+            >
+              <ShieldCheck /> Approve
             </PendingButton>
           ) : null}
           {pendingApproval || validApproval ? (
             <Button variant="outline" asChild>
-              <Link href={validApproval ? "/publishing" : `/approvals?focus=${pendingApproval?.id}`}>
-                <Send /> {validApproval ? (canPublish ? "Publish or schedule" : "Publishing") : "Open approval"}
+              <Link href={validApproval ? `/content?filter=ready#post-${post.id}` : `/content?filter=review#post-${post.id}`}>
+                <Send /> {validApproval ? (canPublish ? "Publish or schedule" : "Back to Content") : "Approve in Content"}
               </Link>
             </Button>
           ) : null}

@@ -35,7 +35,7 @@ async function recomputeVersionHash(postVersionId: string) {
 export async function requestApproval(
   userId: string,
   postId: string,
-  opts: { actor?: ActorType; workflowExecutionId?: string | null } = {},
+  opts: { actor?: ActorType; workflowExecutionId?: string | null; /** caller sends its own notification */ silent?: boolean } = {},
 ) {
   const actor = opts.actor ?? "USER";
   if (actor !== "USER") {
@@ -82,12 +82,12 @@ export async function requestApproval(
     );
     return created;
   });
-  if (actor !== "USER") {
+  if (actor !== "USER" && !opts.silent) {
     await notify(userId, {
       type: "APPROVAL_REQUIRED",
       title: "Draft ready for your approval",
       body: post.title,
-      link: `/approvals?focus=${approval.id}`,
+      link: `/content?filter=review#post-${postId}`,
     });
   }
   return approval;
@@ -97,6 +97,11 @@ export interface DecisionInput {
   note?: string | null;
   /** The version the owner was looking at when deciding (prevents approving unseen content). */
   expectedVersionId: string;
+  /**
+   * Set by the global Auto Publish switch: the post passed the owner's rules, nobody clicked. Recorded with no
+   * decider, the SYSTEM actor and an explicit note, so it is never mistaken for a manual approval.
+   */
+  auto?: boolean;
 }
 
 export async function approve(userId: string, approvalId: string, input: DecisionInput) {
@@ -125,14 +130,15 @@ export async function approve(userId: string, approvalId: string, input: Decisio
 
     const updated = await tx.approval.update({
       where: { id: approvalId },
-      data: { status: "APPROVED", decidedAt: new Date(), decidedById: userId, decisionNote: input.note ?? null },
+      data: { status: "APPROVED", decidedAt: new Date(), decidedById: input.auto ? null : userId, decisionNote: input.note ?? null },
     });
     await tx.post.update({ where: { id: approval.postId }, data: { status: "APPROVED" } });
     await tx.contentCalendarItem.updateMany({ where: { postId: approval.postId }, data: { status: "APPROVED" } });
     await audit(
       {
         userId,
-        action: "approval.approved",
+        actorType: input.auto ? "SYSTEM" : "USER",
+        action: input.auto ? "approval.auto_approved" : "approval.approved",
         entityType: "Approval",
         entityId: approvalId,
         metadata: { postId: approval.postId, postVersionId: approval.postVersionId, contentHash: approval.contentHash },

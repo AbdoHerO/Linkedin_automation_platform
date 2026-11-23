@@ -1,0 +1,163 @@
+"use client";
+
+import { ChevronDown, FileText, GalleryHorizontalEnd, Lightbulb, Repeat2, Sparkles, WandSparkles } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { isRtlLanguage, LanguageSelect } from "@/components/app/form-controls";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { useServerAction } from "@/hooks/use-server-action";
+
+import { CATEGORY_OPTIONS } from "../studio/generate-form";
+import { generateContentAction, generateImageAction } from "./actions";
+
+type ImageMode = "auto" | "template" | "ai";
+
+/**
+ * "Generate post": one primary action. Leave the idea empty and the AI picks from your plan, idea bank or topics.
+ * Two requests (text, then image) so each stays well under the proxy's time limit.
+ */
+export function GenerateBox({ defaultLanguage, defaultImageMode, aiImages, aiReady }: { defaultLanguage: string; defaultImageMode: string; aiImages: boolean; aiReady: boolean }) {
+  const router = useRouter();
+  const [idea, setIdea] = useState("");
+  const [language, setLanguage] = useState(defaultLanguage);
+  const [withImage, setWithImage] = useState(defaultImageMode !== "none");
+  const [imageMode, setImageMode] = useState<ImageMode>(defaultImageMode === "ai" && aiImages ? "ai" : defaultImageMode === "template" ? "template" : "auto");
+  const [length, setLength] = useState<"SHORT" | "MEDIUM" | "LONG">("MEDIUM");
+  const [category, setCategory] = useState("AUTO");
+  const [step, setStep] = useState<"idle" | "text" | "image">("idle");
+
+  const image = useServerAction(generateImageAction, {
+    success: (r) => r.note ?? (r.kind === "ai" ? "AI image added." : "Image added."),
+    onSuccess: () => setStep("idle"),
+    onError: () => setStep("idle"),
+  });
+  const text = useServerAction(generateContentAction, {
+    success: (r) => (r.needsInput ? `Draft ready — ${r.needsInput} fact(s) to fill in before approving.` : `Draft ready (idea from ${r.source}).`),
+    onSuccess: (r) => {
+      setIdea("");
+      router.push(`/content?filter=review#post-${r.postId}`);
+      if (withImage) {
+        setStep("image");
+        image.run({ postId: r.postId, mode: imageMode });
+      } else setStep("idle");
+    },
+    onError: () => setStep("idle"),
+  });
+
+  const busy = step !== "idle";
+  return (
+    <Card>
+      <CardContent className="space-y-4">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Sparkles className="size-4 text-primary" /> New post
+        </div>
+        <Textarea
+          value={idea}
+          onChange={(e) => setIdea(e.target.value)}
+          dir={isRtlLanguage(language) ? "rtl" : "ltr"}
+          rows={3}
+          maxLength={4000}
+          disabled={busy}
+          placeholder="What do you want to talk about? A result, a lesson, an opinion… Leave it empty and the AI picks from your plan, ideas or topics."
+        />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex items-center gap-2">
+            <Label className="text-muted-foreground">Language</Label>
+            <div className="w-40">
+              <LanguageSelect value={language} onValueChange={setLanguage} />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch id="with-image" checked={withImage} onCheckedChange={setWithImage} disabled={busy} />
+            <Label htmlFor="with-image">With an image</Label>
+          </div>
+          {withImage ? (
+            <Select value={imageMode} onValueChange={(v) => setImageMode(v as ImageMode)} disabled={busy}>
+              <SelectTrigger className="w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">AI picks the best style</SelectItem>
+                <SelectItem value="template">Template (text card)</SelectItem>
+                <SelectItem value="ai" disabled={!aiImages}>
+                  AI illustration{aiImages ? "" : " (needs OpenAI key)"}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          ) : null}
+        </div>
+        <Collapsible>
+          <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            <ChevronDown className="size-3.5" /> More options
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-3 flex flex-wrap gap-4">
+            <div className="flex items-center gap-2">
+              <Label className="text-muted-foreground">Length</Label>
+              <Select value={length} onValueChange={(v) => setLength(v as typeof length)}>
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="SHORT">Short</SelectItem>
+                  <SelectItem value="MEDIUM">Medium</SelectItem>
+                  <SelectItem value="LONG">Long</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label className="text-muted-foreground">Type</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="AUTO">Let the AI choose</SelectItem>
+                  {CATEGORY_OPTIONS.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <Link href="/repurpose" className="inline-flex items-center gap-1 hover:text-foreground">
+              <Repeat2 className="size-3.5" /> From an article or video
+            </Link>
+            <Link href="/carousels" className="inline-flex items-center gap-1 hover:text-foreground">
+              <GalleryHorizontalEnd className="size-3.5" /> Carousel (PDF)
+            </Link>
+            <Link href="/studio/hooks" className="inline-flex items-center gap-1 hover:text-foreground">
+              <Lightbulb className="size-3.5" /> Learn from a post I like
+            </Link>
+            <Link href="/planner" className="inline-flex items-center gap-1 hover:text-foreground">
+              <FileText className="size-3.5" /> Plan my week
+            </Link>
+          </div>
+          <Button
+            disabled={busy || !aiReady}
+            title={aiReady ? undefined : "The Claude API key is not configured on this server."}
+            onClick={() => {
+              setStep("text");
+              text.run({ idea, language: language as "EN" | "FR" | "AR" | "DARIJA", length, category: category === "AUTO" ? undefined : category });
+            }}
+          >
+            <WandSparkles />
+            {step === "text" ? "Writing your post… (about a minute)" : step === "image" ? "Making the image…" : "Generate post"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

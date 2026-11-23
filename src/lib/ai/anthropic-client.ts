@@ -102,7 +102,8 @@ async function recordUsage(entry: {
   }
 }
 
-async function enforceBudget(userId: string | null) {
+/** Rate limit + monthly budget check, shared by every paid AI call (Claude and post images). */
+export async function enforceBudget(userId: string | null) {
   if (!userId) return;
   await enforceRateLimit(`ai:${userId}`, LIMITS.ai.limit, LIMITS.ai.windowSeconds, "AI requests");
   const settings = await db.userSettings.findUnique({ where: { userId }, select: { monthlyAiBudgetUsd: true } });

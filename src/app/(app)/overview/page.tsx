@@ -1,21 +1,6 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { PageHeader, PageSkeleton } from "@/components/app/states";
-
-import { DashboardContent } from "./dashboard-content";
-
-export const metadata = { title: "Overview" };
-
-export default function OverviewPage({ searchParams }: PageProps<"/overview">) {
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Overview"
-        description="Your LinkedIn workspace at a glance: drafts, approvals, publishing, workflows, leads and AI usage."
-      />
-      <Suspense fallback={<PageSkeleton rows={4} />}>
-        <DashboardContent searchParams={searchParams} />
-      </Suspense>
-    </div>
-  );
+/** Merged into the Content workspace (docs/REDESIGN_PLAN.md); the old address keeps working. */
+export default function Page() {
+  redirect("/content");
 }

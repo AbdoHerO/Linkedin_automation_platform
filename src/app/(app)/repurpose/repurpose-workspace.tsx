@@ -127,7 +127,7 @@ export function RepurposeWorkspace({
           description={
             <>
               Paste a transcript, newsletter or article, or upload a file. Claude extracts first and plans second; you then draft one post at a time and approve it in the{" "}
-              <Link href="/approvals" className="underline">
+              <Link href="/content?filter=review" className="underline">
                 Approval Center
               </Link>
               .

@@ -15,6 +15,7 @@ import { readAssetData } from "@/lib/storage";
 import { getValidApproval } from "@/services/approvals";
 import { getConnectionStatus, getPersonalAccount } from "@/services/linkedin-connection";
 import { notify } from "@/services/notifications";
+import { autoPublishOn } from "@/services/jobs";
 import { assertPolicyAllows } from "@/services/policies";
 
 /** An IN_PROGRESS attempt older than this is treated as an unknown outcome (never blindly retried). */
@@ -22,8 +23,11 @@ const STALE_ATTEMPT_MS = 10 * 60 * 1000;
 
 export interface PublishOptions {
   trigger: TriggerSource;
-  /** USER-scheduled publications were authorized by the owner's explicit scheduling action. */
-  scheduledBy?: "USER" | "WORKFLOW";
+  /**
+   * USER-scheduled publications were authorized by the owner's explicit scheduling action. AUTO_PUBLISH = scheduled
+   * by the global Auto Publish switch (still requires the switch ON and the PUBLISH_POST policy on Automatic).
+   */
+  scheduledBy?: "USER" | "WORKFLOW" | "AUTO_PUBLISH";
   workflowId?: string | null;
   workflowExecutionId?: string | null;
   scheduledJobId?: string | null;
@@ -78,7 +82,9 @@ export async function publishPreflight(userId: string, postId: string, options: 
 
   const automated = options.trigger !== "USER" && options.scheduledBy !== "USER";
   let workflowAllows = false;
-  if (automated && options.workflowId) {
+  if (automated && options.scheduledBy === "AUTO_PUBLISH") {
+    workflowAllows = await autoPublishOn(userId);
+  } else if (automated && options.workflowId) {
     const wf = await db.automationWorkflow.findFirst({ where: { id: options.workflowId, userId, deletedAt: null } });
     workflowAllows = Boolean(wf?.enabled && wf.allowAutoPublish);
   }

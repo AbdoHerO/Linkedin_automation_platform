@@ -75,10 +75,13 @@ export async function schedulePost(
   userId: string,
   postId: string,
   runAt: Date,
-  opts: { scheduledBy: "USER" | "WORKFLOW"; workflowId?: string | null; workflowAllowsAutoPublish?: boolean },
+  opts: { scheduledBy: "USER" | "WORKFLOW" | "AUTO_PUBLISH"; workflowId?: string | null; workflowAllowsAutoPublish?: boolean },
 ) {
   if (runAt.getTime() < Date.now() - 60_000) throw new AppError("VALIDATION", "Choose a time in the future.");
-  if (opts.scheduledBy === "WORKFLOW") {
+  if (opts.scheduledBy === "AUTO_PUBLISH") {
+    // The global Auto Publish switch stands in for a workflow's own opt-in; the PUBLISH_POST policy still applies.
+    await assertPolicyAllows(userId, "PUBLISH_POST", { automated: true, workflowAllowsAutoPublish: await autoPublishOn(userId) });
+  } else if (opts.scheduledBy === "WORKFLOW") {
     await assertPolicyAllows(userId, "PUBLISH_POST", { automated: true, workflowAllowsAutoPublish: opts.workflowAllowsAutoPublish });
   } else {
     await assertPolicyAllows(userId, "PUBLISH_POST", { automated: false });
@@ -104,13 +107,19 @@ export async function schedulePost(
   await db.contentCalendarItem.updateMany({ where: { postId }, data: { status: "SCHEDULED" } });
   await audit({
     userId,
-    actorType: opts.scheduledBy === "USER" ? "USER" : "WORKFLOW",
+    actorType: opts.scheduledBy === "USER" ? "USER" : opts.scheduledBy === "AUTO_PUBLISH" ? "SYSTEM" : "WORKFLOW",
     action: "schedule.created",
     entityType: "Post",
     entityId: postId,
     metadata: { runAt: runAt.toISOString(), jobId: job.id, approvalId: approval.id },
   });
   return job;
+}
+
+/** The owner's global Auto Publish switch (Content page). */
+export async function autoPublishOn(userId: string): Promise<boolean> {
+  const s = await db.userSettings.findUnique({ where: { userId }, select: { autoPublish: true } });
+  return Boolean(s?.autoPublish);
 }
 
 export async function cancelScheduledPost(userId: string, postId: string) {

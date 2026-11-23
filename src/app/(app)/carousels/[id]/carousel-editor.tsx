@@ -247,7 +247,7 @@ export function CarouselEditor({ carousel }: { carousel: EditorCarousel }) {
           <AlertDescription>
             <span>
               The document post (post text + PDF) goes through the normal approval flow. Nothing is published until you approve it.{" "}
-              <Link className="underline" href="/approvals">
+              <Link className="underline" href="/content?filter=review">
                 Open the Approval Center
               </Link>{" "}
               or{" "}

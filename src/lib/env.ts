@@ -208,7 +208,7 @@ export const ENV_SPECS: EnvVarSpec[] = [
     requirement: "optional",
     secret: true,
     feature: "AI-illustrated post images (GPT Image). Without it, posts use the built-in image templates.",
-    description: "OpenAI API key (platform.openai.com). Billed per image by OpenAI.",
+    description: "OpenAI API key (platform.openai.com). Billed per image by OpenAI. OPENAI_KEY is accepted as an alias.",
     validate: minLength(20),
   },
   {
@@ -217,8 +217,8 @@ export const ENV_SPECS: EnvVarSpec[] = [
     requirement: "optional",
     secret: false,
     feature: "Image model selection",
-    description: "OpenAI image model. Defaults to gpt-image-1.",
-    defaultValue: "gpt-image-1",
+    description: "OpenAI image model. Defaults to gpt-image-2.6-flare (gpt-image-1 was retired in October 2026).",
+    defaultValue: "gpt-image-2.6-flare",
   },
   {
     name: "JSEARCH_API_KEY",
@@ -401,7 +401,7 @@ export const features = {
   s3: () =>
     Boolean(raw("S3_BUCKET") && raw("S3_ACCESS_KEY_ID") && raw("S3_SECRET_ACCESS_KEY") && raw("S3_REGION")),
   cron: () => Boolean(raw("CRON_SECRET")),
-  openaiImages: () => Boolean(raw("OPENAI_API_KEY")),
+  openaiImages: () => Boolean(raw("OPENAI_API_KEY") || raw("OPENAI_KEY")),
   jobSearch: () => Boolean(raw("JSEARCH_API_KEY")),
 };
 

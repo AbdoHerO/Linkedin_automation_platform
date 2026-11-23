@@ -4,6 +4,7 @@ import type { ScheduledJob } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { runDueDailyContent } from "@/services/content";
 import { pruneRateLimitBuckets } from "@/lib/rate-limit";
 import { backoffMs } from "@/services/jobs";
 import { sweepConnectionExpiry } from "@/services/linkedin-connection";
@@ -52,7 +53,7 @@ async function runJob(job: ScheduledJob) {
   switch (job.type) {
     case "PUBLISH_POST": {
       const postId = String(payload.postId ?? job.postId ?? "");
-      const scheduledBy = payload.scheduledBy === "WORKFLOW" ? "WORKFLOW" : "USER";
+      const scheduledBy = payload.scheduledBy === "WORKFLOW" ? "WORKFLOW" : payload.scheduledBy === "AUTO_PUBLISH" ? "AUTO_PUBLISH" : "USER";
       await publishPost(job.userId, postId, {
         trigger: "SCHEDULE",
         scheduledBy,
@@ -105,6 +106,7 @@ export interface DispatchSummary {
   recovered: number;
   scheduledWorkflowsStarted: number;
   calendarEventsFired: number;
+  dailyPostsGenerated: number;
   jobsRun: number;
   failures: number;
 }
@@ -114,6 +116,11 @@ export async function dispatchDueJobs(opts: { limit?: number; workerId?: string 
   const recovered = (await recoverStaleJobs()).count;
   const scheduledWorkflowsStarted = await startDueScheduledWorkflows();
   const calendarEventsFired = await emitDueCalendarEvents();
+  // Content workspace: one AI post per posting day (claimed atomically, so concurrent dispatchers can't double it).
+  const dailyPostsGenerated = await runDueDailyContent().catch((error) => {
+    logger.warn("dispatcher.daily_content_failed", { error });
+    return 0;
+  });
 
   // Ensure a connection-expiry check runs at most once per hour.
   const hourKey = new Date().toISOString().slice(0, 13);
@@ -145,7 +152,7 @@ export async function dispatchDueJobs(opts: { limit?: number; workerId?: string 
     }
   }
   if (Math.random() < 0.05) await pruneRateLimitBuckets();
-  return { recovered, scheduledWorkflowsStarted, calendarEventsFired, jobsRun: jobs.length, failures };
+  return { recovered, scheduledWorkflowsStarted, calendarEventsFired, dailyPostsGenerated, jobsRun: jobs.length, failures };
 }
 
 /** Run one specific job (Trigger.dev delayed run). Safe to call more than once. */

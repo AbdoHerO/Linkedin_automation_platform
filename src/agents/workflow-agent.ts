@@ -242,7 +242,7 @@ export async function executeStep(action: WorkflowActionType, rawConfig: unknown
           type: "DRAFTS_READY",
           title: `${requested} draft${requested === 1 ? "" : "s"} ready for review`,
           body: "Nothing is published until you approve it.",
-          link: "/approvals",
+          link: "/content?filter=review",
         });
       }
       return { context: ctx, done: true };
@@ -303,7 +303,7 @@ export async function executeStep(action: WorkflowActionType, rawConfig: unknown
         type: ctx.reportId ? "REPORT_READY" : "SYSTEM",
         title: cfg.title,
         body: cfg.body || undefined,
-        link: ctx.reportId ? "/analytics#reports" : ctx.postIds?.length ? "/approvals" : undefined,
+        link: ctx.reportId ? "/analytics#reports" : ctx.postIds?.length ? "/content?filter=review" : undefined,
       });
       await rt.log("INFO", "Notification sent.");
       return { context: ctx, done: true };

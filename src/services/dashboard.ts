@@ -81,7 +81,7 @@ export async function getDashboard(userId: string, from: Date, to: Date) {
     { label: "LinkedIn connected (official OAuth)", done: Boolean(connection.accountId), href: "/integrations" },
     { label: "Personal profile ownership confirmed", done: connection.ownershipConfirmed, href: "/integrations" },
     { label: "First draft created", done: anyPost > 0, href: "/studio" },
-    { label: "First approval granted", done: anyApproval > 0, href: "/approvals" },
+    { label: "First approval granted", done: anyApproval > 0, href: "/content?filter=review" },
     { label: "Background scheduler configured (Trigger.dev or CRON_SECRET)", done: features.trigger() || features.cron(), href: "/integrations" },
   ];
 
