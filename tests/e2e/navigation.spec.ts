@@ -2,32 +2,53 @@ import { expect, test } from "@playwright/test";
 
 import { expectHealthyPage } from "./helpers";
 
-/** Every sidebar destination renders (empty states included) without an error boundary or a 404. */
+/** Every destination of the four sections (and the pages they link to) renders without an error boundary or a 404. */
 const ROUTES = [
-  "/overview",
-  "/studio",
+  // Content
+  "/content",
+  "/content?filter=review",
+  "/content?filter=all",
   "/studio/hooks",
   "/planner",
   "/calendar",
-  "/approvals",
   "/publishing",
-  "/engagement-assistant",
-  "/profile",
   "/carousels",
   "/repurpose",
-  "/leads",
-  "/inbox",
+  // Jobs
+  "/jobs",
+  "/jobs/cv",
+  // Engagement
   "/engagement",
-  "/analytics",
-  "/automations",
-  "/integrations",
+  "/engagement/replies",
+  "/engagement/people",
+  "/engagement/messages",
+  "/engagement/messages?tab=dm",
+  // Profile
+  "/profile",
+  "/profile/voice",
+  "/profile/facts",
+  // Settings and help
   "/settings",
-  "/settings/voice",
-  "/settings/story-bank",
+  "/integrations",
   "/settings/policies",
   "/settings/advocacy",
   "/settings/system",
+  "/analytics",
+  "/automations",
   "/guide",
+];
+
+/** Pages merged into the four sections: old links and bookmarks land on the new home. */
+const MOVED: [from: string, to: RegExp][] = [
+  ["/overview", /\/content$/],
+  ["/studio", /\/content$/],
+  ["/approvals", /\/content\?filter=review$/],
+  ["/engagement-assistant", /\/engagement$/],
+  ["/engagement-assistant?tab=replies", /\/engagement\/replies/],
+  ["/leads", /\/engagement\/people$/],
+  ["/inbox", /\/engagement\/messages$/],
+  ["/settings/voice", /\/profile\/voice$/],
+  ["/settings/story-bank", /\/profile\/facts$/],
 ];
 
 for (const route of ROUTES) {
@@ -41,3 +62,24 @@ for (const route of ROUTES) {
     expect(errors, `${route} uncaught browser errors`).toEqual([]);
   });
 }
+
+for (const [from, to] of MOVED) {
+  test(`redirects ${from}`, async ({ page }) => {
+    const response = await page.goto(from);
+    expect(response?.status(), `${from} HTTP status`).toBeLessThan(400);
+    await expect(page).toHaveURL(to);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expectHealthyPage(page);
+  });
+}
+
+test("the sidebar shows the four sections, then Settings and the video guide", async ({ page }) => {
+  await page.goto("/content");
+  const sidebar = page.locator('[data-sidebar="sidebar"]').first();
+  for (const name of ["Content", "Jobs", "Engagement", "Profile", "Settings", "Video guide"]) {
+    await expect(sidebar.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  for (const gone of ["Overview", "Approval Center", "Leads & CRM", "Inbox Assistant"]) {
+    await expect(sidebar.getByRole("link", { name: gone })).toHaveCount(0);
+  }
+});
