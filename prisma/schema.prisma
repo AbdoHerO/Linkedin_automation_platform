@@ -395,6 +395,7 @@ enum ActorType {
   USER
   SYSTEM
   WORKFLOW
+  AGENT
 }
 
 enum Provider {
@@ -505,6 +506,8 @@ model User {
   passwordHash String
   role         UserRole  @default(OWNER)
   lastLoginAt  DateTime?
+  /// Set by an admin: the account can no longer sign in or use its API tokens. Its data is kept.
+  disabledAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -548,6 +551,46 @@ model User {
   reports             Report[]
   careerProfile       CareerProfile?
   jobs                JobOpportunity[]
+  apiTokens           ApiToken[]
+  invitesSent         UserInvite[]             @relation("InvitesSent")
+}
+
+/// Personal access token for AI agents (MCP server at /api/mcp). Only a SHA-256 hash is stored; the token is
+/// shown once at creation. Scopes: read, write, approve, publish.
+model ApiToken {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  /// First characters of the token, to recognise it in the list (e.g. "alk_3fA9xQ").
+  prefix     String
+  scopes     String[]
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One-time invitation to create an account on this instance (multi-user). Only a hash of the link token is stored.
+model UserInvite {
+  id          String    @id @default(cuid())
+  email       String
+  name        String
+  role        UserRole  @default(MEMBER)
+  tokenHash   String    @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  invitedBy User @relation("InvitesSent", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([email])
 }
 
 model UserSettings {

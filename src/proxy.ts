@@ -12,6 +12,8 @@ const PUBLIC_PREFIXES = [
   "/api/auth",
   "/api/health",
   "/api/cron",
+  "/api/mcp", // AI agents: authenticated by a personal access token (Bearer), not a session cookie
+  "/invite", // one-time invitation links (multi-user)
   "/_next",
   "/favicon",
 ];

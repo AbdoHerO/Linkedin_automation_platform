@@ -31,9 +31,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!userId) return null;
   const user = await db.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true, role: true },
+    select: { id: true, email: true, name: true, role: true, disabledAt: true },
   });
-  return user;
+  if (!user || user.disabledAt) return null; // a disabled account loses its open sessions too
+  return { id: user.id, email: user.email, name: user.name, role: user.role };
 });
 
 /** For pages: redirects to /login when there is no valid session. */

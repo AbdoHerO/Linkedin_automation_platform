@@ -49,7 +49,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = await db.user.findUnique({
           where: { email },
-          select: { id: true, email: true, name: true, passwordHash: true },
+          select: { id: true, email: true, name: true, passwordHash: true, disabledAt: true },
         });
         if (!user) {
           await dummyVerify();
@@ -58,6 +58,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await verifyPassword(password, user.passwordHash);
         if (!valid) {
           await audit({ userId: user.id, action: "auth.login_failed", entityType: "User", entityId: user.id });
+          return null;
+        }
+        if (user.disabledAt) {
+          await audit({ userId: user.id, action: "auth.login_disabled", entityType: "User", entityId: user.id });
           return null;
         }
         await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });

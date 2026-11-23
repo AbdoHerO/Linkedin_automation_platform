@@ -47,6 +47,8 @@ Upload or paste your CV once; set what you're looking for (roles, places, remote
 
 ## Settings
 Language and timezone of your posts, monthly AI budget, and the LinkedIn connection. Technical options (AI model, publishing API, policies, system & audit) are folded under *Advanced* — you normally never need them.
+- **AI agents (MCP)**: create a token so an AI agent (Claude Code, Claude Desktop, Cursor…) can work in your account — write and publish posts, update your voice and career facts, manage your CV and applications. Choose its permissions (read, write, approve, publish), copy it once, revoke it any time. See [MCP.md](MCP.md).
+- **Users** (owner and admins): invite other people with a one-time link; each gets a private workspace and connects their own LinkedIn. See [MULTI_USER.md](MULTI_USER.md).
 
 ## Arabic and Darija
 Choose the language per post. Arabic/Darija text and images are right to left; the top bar's language icon switches the whole interface to right-to-left.

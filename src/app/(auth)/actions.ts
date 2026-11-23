@@ -4,6 +4,7 @@ import { AuthError } from "next-auth";
 import { z } from "zod";
 
 import { signIn, signOut } from "@/auth";
+import { acceptInvite } from "@/services/user-admin";
 import { createOwnerAccount } from "@/services/users";
 import { AppError, toActionError, type ActionResult } from "@/lib/errors";
 
@@ -75,6 +76,37 @@ export async function setupOwnerAction(_prev: ActionResult | null, formData: For
       password: parsed.data.password,
       redirectTo: "/content?welcome=1",
     });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { ok: false, error: { code: "UNAUTHORIZED", message: "Account created. Please sign in." } };
+    }
+    throw error;
+  }
+  return { ok: true, data: undefined };
+}
+
+const inviteSchema = z
+  .object({
+    token: z.string().min(10).max(200),
+    name: z.string().trim().min(1, "Enter your name.").max(120),
+    password: z.string().min(12, "At least 12 characters."),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match." });
+
+/** Multi-user: accept a one-time invitation, create the account (own private workspace), sign in. */
+export async function acceptInviteAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = inviteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return toActionError(parsed.error);
+  let email: string;
+  try {
+    email = (await acceptInvite(parsed.data)).email;
+  } catch (error) {
+    if (error instanceof AppError) return toActionError(error);
+    throw error;
+  }
+  try {
+    await signIn("credentials", { email, password: parsed.data.password, redirectTo: "/content?welcome=1" });
   } catch (error) {
     if (error instanceof AuthError) {
       return { ok: false, error: { code: "UNAUTHORIZED", message: "Account created. Please sign in." } };

@@ -12,6 +12,8 @@ Built with Next.js 16 (App Router, TypeScript strict), Prisma 7 + PostgreSQL, Au
 - **Automations** — visual workflows (schedule, approved-draft, calendar, weekly report, expiring connection, chained triggers) with resumable execution, retries, history; auto-publishing only when you explicitly enable it per workflow.
 - **Engagement** — comment drafts (9 types), reply triage, hook extractor, DM drafts, inbox triage, engagement monitor — all draft-first; nothing is sent automatically.
 - **Profile Optimizer, Carousel Studio (PDF), Repurposer, Leads & CRM, Analytics (imported metrics, content audit), Voice Profile, Story Bank, Team advocacy planning, policies, audit trail.**
+- **AI agents (MCP server)** — `/api/mcp` with personal access tokens (read / write / approve / publish scopes): any MCP client can write and publish posts, update the voice and career facts, manage the CV and job applications. See `docs/MCP.md` and `docs/MCP_TOOLS.md`.
+- **Multi-user** — the owner invites people with one-time links; each gets a private workspace and connects their own LinkedIn through the same LinkedIn app and callback URL. See `docs/MULTI_USER.md`.
 
 Original skills: [linkedin-agent-skill](https://github.com/Jakeschincariol/linkedin-agent-skill) (Jake Schincariol, MIT) and [linkedin-skills](https://github.com/sergebulaev/linkedin-skills) (Sergey Bulaev, MIT) — installed as Claude Code plugins and re-implemented as app features. See `docs/SKILL_INTEGRATION_MATRIX.md`.
 
@@ -56,7 +58,7 @@ Production runs at `https://auto-link.abdocloud.com` on a self-hosted VPS. The p
 CloudForge manages DNS, Nginx, the certificate and the encrypted environment file. To release a change, push to `main` and run the Jenkins pipeline. The Vercel + Neon setup is still documented as an alternative. See `docs/DEPLOYMENT.md`.
 
 ## Documentation
-`docs/ARCHITECTURE.md` · `docs/ENVIRONMENT_SETUP.md` · `docs/LINKEDIN_OAUTH_SETUP.md` · `docs/SKILL_INTEGRATION_MATRIX.md` · `docs/ORIGINAL_SKILL_GUIDE_ANALYSIS.md` · `docs/DEPLOYMENT.md` · `docs/SECURITY.md` · `docs/USER_GUIDE.md` · `docs/REPOSITORY_AUDIT.md` · `docs/DECISIONS.md` · `docs/CODE_CONVENTIONS.md` · `docs/PROJECT_PROGRESS.md` · `docs/ACCEPTANCE_CHECKLIST.md` · `docs/FINAL_DELIVERY_REPORT.md`
+`docs/APPLICATION_REFERENCE.md` · `docs/ACTIONS_AND_ENDPOINTS.md` · `docs/MCP.md` · `docs/MCP_TOOLS.md` · `docs/MULTI_USER.md` · `docs/ARCHITECTURE.md` · `docs/ENVIRONMENT_SETUP.md` · `docs/LINKEDIN_OAUTH_SETUP.md` · `docs/SKILL_INTEGRATION_MATRIX.md` · `docs/ORIGINAL_SKILL_GUIDE_ANALYSIS.md` · `docs/DEPLOYMENT.md` · `docs/SECURITY.md` · `docs/USER_GUIDE.md` · `docs/REPOSITORY_AUDIT.md` · `docs/DECISIONS.md` · `docs/CODE_CONVENTIONS.md` · `docs/PROJECT_PROGRESS.md` · `docs/ACCEPTANCE_CHECKLIST.md` · `docs/FINAL_DELIVERY_REPORT.md`
 
 ## Safety by design
 No scraping, no automated DMs/invitations/likes, no artificial engagement. LinkedIn features the API does not allow for personal apps (inbox, comments, analytics) work through drafts and imports. See `docs/SECURITY.md`.

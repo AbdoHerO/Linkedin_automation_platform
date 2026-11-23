@@ -17,7 +17,7 @@ export default function SetupPage() {
       <CardHeader>
         <CardTitle>Create the owner account</CardTitle>
         <CardDescription>
-          This app manages one personal LinkedIn profile. The first account becomes the owner; setup is then locked.
+          The first account becomes the owner and setup is then locked. You can invite other people later from Settings → Users: each gets a private workspace and connects their own LinkedIn profile.
         </CardDescription>
       </CardHeader>
       <CardContent>

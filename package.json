@@ -29,7 +29,8 @@
     "test:e2e": "playwright test",
     "trigger:dev": "trigger.dev dev",
     "trigger:deploy": "trigger.dev deploy",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build",
+    "docs:mcp": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/generate-mcp-docs.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
@@ -37,6 +38,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^7.0.7",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-table": "8.21.3",
