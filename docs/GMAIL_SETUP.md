@@ -29,12 +29,7 @@
 6. **Clients → Create client → Web application**:
    - **Authorized redirect URIs:** `https://auto-link.abdocloud.com/api/integrations/google/callback`. Add `http://localhost:3000/api/integrations/google/callback` too for local development.
    - Copy the **Client ID** and **Client secret**.
-7. In **CloudForge → Secrets** (the production environment file), add:
-   ```
-   GOOGLE_CLIENT_ID=…apps.googleusercontent.com
-   GOOGLE_CLIENT_SECRET=…
-   ```
-   `GOOGLE_REDIRECT_URI` is optional; it defaults to `<APP_URL>/api/integrations/google/callback`. Then run the pipeline with `DEPLOY_MODE=restart`.
+7. In the app, open **Settings → API keys → Google (Gmail)**. Choose **For everyone** (owner or admin) or **Just for me**, paste the **Client ID** and the **Client secret**, then click **Save**. The redirect URI to register in step 6 is shown on the same card, with a copy button. No restart is needed. The old environment variables `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` still work as a fallback.
 8. In the app, go to **Settings → Email (Gmail) → Connect Gmail**, allow **Send email on your behalf**, then click **Send me a test email**.
 
 ## Several users
@@ -45,7 +40,7 @@ Like LinkedIn, everyone uses **the same Google OAuth client and the same redirec
 
 | Message | Fix |
 |---|---|
-| "Gmail is not set up on this server yet" | Steps 6–7: the two environment variables are missing |
+| "Gmail is not set up yet" | Steps 6–7: add the Client ID and Client secret in Settings → API keys |
 | Google shows `redirect_uri_mismatch` | Register the exact URI shown in Settings → Email (scheme, domain and path must match) |
 | "Google did not grant Send email on your behalf" | Connect again and keep the box ticked on Google's consent screen |
 | "Reconnect needed" / "Google no longer allows sending" | The access was removed or expired (Testing mode: every 7 days). Click **Reconnect Gmail** |
