@@ -69,7 +69,7 @@ async function SystemContent() {
       </section>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <SettingsCard icon={Settings2} tone="slate" title="Configuration" hint="From the server environment (see docs/ENVIRONMENT_SETUP.md).">
+        <SettingsCard icon={Settings2} tone="slate" title="Configuration" hint="Server environment. Provider keys (Claude, LinkedIn, Google, OpenAI, JSearch, Apify) are managed in Settings → API keys.">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {groups.map((g) => (
               <div key={g} className="rounded-2xl bg-muted/40 p-3 dark:bg-white/[0.03]">

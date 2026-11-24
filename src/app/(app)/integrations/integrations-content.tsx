@@ -1,4 +1,5 @@
 import { ChevronDown, CircleAlert, CircleCheck, CircleX, KeyRound, PlugZap, Server, Waypoints } from "lucide-react";
+import Link from "next/link";
 
 import { CopyButton } from "@/components/app/copy-button";
 import { DateTime } from "@/components/app/date-time";
@@ -7,7 +8,7 @@ import { humanizeEnum } from "@/components/app/status-badge";
 import { ApifyCard } from "@/components/integrations/apify-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
-import { features, readEnv } from "@/lib/env";
+import { readEnv } from "@/lib/env";
 import { getApifyStatus } from "@/lib/integrations/apify";
 import { COMMENT_SCOPE, getScopes } from "@/lib/linkedin/config";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ import { SettingsCard } from "../settings/settings-card";
 import { AnthropicCheckButton, LinkedInConnectionCard } from "./integrations-client";
 import { SandboxTestCard } from "./sandbox-test-card";
 import { statusTone } from "./status-tone";
+import { configured } from "@/lib/config/credentials";
 
 const SCOPE_INFO: Record<string, string> = {
   openid: "Sign In with LinkedIn (OpenID Connect) — identifies the member.",
@@ -64,7 +66,7 @@ export async function IntegrationsContent({ searchParams }: { searchParams: Page
         subtitle={
           !linkedin.configured ? (
             <>
-              <Em tone="red">Not set up on this server yet</Em> · secrets are never displayed
+              <Em tone="red">LinkedIn app not set up yet</Em> · secrets are never displayed
             </>
           ) : linkedin.canPublish ? (
             <>
@@ -165,8 +167,8 @@ export async function IntegrationsContent({ searchParams }: { searchParams: Page
             <ChevronDown className="size-5 text-muted-foreground transition group-open:rotate-180" aria-hidden />
           </summary>
           <CardContent className="grid grid-cols-1 items-start gap-4 pb-5 md:grid-cols-2">
-            <OptionalKeyCard name="OpenAI GPT Image" configured={features.openaiImages()} summary="AI-illustrated images for your posts. Without it, posts use the built-in templates." variable="OPENAI_API_KEY" />
-            <OptionalKeyCard name="JSearch (job discovery)" configured={features.jobSearch()} summary="Finds jobs that match your CV. Without it, you add jobs by pasting an ad or a link." variable="JSEARCH_API_KEY" />
+            <OptionalKeyCard name="OpenAI GPT Image" configured={(await configured.openaiImages(user.id))} summary="AI-illustrated images for your posts. Without it, posts use the built-in templates." anchor="openai" />
+            <OptionalKeyCard name="JSearch (job discovery)" configured={(await configured.jobSearch(user.id))} summary="Finds jobs that match your CV. Without it, you add jobs by pasting an ad or a link." anchor="jsearch" />
             {board
               .filter((c) => c.type !== "LINKEDIN")
               .map((card) => (
@@ -211,17 +213,14 @@ function ServiceTile({ name, optional, status, summary, children }: { name: stri
   );
 }
 
-function OptionalKeyCard({ name, configured, summary, variable }: { name: string; configured: boolean; summary: string; variable: string }) {
+function OptionalKeyCard({ name, configured, summary, anchor }: { name: string; configured: boolean; summary: string; anchor: string }) {
   return (
     <ServiceTile name={name} optional status={configured ? "CONNECTED" : "NOT_CONFIGURED"} summary={summary}>
       <p className="text-xs text-muted-foreground">
-        {configured ? (
-          "Key configured on the server."
-        ) : (
-          <>
-            Add <code className="font-mono">{variable}</code> to the server&apos;s environment settings, then restart the app.
-          </>
-        )}
+        {configured ? "Key in place." : "No key yet."}{" "}
+        <Link href={`/settings/keys#${anchor}`} className="font-semibold text-primary underline-offset-2 hover:underline">
+          {configured ? "Manage it in API keys" : "Add it in API keys"}
+        </Link>
       </p>
     </ServiceTile>
   );

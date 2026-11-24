@@ -32,6 +32,26 @@ test("the interface switches to right-to-left and remembers it", async ({ page }
 test("integrations show LinkedIn as not configured and never offer a fake connection", async ({ page }) => {
   await page.goto("/integrations");
   await expectHealthyPage(page);
-  await expect(page.getByText("Configuration needed in .env.local")).toBeVisible();
+  await expect(page.getByText("Set up the LinkedIn app first")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect LinkedIn" })).toBeDisabled();
+});
+
+test("API keys: the owner saves a shared key, sees only its last characters, and removes it", async ({ page }) => {
+  const key = "e2e-rapidapi-key-not-real-0000000042";
+  await page.goto("/settings/keys");
+  await expectHealthyPage(page);
+  await expect(page.getByRole("heading", { level: 1, name: "API keys & apps" })).toBeVisible();
+
+  const card = page.getByRole("region", { name: "JSearch (job search)" });
+  await expect(card.getByRole("radio", { name: "For everyone" })).toBeChecked();
+  await card.getByLabel("RapidAPI key").fill(key);
+  await card.getByRole("button", { name: "Save for everyone" }).click();
+  await expect(card.getByText("Shared …0042")).toBeVisible();
+  await expect(card.getByText("Ready")).toBeVisible();
+  expect(await page.content()).not.toContain(key);
+
+  await card.getByRole("button", { name: "Remove RapidAPI key" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await expect(card.getByText("Shared …0042")).toHaveCount(0);
+  await expect(card.getByText("Optional", { exact: true })).toBeVisible();
 });

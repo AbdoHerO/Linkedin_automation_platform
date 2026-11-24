@@ -79,7 +79,7 @@ export function JobDocuments({ job, hasCv, aiConfigured, defaultLanguage }: { jo
                   </Link>
                 </>
               ) : (
-                "Writing documents needs ANTHROPIC_API_KEY."
+                "Writing documents needs a Claude API key (Settings → API keys)."
               )}
             </p>
           ) : null}

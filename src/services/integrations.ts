@@ -5,6 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { IntegrationStatus, IntegrationType } from "@/generated/prisma/enums";
 import { resolveModel } from "@/lib/ai/model-config";
 import { audit } from "@/lib/audit";
+import { getCredential, resolveCredential } from "@/lib/config/credentials";
 import { db } from "@/lib/db";
 import { features, readEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
@@ -52,14 +53,17 @@ export async function getIntegrationBoard(userId: string): Promise<IntegrationCa
 
   // Claude
   const model = resolveModel(null);
-  let anthropicStatus: IntegrationStatus = features.anthropic() ? "CONNECTED" : "CREDENTIALS_MISSING";
-  if (features.anthropic() && anthropicRow?.lastCheckedAt && anthropicRow.status) anthropicStatus = anthropicRow.status;
+  const claude = await resolveCredential("ANTHROPIC_API_KEY", userId);
+  const claudeReady = Boolean(claude.value);
+  const claudeFrom = claude.source === "personal" ? "your own key" : claude.source === "workspace" ? "the workspace key" : "the server key";
+  let anthropicStatus: IntegrationStatus = claudeReady ? "CONNECTED" : "CREDENTIALS_MISSING";
+  if (claudeReady && anthropicRow?.lastCheckedAt && anthropicRow.status) anthropicStatus = anthropicRow.status;
   cards.push({
     type: "ANTHROPIC",
     name: "Anthropic Claude API",
     optional: false,
     status: anthropicStatus,
-    summary: features.anthropic() ? `Model: ${model}` : "ANTHROPIC_API_KEY is missing — AI features are disabled; drafts and data stay available.",
+    summary: claudeReady ? `Model: ${model} · using ${claudeFrom}` : "No Claude API key yet — add one in Settings → API keys. AI features are off; drafts and data stay available.",
     details: ["Powers drafting, humanizer rewrites, audits, planning, triage and analysis.", "Usage and estimated cost are tracked per call (Settings → AI)."],
     lastCheckedAt: anthropicRow?.lastCheckedAt?.toISOString() ?? null,
     lastError: anthropicRow?.lastError ?? null,
@@ -128,10 +132,11 @@ export async function getIntegrationBoard(userId: string): Promise<IntegrationCa
 
 /** Live check: retrieving model metadata verifies the key without generating tokens. */
 export async function checkAnthropic(userId: string) {
-  if (!features.anthropic()) throw new AppError("CONFIG_MISSING", "ANTHROPIC_API_KEY is not configured.");
+  const apiKey = await getCredential("ANTHROPIC_API_KEY", userId);
+  if (!apiKey) throw new AppError("CONFIG_MISSING", "No Claude API key yet. Add one in Settings → API keys.");
   const model = resolveModel(null);
   try {
-    const client = new Anthropic({ maxRetries: 1, timeout: 20_000 });
+    const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 20_000 });
     await client.models.retrieve(model);
     await recordCheck(userId, "ANTHROPIC", "OPERATIONAL", null);
     return { ok: true, model };

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getCredential } from "@/lib/config/credentials";
 import { AppError } from "@/lib/errors";
 
 /**
@@ -11,8 +12,9 @@ export const DEFAULT_IMAGE_MODEL = "gpt-image-2.6-flare";
 const FALLBACK_IMAGE_MODEL = "gpt-image-2";
 const ENDPOINT = "https://api.openai.com/v1/images/generations";
 
-export function openaiImageKey(): string | null {
-  const key = (process.env.OPENAI_API_KEY ?? process.env.OPENAI_KEY ?? "").trim();
+/** The OpenAI key in effect for this user (their own, the workspace one, or the server's). */
+export async function openaiImageKey(userId: string | null): Promise<string | null> {
+  const key = ((await getCredential("OPENAI_API_KEY", userId)) ?? "").trim();
   return key.length >= 20 ? key : null;
 }
 
@@ -42,10 +44,10 @@ async function call(key: string, model: string, prompt: string): Promise<{ statu
   return { status: res.status, body };
 }
 
-export async function generateOpenAIImage(prompt: string): Promise<GeneratedImage> {
-  const key = openaiImageKey();
-  if (!key) throw new AppError("CONFIG_MISSING", "AI images need an OpenAI key (OPENAI_API_KEY). The built-in templates work without it.");
-  const preferred = (process.env.OPENAI_IMAGE_MODEL ?? "").trim() || DEFAULT_IMAGE_MODEL;
+export async function generateOpenAIImage(prompt: string, userId: string | null): Promise<GeneratedImage> {
+  const key = await openaiImageKey(userId);
+  if (!key) throw new AppError("CONFIG_MISSING", "AI images need an OpenAI key (Settings → API keys). The built-in templates work without it.");
+  const preferred = ((await getCredential("OPENAI_IMAGE_MODEL", userId)) ?? "").trim() || DEFAULT_IMAGE_MODEL;
 
   let model = preferred;
   let res: { status: number; body: ImagesResponse };
@@ -61,7 +63,7 @@ export async function generateOpenAIImage(prompt: string): Promise<GeneratedImag
     throw new AppError("PROVIDER_UNAVAILABLE", timeout ? "The image service took too long. Try again, or use a template image." : "Could not reach the image service.");
   }
 
-  if (res.status === 401) throw new AppError("CONFIG_MISSING", "The OpenAI key was rejected. Check OPENAI_API_KEY.");
+  if (res.status === 401) throw new AppError("CONFIG_MISSING", "The OpenAI key was rejected. Check it in Settings → API keys.");
   if (res.status === 429) throw new AppError("RATE_LIMITED", "OpenAI rate limit or quota reached. Try again later, or use a template image.");
   if (res.status === 400 && /safety|moderation|policy/i.test(res.body.error?.message ?? "")) {
     throw new AppError("VALIDATION", "The image request was refused by OpenAI's safety system. Use a template image instead.");

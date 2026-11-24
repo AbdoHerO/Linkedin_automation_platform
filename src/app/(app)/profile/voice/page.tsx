@@ -2,11 +2,11 @@ import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
-import { features } from "@/lib/env";
 import { getVoiceProfile, VOICE_TEMPLATE } from "@/services/settings";
 
 import { ProfileHeader } from "../profile-header";
 import { VoiceEditor } from "./voice-editor";
+import { configured } from "@/lib/config/credentials";
 
 export const metadata = { title: "My voice" };
 export const maxDuration = 300;
@@ -32,7 +32,7 @@ async function VoiceContent() {
   return (
     <VoiceEditor
       key={profile?.version ?? 0}
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       template={VOICE_TEMPLATE}
       initial={
         profile

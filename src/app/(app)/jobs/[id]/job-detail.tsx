@@ -209,7 +209,7 @@ function MatchHero({ job, hasCv, aiConfigured, defaultLanguage, gmail }: { job: 
                     first: the score uses only its facts.
                   </>
                 ) : !aiConfigured ? (
-                  "Scoring needs ANTHROPIC_API_KEY."
+                  "Scoring needs a Claude API key (Settings → API keys)."
                 ) : (
                   "See what fits, what is missing and the keywords to check."
                 )}

@@ -74,7 +74,7 @@ export function GenerateBox({ defaultLanguage, defaultImageMode, aiImages, aiRea
           </div>
           {!aiReady ? (
             <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-              Claude is not configured on this server, so AI generation is off. You can still write posts yourself.
+              Claude is not set up yet (add a key in Settings → API keys), so AI generation is off. You can still write posts yourself.
             </p>
           ) : null}
           <Textarea
@@ -137,7 +137,7 @@ export function GenerateBox({ defaultLanguage, defaultImageMode, aiImages, aiRea
               size="lg"
               className="ms-auto"
               disabled={busy || !aiReady}
-              title={aiReady ? undefined : "The Claude API key is not configured on this server."}
+              title={aiReady ? undefined : "Add a Claude API key in Settings → API keys first."}
               onClick={() => {
                 setStep("text");
                 text.run({ idea, language: language as "EN" | "FR" | "AR" | "DARIJA", length, category: category === "AUTO" ? undefined : category });

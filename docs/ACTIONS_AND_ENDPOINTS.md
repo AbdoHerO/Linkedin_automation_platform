@@ -302,6 +302,9 @@ UI labels come from the client components. "(unreachable)" means the component i
 | SET-11 | recordApifyReviewAction | engagement/people/apify-actions.ts | /integrations, /engagement/people?tab=apify → "Save compliance review" / "Withdraw review" | `recordApifyComplianceReview` | (do not expose) | W | medium HITL |
 | SET-12 | setApifyEnabledAction | engagement/people/apify-actions.ts | same → switch "Enable Apify fetches" (auto) | `setApifyEnabled` | (do not expose) | W | medium HITL |
 | SET-13 | markAllReadAction | overview/actions.ts | (unreachable) "Mark all read" | `markNotificationsRead` | notifications_mark_read | W | medium |
+| SET-14 | saveCredentialsAction | settings/keys/actions.ts | /settings/keys → "Save for everyone" / "Save for me" | `saveCredential` (workspace scope: owner/admin only) | (never exposed) | W | high HITL |
+| SET-15 | removeCredentialAction | settings/keys/actions.ts | /settings/keys → "Remove" (dialog) | `removeCredential` | (never exposed) | W | high HITL |
+| SET-16 | testCredentialAction | settings/keys/actions.ts | /settings/keys → "Check the key" (Claude, OpenAI, Apify; free read-only call) | `testProviderKey` | (never exposed) | R | low |
 
 ### 1.6 Analytics
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Activity, CircleAlert, LogOut, PlugZap, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 
 import { DateTime } from "@/components/app/date-time";
 import { PendingButton } from "@/components/app/form-controls";
@@ -197,13 +198,16 @@ export function LinkedInConnectionCard({ status, requestedScopes, scopeInfo }: {
           <div className="space-y-1 rounded-2xl bg-red-50 p-3.5 text-sm text-red-950 ring-1 ring-red-200/70 dark:bg-red-500/10 dark:text-red-100 dark:ring-red-500/20">
             <p className="flex items-center gap-2 font-semibold">
               <CircleAlert className="size-4 shrink-0" aria-hidden />
-              Configuration needed in .env.local
+              Set up the LinkedIn app first
             </p>
             <ul className="list-disc ps-10 text-xs">
               {status.configProblems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
+            <Link href="/settings/keys#linkedin" className="ms-6 inline-flex items-center gap-1 text-xs font-semibold text-red-800 underline underline-offset-2 hover:text-red-950 dark:text-red-200">
+              Open Settings → API keys
+            </Link>
           </div>
         ) : null}
 

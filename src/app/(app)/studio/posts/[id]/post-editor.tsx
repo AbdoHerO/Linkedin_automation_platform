@@ -183,13 +183,21 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
   const setFormat = useServerAction(setFormatAction, { success: "Format updated." });
   const removeAsset = useServerAction(deleteAssetAction, { success: "File removed." });
 
-  // Keep local editor state in sync when the server sends a new version.
+  // Keep local editor state in sync when the server sends a new version, but never overwrite text typed after
+  // the last save (the refreshed version can arrive while the person is already typing again).
   const [syncedVersion, setSyncedVersion] = useState(v?.id);
+  const [syncedContent, setSyncedContent] = useState(v?.content ?? "");
+  const [submittedContent, setSubmittedContent] = useState<string | null>(null);
   if (v && v.id !== syncedVersion) {
+    const typedSince = content !== syncedContent && content !== submittedContent && content !== v.content;
     setSyncedVersion(v.id);
-    setContent(v.content);
-    setHashtags(v.hashtags.join(", "));
-    setCta(v.cta);
+    setSyncedContent(v.content);
+    setSubmittedContent(null);
+    if (!typedSince) {
+      setContent(v.content);
+      setHashtags(v.hashtags.join(", "));
+      setCta(v.cta);
+    }
   }
 
   const upload = async (file: File) => {
@@ -383,7 +391,10 @@ export function PostEditor({ post, aiConfigured, canPublish }: { post: EditorPos
                 </p>
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <PendingButton pending={save.pending} disabled={locked || !dirty} onClick={() => save.run({ postId: post.id, content, hashtags: tags, cta: cta || null, selectedHookIndex: selectedHook })}>
+                <PendingButton pending={save.pending} disabled={locked || !dirty} onClick={() => {
+                    setSubmittedContent(content);
+                    void save.run({ postId: post.id, content, hashtags: tags, cta: cta || null, selectedHookIndex: selectedHook });
+                  }}>
                   <Save /> Save new version
                 </PendingButton>
                 {dirty && v ? (

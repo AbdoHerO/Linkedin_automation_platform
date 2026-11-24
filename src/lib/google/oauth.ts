@@ -31,10 +31,10 @@ export function googleRedirectUri(): string {
   return readEnv("GOOGLE_REDIRECT_URI") ?? `${getAppUrl()}/api/integrations/google/callback`;
 }
 
-function requireEnv(name: "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET"): string {
-  const value = readEnv(name);
-  if (!value) throw new AppError("CONFIG_MISSING", `${name} is not configured.`);
-  return value;
+/** The Google OAuth client used for a call (from Settings → API keys or the server environment). */
+export interface GoogleApp {
+  clientId: string;
+  clientSecret: string;
 }
 
 async function call(url: string, init: RequestInit): Promise<{ status: number; body: unknown }> {
@@ -57,9 +57,9 @@ async function call(url: string, init: RequestInit): Promise<{ status: number; b
   }
 }
 
-export function buildGoogleAuthUrl(state: string, loginHint?: string | null): string {
+export function buildGoogleAuthUrl(app: GoogleApp, state: string, loginHint?: string | null): string {
   const params = new URLSearchParams({
-    client_id: requireEnv("GOOGLE_CLIENT_ID"),
+    client_id: app.clientId,
     redirect_uri: googleRedirectUri(),
     response_type: "code",
     scope: GOOGLE_SCOPES.join(" "),
@@ -106,10 +106,10 @@ function form(params: Record<string, string>): RequestInit {
   return { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams(params).toString() };
 }
 
-export async function exchangeGoogleCode(code: string, now = new Date()): Promise<GoogleTokenSet> {
+export async function exchangeGoogleCode(app: GoogleApp, code: string, now = new Date()): Promise<GoogleTokenSet> {
   const { status, body } = await call(
     TOKEN_URL,
-    form({ code, client_id: requireEnv("GOOGLE_CLIENT_ID"), client_secret: requireEnv("GOOGLE_CLIENT_SECRET"), redirect_uri: googleRedirectUri(), grant_type: "authorization_code" }),
+    form({ code, client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: googleRedirectUri(), grant_type: "authorization_code" }),
   );
   if (status !== 200) {
     const err = errorSchema.safeParse(body);
@@ -119,10 +119,10 @@ export async function exchangeGoogleCode(code: string, now = new Date()): Promis
 }
 
 /** New access token from the refresh token. `revoked` = the user removed access (or it expired): reconnect needed. */
-export async function refreshGoogleToken(refreshToken: string, now = new Date()): Promise<GoogleTokenSet | { revoked: true; reason: string }> {
+export async function refreshGoogleToken(app: GoogleApp, refreshToken: string, now = new Date()): Promise<GoogleTokenSet | { revoked: true; reason: string }> {
   const { status, body } = await call(
     TOKEN_URL,
-    form({ refresh_token: refreshToken, client_id: requireEnv("GOOGLE_CLIENT_ID"), client_secret: requireEnv("GOOGLE_CLIENT_SECRET"), grant_type: "refresh_token" }),
+    form({ refresh_token: refreshToken, client_id: app.clientId, client_secret: app.clientSecret, grant_type: "refresh_token" }),
   );
   if (status === 200) return toTokenSet(body, now);
   const err = errorSchema.safeParse(body);

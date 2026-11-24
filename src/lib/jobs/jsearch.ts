@@ -298,7 +298,7 @@ export async function searchJSearch(filters: JobSearchFilters, apiKey: string, d
     if (response.status === 401 || response.status === 403) {
       throw new AppError(
         "CONFIG_MISSING",
-        `JSearch refused the request (HTTP ${response.status}). Check JSEARCH_API_KEY and that your RapidAPI account is subscribed to the JSearch API.${suffix}`,
+        `JSearch refused the request (HTTP ${response.status}). Check the JSearch key (Settings → API keys) and that your RapidAPI account is subscribed to the JSearch API.${suffix}`,
       );
     }
     if (response.status === 429) {

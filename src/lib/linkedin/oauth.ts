@@ -1,17 +1,21 @@
 import { z } from "zod";
 
-import { requireEnv } from "@/lib/env";
+import type { OAuthAppCredentials } from "@/lib/config/credentials";
+import { linkedinRedirectUri } from "@/lib/env";
 
 import { LINKEDIN_AUTHORIZE_URL, LINKEDIN_INTROSPECT_URL, LINKEDIN_TOKEN_URL, LINKEDIN_USERINFO_URL, getScopes } from "./config";
 import { LinkedInApiError, classifyLinkedInError } from "./errors";
 import { getFetch, linkedinRequest } from "./http";
 
+/** The LinkedIn developer app used for a call: its client id and secret (from Settings → API keys or the server). */
+export type LinkedInApp = Pick<OAuthAppCredentials, "clientId" | "clientSecret">;
+
 /** Official OAuth 2.0 Authorization Code Flow (3-legged). */
-export function buildAuthorizationUrl(state: string, scopes = getScopes()): string {
+export function buildAuthorizationUrl(app: LinkedInApp, state: string, scopes = getScopes()): string {
   const url = new URL(LINKEDIN_AUTHORIZE_URL);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("client_id", requireEnv("LINKEDIN_CLIENT_ID"));
-  url.searchParams.set("redirect_uri", requireEnv("LINKEDIN_REDIRECT_URI"));
+  url.searchParams.set("client_id", app.clientId);
+  url.searchParams.set("redirect_uri", linkedinRedirectUri());
   url.searchParams.set("state", state);
   url.searchParams.set("scope", scopes.join(" "));
   return url.toString();
@@ -60,13 +64,13 @@ async function postForm(url: string, params: Record<string, string>) {
   return data;
 }
 
-export async function exchangeCodeForToken(code: string, now = new Date()): Promise<TokenSet> {
+export async function exchangeCodeForToken(app: LinkedInApp, code: string, now = new Date()): Promise<TokenSet> {
   const data = await postForm(LINKEDIN_TOKEN_URL, {
     grant_type: "authorization_code",
     code,
-    client_id: requireEnv("LINKEDIN_CLIENT_ID"),
-    client_secret: requireEnv("LINKEDIN_CLIENT_SECRET"),
-    redirect_uri: requireEnv("LINKEDIN_REDIRECT_URI"),
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
+    redirect_uri: linkedinRedirectUri(),
   });
   const parsed = tokenResponseSchema.safeParse(data);
   if (!parsed.success) {
@@ -133,10 +137,10 @@ export interface Introspection {
 }
 
 /** Token introspection (TTL and status) — used by the connection health check. */
-export async function introspectToken(accessToken: string): Promise<Introspection> {
+export async function introspectToken(app: LinkedInApp, accessToken: string): Promise<Introspection> {
   const data = await postForm(LINKEDIN_INTROSPECT_URL, {
-    client_id: requireEnv("LINKEDIN_CLIENT_ID"),
-    client_secret: requireEnv("LINKEDIN_CLIENT_SECRET"),
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
     token: accessToken,
   });
   const parsed = introspectionSchema.safeParse(data);

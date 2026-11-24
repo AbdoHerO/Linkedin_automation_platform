@@ -6,7 +6,6 @@ import { STAGE_TONE } from "@/components/jobs/stage";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import {
   EXPERIENCE_LEVELS,
   JOB_SORTS,
@@ -32,6 +31,7 @@ import { JobList } from "./job-list";
 import { MatchCard, PipelineCard, ScoreUnscoredButton } from "./job-tiles";
 import { JobsNav } from "./jobs-nav";
 import type { JobCardView } from "./views";
+import { configured } from "@/lib/config/credentials";
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -103,8 +103,8 @@ export async function JobsContent({ searchParams }: { searchParams: PageProps<"/
 
   const analysis = parseCvAnalysis(profile?.analysis);
   const hasCv = Boolean(profile?.cvText?.trim());
-  const aiConfigured = features.anthropic();
-  const searchConfigured = jsearchConfigured();
+  const aiConfigured = (await configured.anthropic(user.id));
+  const searchConfigured = await jsearchConfigured(user.id);
   const canScore = hasCv && aiConfigured;
 
   const location = profile?.targetLocations[0] ?? analysis?.locations[0] ?? "";

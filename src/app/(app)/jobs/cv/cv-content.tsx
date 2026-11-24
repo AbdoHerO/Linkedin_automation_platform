@@ -1,12 +1,12 @@
 import { Em, PageTitle } from "@/components/app/kit";
 import { requireUser } from "@/lib/auth/session";
-import { features } from "@/lib/env";
 import { EXPERIENCE_LEVELS, WORK_MODE_PREFERENCES, type ExperienceLevel, type WorkModePreference } from "@/lib/jobs/shared";
 import { CV_MAX_CHARS, CV_MIN_CHARS, CV_PDF_MAX_BYTES, getCareerProfile, parseCvAnalysis, type CvAnalysis } from "@/services/career";
 
 import { JobsNav } from "../jobs-nav";
 import { CvWorkspace, type CvView } from "./cv-workspace";
 import { LEVEL_SHORT } from "./levels";
+import { configured } from "@/lib/config/credentials";
 
 export async function CvContent() {
   const user = await requireUser();
@@ -33,7 +33,7 @@ export async function CvContent() {
   return (
     <div className="space-y-6">
       <PageTitle title="My CV" subtitle={<Subtitle analysis={view.analysis} hasCv={view.chars > 0} />} actions={<JobsNav active="cv" />} />
-      <CvWorkspace cv={view} aiConfigured={features.anthropic()} limits={{ minChars: CV_MIN_CHARS, maxChars: CV_MAX_CHARS, pdfMaxBytes: CV_PDF_MAX_BYTES }} />
+      <CvWorkspace cv={view} aiConfigured={(await configured.anthropic(user.id))} limits={{ minChars: CV_MIN_CHARS, maxChars: CV_MAX_CHARS, pdfMaxBytes: CV_PDF_MAX_BYTES }} />
     </div>
   );
 }

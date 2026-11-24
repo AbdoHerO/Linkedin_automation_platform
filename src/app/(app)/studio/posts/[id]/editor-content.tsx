@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
-import { features } from "@/lib/env";
 import { getConnectionStatus } from "@/services/linkedin-connection";
 import { getPost } from "@/services/posts";
 
 import { PostEditor, type EditorPost, type HookAlt } from "./post-editor";
+import { configured } from "@/lib/config/credentials";
 
 export async function EditorContent({ params }: { params: PageProps<"/studio/posts/[id]">["params"] }) {
   const user = await requireUser();
@@ -79,5 +79,5 @@ export async function EditorContent({ params }: { params: PageProps<"/studio/pos
     })),
     assets: post.assets.map((a) => ({ id: a.id, kind: a.kind, fileName: a.fileName, mimeType: a.mimeType, sizeBytes: a.sizeBytes, altText: a.altText })),
   };
-  return <PostEditor post={data} aiConfigured={features.anthropic()} canPublish={connection.canPublish} />;
+  return <PostEditor post={data} aiConfigured={(await configured.anthropic(user.id))} canPublish={connection.canPublish} />;
 }

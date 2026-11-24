@@ -44,7 +44,7 @@ export function HookExtractForm({ defaultLanguage, aiConfigured }: { defaultLang
           <Alert className="mb-4">
             <TriangleAlert />
             <AlertTitle>Claude is not configured</AlertTitle>
-            <AlertDescription>Add ANTHROPIC_API_KEY to .env.local to extract hooks.</AlertDescription>
+            <AlertDescription>Add a Claude API key in Settings → API keys to extract hooks.</AlertDescription>
           </Alert>
         ) : null}
         <FieldGroup>

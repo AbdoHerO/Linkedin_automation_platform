@@ -33,7 +33,7 @@ describe("little text format", () => {
 
 describe("OAuth authorization URL", () => {
   it("requests exactly the authorized scopes and never extra ones", () => {
-    const url = new URL(buildAuthorizationUrl("state123"));
+    const url = new URL(buildAuthorizationUrl({ clientId: "test-client-id", clientSecret: "test-client-secret" }, "state123"));
     expect(url.searchParams.get("scope")).toBe(DEFAULT_SCOPES.join(" "));
     expect(url.searchParams.get("client_id")).toBe("test-client-id");
     expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:3000/api/integrations/linkedin/callback");

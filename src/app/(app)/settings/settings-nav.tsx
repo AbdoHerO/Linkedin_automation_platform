@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 // Minimal settings (docs/REDESIGN_PLAN.md): voice and career facts moved to Profile; team advocacy is out of scope.
 const ITEMS = [
   { href: "/settings", label: "General" },
+  { href: "/settings/keys", label: "API keys" },
   { href: "/integrations", label: "LinkedIn connection" },
   { href: "/settings/email", label: "Email (Gmail)" },
   { href: "/settings/agents", label: "AI agents (MCP)" },

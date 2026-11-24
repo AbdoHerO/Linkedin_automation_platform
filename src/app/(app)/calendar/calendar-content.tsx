@@ -1,11 +1,11 @@
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { HOOK_FORMULAS } from "@/lib/skills-data/hooks";
 import { getZonedParts, zonedToUtc } from "@/lib/time";
 import { listCalendarItems } from "@/services/planner";
 
 import { CalendarBoard, type CalendarEntry } from "./calendar-board";
+import { configured } from "@/lib/config/credentials";
 
 export async function CalendarContent({ searchParams }: { searchParams: PageProps<"/calendar">["searchParams"] }) {
   const user = await requireUser();
@@ -71,7 +71,7 @@ export async function CalendarContent({ searchParams }: { searchParams: PageProp
       year={year}
       month={month}
       entries={entries}
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       hooks={HOOK_FORMULAS.map((h) => ({ id: h.id, name: h.name }))}
     />
   );

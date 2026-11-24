@@ -207,7 +207,7 @@ export const CAREER_TOOLS = [
     name: "search_jobs",
     policy: "GENERATE_CONTENT",
     title: "Search live jobs (JSearch)",
-    description: "One search of live job postings (Google for Jobs via JSearch; needs the server's JSEARCH_API_KEY): up to 10 jobs, saved to the list and scored against the CV. country is an ISO code like ma or fr. datePosted: all, month, week, 3days, today.",
+    description: "One search of live job postings (Google for Jobs via JSearch; needs a JSearch key in Settings → API keys): up to 10 jobs, saved to the list and scored against the CV. country is an ISO code like ma or fr. datePosted: all, month, week, 3days, today.",
     scope: "write",
     input: {
       query: z.string().trim().min(2).max(200),

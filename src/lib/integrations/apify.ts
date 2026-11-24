@@ -3,7 +3,7 @@ import "server-only";
 import type { IntegrationStatus } from "@/generated/prisma/enums";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { features, readEnv } from "@/lib/env";
+import { configured, getCredential } from "@/lib/config/credentials";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
@@ -14,7 +14,7 @@ import { logger } from "@/lib/logger";
  * Apify data is THIRD-PARTY data scraped from public LinkedIn pages. It is not official LinkedIn
  * API access, and it may conflict with LinkedIn's User Agreement. The adapter is therefore DISABLED
  * by default and every call is refused unless ALL of these hold:
- *   1. APIFY_TOKEN is configured (environment, never stored in the database or sent to the browser);
+ *   1. an Apify token is configured (Settings → API keys, stored encrypted, or the server environment; never sent to the browser);
  *   2. the owner recorded a compliance review (Integration.complianceReviewedAt);
  *   3. the owner enabled the integration (Integration.enabled).
  *
@@ -68,7 +68,7 @@ export interface ApifyGate {
 /** Pure gate (unit-tested): usable only when token + compliance review + enabled all hold. */
 export function evaluateApifyGate(input: ApifyGateInput): ApifyGate {
   const reasons: string[] = [];
-  if (!input.tokenConfigured) reasons.push("APIFY_TOKEN is not configured.");
+  if (!input.tokenConfigured) reasons.push("APIFY_TOKEN is not configured (Settings → API keys).");
   if (!input.integration?.complianceReviewedAt) reasons.push("No compliance review has been recorded.");
   if (!input.integration?.enabled) reasons.push("The Apify integration is disabled.");
   return { usable: reasons.length === 0, reasons };
@@ -102,7 +102,7 @@ export interface ApifyStatusView {
 /** Serializable status for the UI. Never includes the token or any part of it. */
 export async function getApifyStatus(userId: string): Promise<ApifyStatusView> {
   const integration = await getIntegration(userId);
-  const gateInput = { tokenConfigured: features.apify(), integration };
+  const gateInput = { tokenConfigured: await configured.apify(userId), integration };
   const gate = evaluateApifyGate(gateInput);
   return {
     tokenConfigured: gateInput.tokenConfigured,
@@ -131,7 +131,7 @@ export async function recordApifyComplianceReview(userId: string, input: { revie
     throw new AppError("VALIDATION", "Describe the review (data access, cost, privacy and compliance) in at least 20 characters.");
   }
   if (notes.length > 4000) throw new AppError("VALIDATION", "Review notes are limited to 4,000 characters.");
-  const tokenConfigured = features.apify();
+  const tokenConfigured = await configured.apify(userId);
   const complianceReviewedAt = input.reviewed ? new Date() : null;
   const current = await getIntegration(userId);
   const enabled = input.reviewed ? Boolean(current?.enabled) : false;
@@ -153,7 +153,7 @@ export async function recordApifyComplianceReview(userId: string, input: { revie
 
 /** Enabling requires the token AND a recorded compliance review; disabling is always allowed. */
 export async function setApifyEnabled(userId: string, enabled: boolean) {
-  const tokenConfigured = features.apify();
+  const tokenConfigured = await configured.apify(userId);
   const current = await getIntegration(userId);
   if (enabled) {
     const gate = evaluateApifyGate({ tokenConfigured, integration: { enabled: true, complianceReviewedAt: current?.complianceReviewedAt ?? null } });
@@ -172,10 +172,10 @@ export async function setApifyEnabled(userId: string, enabled: boolean) {
 /** Throws (with every reason) unless all three conditions hold. Returns the token for internal use only. */
 async function requireUsableToken(userId: string): Promise<string> {
   const integration = await getIntegration(userId);
-  const gate = evaluateApifyGate({ tokenConfigured: features.apify(), integration });
+  const token = await getCredential("APIFY_TOKEN", userId);
+  const gate = evaluateApifyGate({ tokenConfigured: Boolean(token), integration });
   if (!gate.usable) throw new AppError("PERMISSION_RESTRICTED", `Apify is not available: ${gate.reasons.join(" ")}`);
-  const token = readEnv("APIFY_TOKEN");
-  if (!token) throw new AppError("CONFIG_MISSING", "APIFY_TOKEN is not configured.");
+  if (!token) throw new AppError("CONFIG_MISSING", "No Apify token yet. Add one in Settings → API keys.");
   return token;
 }
 
@@ -221,7 +221,7 @@ async function runActor(userId: string, actor: ApifyActorKey, input: Record<stri
   }
 
   let failure: AppError | null = null;
-  if (response.status === 401 || response.status === 403) failure = new AppError("CONFIG_MISSING", "Apify rejected the token. Check APIFY_TOKEN.");
+  if (response.status === 401 || response.status === 403) failure = new AppError("CONFIG_MISSING", "Apify rejected the token. Check it in Settings → API keys.");
   else if (response.status === 402) failure = new AppError("PROVIDER_ERROR", "Apify reports insufficient credit for this run.");
   else if (response.status === 429) failure = new AppError("RATE_LIMITED", "Apify is rate limiting requests. Try again later.");
   else if (!response.ok) failure = new AppError("PROVIDER_ERROR", `Apify returned HTTP ${response.status}.`);

@@ -28,7 +28,7 @@ The owner account can't be disabled, and admins can't act on the owner or on oth
 
 | Private to each user | Shared by everyone on the server |
 |---|---|
-| Posts, versions, approvals, schedules, images | The server's **AI keys** (Claude `ANTHROPIC_API_KEY`, OpenAI images, JSearch): **you pay** for everyone's usage. Each user has a monthly AI budget in their Settings → General |
+| Posts, versions, approvals, schedules, images | The **keys shared for everyone** in Settings → API keys (Claude, OpenAI images, JSearch, Apify, LinkedIn and Google apps): **you pay** for the usage of everyone who has no key of their own. Each person can add **their own** keys there (they win for that person). Each user also has a monthly AI budget in Settings → General |
 | LinkedIn connection and tokens (one LinkedIn account per app user, enforced) | The **LinkedIn developer app** (`LINKEDIN_CLIENT_ID` / `SECRET`) and its **callback URL**; the **Google OAuth client** for Gmail (`GOOGLE_CLIENT_ID` / `SECRET`) and its redirect URI |
 | CV, job targets, jobs, cover letters, interview prep | The domain, the database server, the scheduler |
 | Voice profile, career facts, profile analyses |  |
@@ -60,6 +60,6 @@ The callback URL changes only if someone installs **their own copy** of the app 
 
 ## Costs and limits to keep in mind
 
-- **AI costs.** Each user's Claude, OpenAI and JSearch usage is billed to the server's keys. Ask each person to set a monthly AI budget in Settings → General.
+- **AI costs.** A person's Claude, OpenAI and JSearch usage is billed to their own key when they added one in Settings → API keys, otherwise to the key you shared for everyone. Ask each person to set a monthly AI budget in Settings → General.
 - **Scheduler.** It runs for all users: daily posts are generated per user, at each user's own posting time and timezone.
 - **Publishing.** Each user publishes only to their own LinkedIn profile, after their own approval, or under their own Auto Publish rules.

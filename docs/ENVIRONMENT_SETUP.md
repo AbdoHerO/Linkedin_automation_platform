@@ -12,6 +12,8 @@ Generate the local random secrets (`AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SE
 npm run env:generate-secrets
 ```
 
+> **Provider keys are managed in the app** (Settings → API keys, see `docs/API_KEYS.md`): Claude, the LinkedIn app, Google (Gmail), OpenAI images, JSearch and Apify. The variables below for those providers are optional server-wide fallbacks; leave them empty when the keys are set in the app.
+
 ## Variables
 
 | Variable | Required | Where to get it | Used for |

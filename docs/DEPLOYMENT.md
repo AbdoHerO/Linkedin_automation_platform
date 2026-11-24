@@ -23,7 +23,7 @@ Work happens on `develop`; open a pull request into `main` (or set `develop` as 
 
 ## 3. Vercel
 1. Import the GitHub repository; framework preset **Next.js**; build command `npm run build` (runs `prisma generate`).
-2. Environment variables (Production): see `docs/ENVIRONMENT_SETUP.md` — at minimum `APP_URL` (your real Vercel URL, e.g. `https://<project>.vercel.app`), `DATABASE_URL`, `DIRECT_DATABASE_URL`, `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_REDIRECT_URI` (`https://<your domain>/api/integrations/linkedin/callback`), `APP_ENCRYPTION_KEY`, `AUTH_SECRET`, `SETUP_TOKEN`, `CRON_SECRET`. Generate fresh values with `node scripts/generate-secrets.mjs --print-new` (never reuse local ones).
+2. Environment variables (Production): see `docs/ENVIRONMENT_SETUP.md` — at minimum `APP_URL` (your real Vercel URL, e.g. `https://<project>.vercel.app`), `DATABASE_URL`, `DIRECT_DATABASE_URL`, `APP_ENCRYPTION_KEY`, `AUTH_SECRET`, `SETUP_TOKEN`, `CRON_SECRET`. Provider keys (Claude, LinkedIn app, Google, OpenAI, JSearch, Apify) are added after sign-in in Settings → API keys (`docs/API_KEYS.md`); the matching environment variables are only optional fallbacks. Generate fresh values with `node scripts/generate-secrets.mjs --print-new` (never reuse local ones).
 3. Deploy. Visit `https://<domain>/setup`, enter the `SETUP_TOKEN`, create the owner account, then remove `SETUP_TOKEN` (setup is locked anyway once a user exists).
 4. LinkedIn Developer Portal → Auth → add the production redirect URL. Then Integrations → Connect LinkedIn.
 5. Function duration: AI-heavy pages export `maxDuration = 300` (Fluid compute). If your plan limits it, keep `effort` low/medium or use Trigger.dev for workflows.
@@ -77,7 +77,7 @@ Images are tagged `b<build>`; the five newest are kept, and `current` is the one
 | `DATABASE_URL` | `postgresql://autolink:…@postgres-global:5432/autolink` (role and database dedicated to this app) |
 | `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `SETUP_TOKEN` | Generated for production only (never reuse local values) |
 | `LINKEDIN_REDIRECT_URI` | `https://auto-link.abdocloud.com/api/integrations/linkedin/callback` |
-| `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Filled in by the owner in CloudForge |
+| `ANTHROPIC_API_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Optional fallbacks. Since 2026-11-24 the owner sets them in the app (Settings → API keys) |
 | `OPENAI_API_KEY` (optional) | AI post images (GPT Image). Without it, template images only |
 | `JSEARCH_API_KEY` (optional) | Automatic job search (RapidAPI JSearch). Without it, jobs are added by pasting |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (optional) | Gmail sending from the user's own address (Settings → Email). Redirect URI to register in Google Cloud: `https://auto-link.abdocloud.com/api/integrations/google/callback`. See `docs/GMAIL_SETUP.md` |

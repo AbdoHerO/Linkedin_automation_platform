@@ -84,7 +84,7 @@ export function ProfileWorkspace({
   const busy = score.pending || save.pending;
   const canAnalyze = aiConfigured && hasBasics && !busy;
   const blocker = !aiConfigured
-    ? "Add ANTHROPIC_API_KEY to analyze with Claude."
+    ? "Add a Claude API key in Settings → API keys to analyze with Claude."
     : !hasBasics
       ? "Upload your PDF or paste at least your headline and About."
       : score.pending
@@ -201,7 +201,7 @@ function StartHero({
           </div>
           {!aiConfigured ? (
             <p className="flex items-center gap-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-              <CircleAlert className="size-4 shrink-0" aria-hidden /> Claude is not configured on this server, so reading the PDF and analyzing are off.
+              <CircleAlert className="size-4 shrink-0" aria-hidden /> Claude is not set up yet (Settings → API keys), so reading the PDF and analyzing are off.
             </p>
           ) : null}
           {hasBasics ? (

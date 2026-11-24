@@ -8,7 +8,6 @@ import { BUCKET_GUIDANCE, BucketBadge, BucketCounts } from "@/components/engagem
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { REPLY_BUCKET_ORDER, formatUtc } from "@/lib/engagement/formats";
-import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { getReplyBatch, listPostsForReplies, listReplyBatches, readReplyBatchMeta } from "@/services/replies";
@@ -16,6 +15,7 @@ import { getReplyBatch, listPostsForReplies, listReplyBatches, readReplyBatchMet
 import { toReplyDraftView } from "../views";
 import { ReplyCard } from "./reply-card";
 import { ReplyComposer } from "./reply-composer";
+import { configured } from "@/lib/config/credentials";
 
 function param(value: string | string[] | undefined): string | null {
   return typeof value === "string" && value.length <= 64 ? value : null;
@@ -50,7 +50,7 @@ export async function RepliesContent({ searchParams }: { searchParams: PageProps
         <ReplyComposer
           posts={posts.map((p) => ({ id: p.id, title: p.title, status: p.status }))}
           defaultLanguage={settings?.defaultLanguage ?? "EN"}
-          aiConfigured={features.anthropic()}
+          aiConfigured={(await configured.anthropic(user.id))}
         />
         {batchId ? (
           replyRows ? (

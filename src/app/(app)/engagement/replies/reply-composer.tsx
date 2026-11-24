@@ -90,7 +90,7 @@ export function ReplyComposer({
         />
         {!aiConfigured ? (
           <Note tone="amber" icon={TriangleAlert}>
-            <strong>Claude is not configured.</strong> Add ANTHROPIC_API_KEY to .env.local to triage replies.
+            <strong>Claude is not set up yet.</strong> Add a Claude API key in Settings → API keys to triage replies.
           </Note>
         ) : null}
 

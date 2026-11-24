@@ -268,7 +268,7 @@ function CvUploader({
           <div className="flex flex-wrap items-center gap-3">
             <span className="min-w-0 flex-1 text-xs text-muted-foreground">
               {!aiConfigured
-                ? "Reading a CV needs ANTHROPIC_API_KEY."
+                ? "Reading a CV needs a Claude API key (Settings → API keys)."
                 : analyze.pending
                   ? "Reading your CV. A PDF can take up to a minute."
                   : source === "paste" && !textReady

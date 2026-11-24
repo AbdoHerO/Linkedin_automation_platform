@@ -5,8 +5,9 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 
 import type { AIFeature } from "@/generated/prisma/enums";
+import { getCredential } from "@/lib/config/credentials";
+import { sha256Hex } from "@/lib/crypto/hash";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { enforceRateLimit, LIMITS } from "@/lib/rate-limit";
@@ -15,21 +16,30 @@ import { MODEL_PRICING, estimateCostUsd, resolveModel, type Effort, type UsageTo
 import { validateOutput } from "./output-validator";
 import { UNTRUSTED_RULES } from "./untrusted";
 
-let client: Anthropic | null = null;
+export const CLAUDE_KEY_MISSING = "No Claude API key yet. Add one in Settings → API keys (yours, or one shared by an admin).";
 
-function getClient(): Anthropic {
-  if (!features.anthropic()) {
-    throw new AppError("CONFIG_MISSING", "ANTHROPIC_API_KEY is not configured. Add it to .env.local (see docs/ENVIRONMENT_SETUP.md).");
-  }
+let testClient: Anthropic | null = null;
+/** One SDK client per key in use (a person's own key, the workspace key or the server's), keyed by a hash. */
+const clients = new Map<string, Anthropic>();
+
+/** The Claude client for this user: their own key, else the workspace key, else the server's. */
+async function getClient(userId: string | null): Promise<Anthropic> {
+  const key = await getCredential("ANTHROPIC_API_KEY", userId);
+  if (!key) throw new AppError("CONFIG_MISSING", CLAUDE_KEY_MISSING);
+  if (testClient) return testClient;
+  const id = sha256Hex(key);
+  let client = clients.get(id);
   if (!client) {
-    client = new Anthropic({ maxRetries: 2, timeout: 240_000 });
+    if (clients.size >= 100) clients.clear();
+    client = new Anthropic({ apiKey: key, maxRetries: 2, timeout: 240_000 });
+    clients.set(id, client);
   }
   return client;
 }
 
 /** Test hook: inject a fake client (unit tests never call the real API). */
 export function __setAnthropicClientForTests(fake: unknown) {
-  client = fake as Anthropic;
+  testClient = fake as Anthropic | null;
 }
 
 export interface StructuredRequest<S extends z.ZodType> {
@@ -139,7 +149,7 @@ function isStructuredOutputParseError(error: unknown): boolean {
 function mapError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    return new AppError("CONFIG_MISSING", "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.");
+    return new AppError("CONFIG_MISSING", "The Anthropic API key was rejected. Check it in Settings → API keys.");
   }
   if (error instanceof Anthropic.NotFoundError) {
     return new AppError("CONFIG_MISSING", "The configured Claude model was not found. Check ANTHROPIC_MODEL.");
@@ -161,7 +171,7 @@ function mapError(error: unknown): AppError {
  * Zod-validated output, usage/cost recorded on every outcome.
  */
 export async function generateStructured<S extends z.ZodType>(req: StructuredRequest<S>): Promise<StructuredResponse<z.infer<S>>> {
-  const anthropic = getClient();
+  const anthropic = await getClient(req.userId);
   await enforceBudget(req.userId);
 
   const model = resolveModel(req.model);

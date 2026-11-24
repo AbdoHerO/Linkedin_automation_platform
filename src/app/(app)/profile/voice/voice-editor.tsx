@@ -210,7 +210,7 @@ export function VoiceEditor({ initial, template, aiConfigured }: { initial: Voic
                 className="ms-auto"
                 pending={generate.pending}
                 disabled={!aiConfigured || ready < 3}
-                title={aiConfigured ? undefined : "The Claude API key is not configured on this server."}
+                title={aiConfigured ? undefined : "Add a Claude API key in Settings → API keys first."}
                 onClick={() => generate.run({ samples: samples.filter((s) => s.trim()), answers })}
               >
                 <Sparkles /> {initial?.generatedAt ? "Regenerate voice.md" : "Write my voice.md from these"}

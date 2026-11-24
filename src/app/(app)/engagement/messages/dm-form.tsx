@@ -79,7 +79,7 @@ export function DmForm({
         />
         {!aiConfigured ? (
           <Note tone="amber" icon={TriangleAlert}>
-            <strong>Claude is not configured.</strong> Add ANTHROPIC_API_KEY to .env.local to draft messages.
+            <strong>Claude is not set up yet.</strong> Add a Claude API key in Settings → API keys to draft messages.
           </Note>
         ) : null}
 

@@ -1,9 +1,9 @@
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { YOUTUBE_EXPLANATION, listRepurposeSessions } from "@/services/repurpose";
 
 import { RepurposeWorkspace } from "./repurpose-workspace";
+import { configured } from "@/lib/config/credentials";
 
 export async function RepurposeContent({ searchParams }: { searchParams: PageProps<"/repurpose">["searchParams"] }) {
   const user = await requireUser();
@@ -20,7 +20,7 @@ export async function RepurposeContent({ searchParams }: { searchParams: PagePro
       initialSessionId={focus && sessions.some((s) => s.sessionId === focus) ? focus : (sessions[0]?.sessionId ?? null)}
       defaultLanguage={settings?.defaultLanguage ?? "EN"}
       defaultAudience={voice?.targetAudience ?? ""}
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       youtubeExplanation={YOUTUBE_EXPLANATION}
     />
   );

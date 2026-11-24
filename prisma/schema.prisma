@@ -555,6 +555,7 @@ model User {
   careerProfile       CareerProfile?
   jobs                JobOpportunity[]
   apiTokens           ApiToken[]
+  appCredentials      AppCredential[]
   emailMessages       EmailMessage[]
   invitesSent         UserInvite[]             @relation("InvitesSent")
 }
@@ -576,6 +577,28 @@ model ApiToken {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+}
+
+/// A provider key or setting managed in Settings → API keys, so nobody needs the server's environment file.
+/// `ownerKey` is "workspace" (shared by every account, set by an owner or admin) or the user's id (that user's own
+/// value, which wins over the workspace one). The value is AES-256-GCM ciphertext bound to `ownerKey` and `name`;
+/// `hint` is the last 4 characters of a secret, or the full value of a non-secret setting (e.g. a client id).
+model AppCredential {
+  id          String   @id @default(cuid())
+  ownerKey    String
+  userId      String?
+  name        String
+  valueEnc    String
+  keyId       String
+  hint        String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerKey, name])
   @@index([userId])
 }
 

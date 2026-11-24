@@ -81,7 +81,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
         />
         {!aiConfigured ? (
           <Note tone="amber" icon={TriangleAlert}>
-            <strong>Claude is not configured.</strong> Add ANTHROPIC_API_KEY to .env.local to draft comments.
+            <strong>Claude is not set up yet.</strong> Add a Claude API key in Settings → API keys to draft comments.
           </Note>
         ) : null}
 
@@ -129,7 +129,7 @@ export function CommentComposer({ defaultLanguage, aiConfigured }: { defaultLang
                 className="ms-auto"
                 pending={single.pending}
                 disabled={!aiConfigured || postText.trim().length < 20}
-                title={aiConfigured ? undefined : "The Claude API key is not configured on this server."}
+                title={aiConfigured ? undefined : "Add a Claude API key in Settings → API keys first."}
                 onClick={() =>
                   single.run({
                     postText,

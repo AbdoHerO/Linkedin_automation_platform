@@ -2,11 +2,11 @@ import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
-import { features } from "@/lib/env";
 import { listStories } from "@/services/settings";
 
 import { ProfileHeader } from "../profile-header";
 import { CareerFacts } from "./career-facts";
+import { configured } from "@/lib/config/credentials";
 
 export const metadata = { title: "My career facts" };
 export const maxDuration = 300;
@@ -31,7 +31,7 @@ async function CareerFactsContent() {
   const stories = await listStories(user.id);
   return (
     <CareerFacts
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       stories={stories.map((s) => ({ id: s.id, kind: s.kind, title: s.title, body: s.body, numbers: s.numbers, usedCount: s.usedCount, updatedAt: s.updatedAt.toISOString() }))}
     />
   );

@@ -5,7 +5,7 @@ import { runPrompt } from "@/lib/ai/prompt-manager";
 import { assertMaxLength } from "@/lib/ai/untrusted";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { features, readEnv } from "@/lib/env";
+import { configured, getCredential } from "@/lib/config/credentials";
 import { AppError } from "@/lib/errors";
 import { JOB_DESCRIPTION_MAX_CHARS, applyLocalFilters, searchJSearch, type JSearchDeps, type JobSearchFilters, type MappedJob } from "@/lib/jobs/jsearch";
 import { safeHttpUrl } from "@/lib/jobs/shared";
@@ -33,10 +33,10 @@ export const AD_MAX_CHARS = 30_000;
 export const JSEARCH_SEARCHES_PER_HOUR = 30;
 
 export const JSEARCH_MISSING_MESSAGE =
-  "Automatic search is off. Add JSEARCH_API_KEY in your hosting settings to search automatically. You can still add any job by pasting the ad or its link.";
+  "Automatic search is off. Add a JSearch key in Settings → API keys to search automatically. You can still add any job by pasting the ad or its link.";
 
-export function jsearchConfigured(): boolean {
-  return features.jobSearch();
+export async function jsearchConfigured(userId: string | null): Promise<boolean> {
+  return configured.jobSearch(userId);
 }
 
 export interface FindJobsResult {
@@ -93,8 +93,8 @@ export async function saveSearchResults(userId: string, jobs: MappedJob[]): Prom
 
 /** "Find jobs": one JSearch page with the owner's filters, saved and (when the CV exists) scored. */
 export async function findJobs(ctx: CareerContext, filters: JobSearchFilters, deps: JSearchDeps = {}): Promise<FindJobsResult> {
-  const apiKey = readEnv("JSEARCH_API_KEY");
-  if (!jsearchConfigured() || !apiKey) throw new AppError("CONFIG_MISSING", JSEARCH_MISSING_MESSAGE);
+  const apiKey = await getCredential("JSEARCH_API_KEY", ctx.userId);
+  if (!apiKey) throw new AppError("CONFIG_MISSING", JSEARCH_MISSING_MESSAGE);
   if (filters.query.trim().length < 2) throw new AppError("VALIDATION", "Type a job title or keywords to search for.");
   await enforceRateLimit(`jsearch:${ctx.userId}`, JSEARCH_SEARCHES_PER_HOUR, 60 * 60, "job searches");
 
@@ -113,8 +113,8 @@ export async function findJobs(ctx: CareerContext, filters: JobSearchFilters, de
   if (newIds.length) {
     if (!profile.cvText?.trim()) {
       scoringNote = "Add your CV to get a match score for each job.";
-    } else if (!features.anthropic()) {
-      scoringNote = "Matching needs ANTHROPIC_API_KEY.";
+    } else if (!(await configured.anthropic(ctx.userId))) {
+      scoringNote = "Matching needs a Claude API key (Settings → API keys).";
     } else {
       try {
         const scoring = await scoreJobs(ctx, newIds.slice(0, MATCH_CAP_PER_RUN));

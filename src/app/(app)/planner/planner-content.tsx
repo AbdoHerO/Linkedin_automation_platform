@@ -1,11 +1,11 @@
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { hookLabel } from "@/lib/skills-data/hooks";
 import { formatInZone, zonedDateKey } from "@/lib/time";
 import { listPlans, getPlan } from "@/services/planner";
 
 import { IdeasPanel, PlanForm, PlanView, type PlanViewData } from "./planner-client";
+import { configured } from "@/lib/config/credentials";
 
 export async function PlannerContent({ searchParams }: { searchParams: PageProps<"/planner">["searchParams"] }) {
   const user = await requireUser();
@@ -55,7 +55,7 @@ export async function PlannerContent({ searchParams }: { searchParams: PageProps
     <div className="space-y-8">
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <PlanForm
-          aiConfigured={features.anthropic()}
+          aiConfigured={(await configured.anthropic(user.id))}
           defaults={{
             startDate: zonedDateKey(new Date(), tz),
             whatISell: voice?.whatISell ?? "",
@@ -65,7 +65,7 @@ export async function PlannerContent({ searchParams }: { searchParams: PageProps
           }}
         />
         <IdeasPanel
-          aiConfigured={features.anthropic()}
+          aiConfigured={(await configured.anthropic(user.id))}
           language={settings?.defaultLanguage ?? "EN"}
           ideas={ideas.map((i) => ({ id: i.id, title: i.title, angle: i.angle, theme: i.theme, status: i.status, hook: hookLabel(i.hookFormulaId), source: i.source }))}
         />
@@ -79,7 +79,7 @@ export async function PlannerContent({ searchParams }: { searchParams: PageProps
           ))}
         </nav>
       ) : null}
-      {view ? <PlanView plan={view} aiConfigured={features.anthropic()} /> : null}
+      {view ? <PlanView plan={view} aiConfigured={(await configured.anthropic(user.id))} /> : null}
     </div>
   );
 }

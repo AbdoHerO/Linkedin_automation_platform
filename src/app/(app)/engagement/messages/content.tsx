@@ -9,7 +9,6 @@ import { TabsContent } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { INBOX_BUCKET_ORDER, formatUtc } from "@/lib/engagement/formats";
-import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { getInboxBatch, listInboxBatches, readInboxBatchMeta } from "@/services/inbox";
@@ -20,6 +19,7 @@ import { DmForm } from "./dm-form";
 import { InboxImportForm } from "./inbox-import-form";
 import { MessageDraftCard } from "./message-draft-card";
 import { toConversationView, toMessageDraftView } from "./views";
+import { configured } from "@/lib/config/credentials";
 
 const QUICK_PICKS = 6;
 
@@ -60,7 +60,7 @@ export async function MessagesContent({ searchParams }: { searchParams: PageProp
     if (person) leads.unshift(person);
   }
   const language = settings?.defaultLanguage ?? "EN";
-  const aiConfigured = features.anthropic();
+  const aiConfigured = (await configured.anthropic(user.id));
   const focused = drafts.find((d) => d.id === focusId) ?? null;
   const others = drafts.filter((d) => d.id !== focused?.id);
 

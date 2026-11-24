@@ -1078,7 +1078,7 @@ Header "My career facts" — "Real roles, results, turning points, setbacks and 
 
 **Files:** `src/app/(app)/settings/*` (`layout.tsx`, `settings-nav.tsx`, `page.tsx`, `general-forms.tsx`, `actions.ts`, `policies/*`, `system/page.tsx`, `advocacy/*`); `src/app/(app)/integrations/*`; services `src/services/settings.ts`, `policies.ts`, `integrations.ts`, `sandbox-test.ts`, `linkedin-connection.ts`.
 
-**Settings tabs** (`settings-nav.tsx`): "General" (`/settings`), "LinkedIn connection" (`/integrations`), "AI agents (MCP)" (`/settings/agents`) and "Users" (`/settings/users`) — these two belong to the work documented separately —, "Advanced: policies" (`/settings/policies`), "Advanced: system & audit" (`/settings/system`). The `/integrations` page is outside the settings layout, so the tabs are not shown there. The footer entry "Settings" also lights up on `/analytics` and `/automations`.
+**Settings tabs** (`settings-nav.tsx`): "General" (`/settings`), "API keys" (`/settings/keys`, see §9.6 and `docs/API_KEYS.md`), "LinkedIn connection" (`/integrations`), "AI agents (MCP)" (`/settings/agents`) and "Users" (`/settings/users`) — these two belong to the work documented separately —, "Advanced: policies" (`/settings/policies`), "Advanced: system & audit" (`/settings/system`). The `/integrations` page is outside the settings layout, so the tabs are not shown there. The footer entry "Settings" also lights up on `/analytics` and `/automations`.
 
 ### 9.1 General (`/settings`)
 
@@ -1144,6 +1144,18 @@ Header "System & audit" — "Configuration status (never the values), AI spend a
 - **"Configuration"** — "Read from the server environment (.env.local locally, hosting provider settings in production)…" Every variable of chapter 33 grouped, with a mark: configured, "(default: …)", "= value" (non-secret only), "(configured)" (secret), "(invalid: …)", "(required, missing)" or "(optional, not set)".
 - **"AI usage this month"** — "Estimated from the token counts returned by the API and the cached price table. Verify billing in the Anthropic Console." Calls, input tokens (and from cache), output tokens, estimated cost, and a per-feature breakdown "{calls} · ${cost}".
 - **"Audit trail"** — "Append-only at the database level (updates and deletes are rejected). Latest 100 events." Columns When / Actor / Action / Entity.
+
+### 9.6 API keys & apps (`/settings/keys`)
+
+Added 2026-11-24 so nobody needs the server's environment file. One card per provider: Claude, LinkedIn app, Google (Gmail), OpenAI images, JSearch and Apify. Each card shows:
+
+- the status ("Ready", "Not set up" or "Optional") and where the key in use comes from (your own, shared by your admin, or the server);
+- for LinkedIn and Google, the redirect URL to register, with a copy button;
+- a scope switch, "For everyone" or "Just for me", for owners and admins only (members save personal keys);
+- one input per field: write-only, with a hint of the last 4 characters;
+- "Save for everyone" or "Save for me", "Remove" (with a confirmation dialog), "Check the key" (Claude, OpenAI and Apify: a free, read-only call), and "Get a key" with the steps.
+
+Resolution order, security and code: `docs/API_KEYS.md`.
 
 ### 9.5 Team advocacy (`/settings/advocacy`) — hidden
 

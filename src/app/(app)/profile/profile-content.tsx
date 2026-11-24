@@ -1,6 +1,5 @@
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import {
   PROFILE_FIELDS,
@@ -16,6 +15,7 @@ import {
 } from "@/services/profile";
 
 import { ProfileWorkspace } from "./profile-workspace";
+import { configured } from "@/lib/config/credentials";
 
 export async function ProfileContent({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const user = await requireUser();
@@ -45,7 +45,7 @@ export async function ProfileContent({ searchParams }: { searchParams: PageProps
       analysis={row ? toAnalysisView(row) : null}
       history={history.map((h) => ({ id: h.id, createdAt: h.createdAt.toISOString(), score: h.score, rescore: h.rescore }))}
       defaultLanguage={settings?.defaultLanguage ?? "EN"}
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       recommendationTemplate={RECOMMENDATION_REQUEST_TEMPLATE}
       targetRoles={targetRoles}
       pdfTitle={PROFILE_PDF_TITLE}

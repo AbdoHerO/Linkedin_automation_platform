@@ -3,6 +3,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { features } from "@/lib/env";
 import { getConnectionStatus } from "@/services/linkedin-connection";
+import { configured } from "@/lib/config/credentials";
 
 export type RangeKey = "today" | "7d" | "30d" | "90d" | "custom";
 
@@ -76,7 +77,7 @@ export async function getDashboard(userId: string, from: Date, to: Date) {
 
   const byStatus = Object.fromEntries(statusCounts.map((s) => [s.status, s._count])) as Record<string, number>;
   const checklist = [
-    { label: "Claude API key configured", done: features.anthropic(), href: "/integrations" },
+    { label: "Claude API key configured", done: (await configured.anthropic(userId)), href: "/integrations" },
     { label: "Voice profile written from 3 of your posts", done: Boolean(voice?.voiceMarkdown?.trim()), href: "/profile/voice" },
     { label: "LinkedIn connected (official OAuth)", done: Boolean(connection.accountId), href: "/integrations" },
     { label: "Personal profile ownership confirmed", done: connection.ownershipConfirmed, href: "/integrations" },

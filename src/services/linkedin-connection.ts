@@ -2,8 +2,9 @@ import "server-only";
 
 import { audit } from "@/lib/audit";
 import { randomToken, sha256Hex } from "@/lib/crypto/hash";
+import { oauthApp } from "@/lib/config/credentials";
 import { db } from "@/lib/db";
-import { features, readEnv } from "@/lib/env";
+import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { COMMENT_SCOPE, EXPIRY_WARNING_DAYS, getApiVersion, getScopes, personUrn, versionHealth } from "@/lib/linkedin/config";
 import { LinkedInApiError } from "@/lib/linkedin/errors";
@@ -16,19 +17,27 @@ import { notify } from "@/services/notifications";
 export const STATE_COOKIE = "li_oauth_state";
 export const STATE_TTL_SECONDS = 600;
 
-export function linkedinConfigProblems(): string[] {
+export const LINKEDIN_APP_MISSING = "The LinkedIn app is not set up yet: add its Client ID and Client secret in Settings → API keys";
+
+/** What prevents this user from connecting LinkedIn (empty when ready). Never includes a value. */
+export async function linkedinConfigProblems(userId: string | null): Promise<string[]> {
   const problems: string[] = [];
-  if (!readEnv("LINKEDIN_CLIENT_ID")) problems.push("LINKEDIN_CLIENT_ID is missing");
-  if (!readEnv("LINKEDIN_CLIENT_SECRET")) problems.push("LINKEDIN_CLIENT_SECRET is missing");
-  if (!readEnv("LINKEDIN_REDIRECT_URI")) problems.push("LINKEDIN_REDIRECT_URI is missing");
+  if (!(await oauthApp("linkedin", userId))) problems.push(LINKEDIN_APP_MISSING);
   if (!features.encryption()) problems.push("APP_ENCRYPTION_KEY is missing or invalid (tokens cannot be stored safely)");
   return problems;
 }
 
+async function requireLinkedInApp(userId: string) {
+  const app = await oauthApp("linkedin", userId);
+  if (!app) throw new AppError("CONFIG_MISSING", `${LINKEDIN_APP_MISSING}.`);
+  return app;
+}
+
 /** Step 1 — create a one-time state (stored hashed) and the LinkedIn authorization URL. */
 export async function beginAuthorization(userId: string, purpose: "CONNECT" | "RECONNECT") {
-  const problems = linkedinConfigProblems();
+  const problems = await linkedinConfigProblems(userId);
   if (problems.length) throw new AppError("CONFIG_MISSING", `LinkedIn is not configured: ${problems.join("; ")}.`);
+  const app = await requireLinkedInApp(userId);
   await enforceRateLimit(`oauth:${userId}`, LIMITS.oauth.limit, LIMITS.oauth.windowSeconds, "connection attempts");
 
   const existing = await db.connectedAccount.findFirst({
@@ -46,7 +55,7 @@ export async function beginAuthorization(userId: string, purpose: "CONNECT" | "R
     },
   });
   await audit({ userId, action: "linkedin.authorization_started", entityType: "ConnectedAccount", metadata: { purpose, scopes: getScopes() } });
-  return { state, url: buildAuthorizationUrl(state) };
+  return { state, url: buildAuthorizationUrl(app, state) };
 }
 
 export type CallbackOutcome =
@@ -85,7 +94,7 @@ export async function completeAuthorization(params: {
   if (!params.code) return { kind: "error", code: "missing_code", message: "LinkedIn did not return an authorization code." };
 
   try {
-    const tokens = await exchangeCodeForToken(params.code);
+    const tokens = await exchangeCodeForToken(await requireLinkedInApp(userId), params.code);
     const identity = await fetchUserInfo(tokens.accessToken);
 
     // --- Ownership-confusion guards -------------------------------------------------------
@@ -239,7 +248,7 @@ export interface ConnectionStatus {
 }
 
 export async function getConnectionStatus(userId: string, now = new Date()): Promise<ConnectionStatus> {
-  const configProblems = linkedinConfigProblems();
+  const configProblems = await linkedinConfigProblems(userId);
   const account = await getPersonalAccount(userId);
   const issues: string[] = [];
   const health = versionHealth(getApiVersion(), now);
@@ -317,7 +326,7 @@ export async function runHealthCheck(userId: string) {
   let expiresAt = account.expiresAt;
   try {
     const token = await getAccessToken(account.id);
-    const result = await introspectToken(token);
+    const result = await introspectToken(await requireLinkedInApp(userId), token);
     statusText = result.status;
     if (!result.active) newStatus = result.status === "revoked" ? "REVOKED" : "EXPIRED";
     else newStatus = "CONNECTED";

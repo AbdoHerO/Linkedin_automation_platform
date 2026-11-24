@@ -162,10 +162,14 @@ export function EmailContent({ result, message, status, emails }: { result: stri
         {!status.configured ? (
           <div className="mt-5 space-y-2 rounded-2xl bg-amber-50/90 p-4 text-sm text-amber-950 ring-1 ring-amber-200/70 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-500/20">
             <p className="flex items-center gap-2 font-semibold">
-              <CircleAlert className="size-4 shrink-0" aria-hidden /> Gmail is not set up on this server yet
+              <CircleAlert className="size-4 shrink-0" aria-hidden /> Gmail is not set up yet
             </p>
             <p className="text-xs">
-              The owner sets <code className="font-mono">GOOGLE_CLIENT_ID</code> and <code className="font-mono">GOOGLE_CLIENT_SECRET</code> once (guide: docs/GMAIL_SETUP.md), with this redirect URI:
+              Add the Google app&apos;s Client ID and Client secret in{" "}
+              <Link href="/settings/keys#google" className="font-semibold underline underline-offset-2">
+                Settings → API keys
+              </Link>{" "}
+              (an admin can share one with everyone). Register this redirect URI in the Google app:
             </p>
             <div className="flex items-center gap-1">
               <code className="min-w-0 flex-1 truncate rounded-lg bg-card px-2 py-1 font-mono text-xs dark:bg-black/20">{status.redirectUri}</code>

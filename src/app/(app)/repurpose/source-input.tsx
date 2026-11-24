@@ -190,7 +190,7 @@ export function SourceInput({
           <Alert>
             <TriangleAlert />
             <AlertTitle>Claude is not configured</AlertTitle>
-            <AlertDescription>Add ANTHROPIC_API_KEY to .env.local to analyse sources.</AlertDescription>
+            <AlertDescription>Add a Claude API key in Settings → API keys to analyse sources.</AlertDescription>
           </Alert>
         ) : null}
         <Tabs value={tab} onValueChange={setTab}>

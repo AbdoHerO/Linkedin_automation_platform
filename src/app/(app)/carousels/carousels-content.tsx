@@ -3,13 +3,13 @@ import { GalleryHorizontalEnd } from "lucide-react";
 import { EmptyState } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { listCarousels } from "@/services/carousels";
 import { getCarouselPrefill } from "@/services/repurpose";
 
 import { CarouselList, type CarouselRow } from "./carousel-list";
 import { NewCarouselForm, type CarouselPrefill } from "./new-carousel-form";
+import { configured } from "@/lib/config/credentials";
 
 export async function CarouselsContent({ searchParams }: { searchParams: PageProps<"/carousels">["searchParams"] }) {
   const user = await requireUser();
@@ -45,7 +45,7 @@ export async function CarouselsContent({ searchParams }: { searchParams: PagePro
   return (
     <div className="space-y-8">
       <NewCarouselForm
-        aiConfigured={features.anthropic()}
+        aiConfigured={(await configured.anthropic(user.id))}
         defaultLanguage={settings?.defaultLanguage ?? "EN"}
         defaultHandle={settings?.linkedinHandle ?? ""}
         prefill={prefill}

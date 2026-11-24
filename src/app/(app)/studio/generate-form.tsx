@@ -109,7 +109,7 @@ export function GenerateForm({
           <Alert>
             <TriangleAlert />
             <AlertTitle>Claude is not configured</AlertTitle>
-            <AlertDescription>Add ANTHROPIC_API_KEY to .env.local to generate drafts. You can still write posts manually below.</AlertDescription>
+            <AlertDescription>Add a Claude API key in Settings → API keys to generate drafts. You can still write posts manually below.</AlertDescription>
           </Alert>
         ) : null}
         {aiConfigured && !hasVoiceProfile ? (

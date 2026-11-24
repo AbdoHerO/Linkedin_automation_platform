@@ -5,7 +5,7 @@ import { enforceBudget } from "@/lib/ai/anthropic-client";
 import { runPrompt } from "@/lib/ai/prompt-manager";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
+import { configured } from "@/lib/config/credentials";
 import { AppError, notFound } from "@/lib/errors";
 import { generateOpenAIImage } from "@/lib/images/openai-image";
 import { renderTemplateImage } from "@/lib/images/templates";
@@ -39,7 +39,7 @@ export async function generatePostImage(ctx: AgentContext, postId: string, mode:
     throw new AppError("CONFLICT", "This post carries a video or a document; remove it before adding an image.");
   }
 
-  const aiAvailable = features.openaiImages();
+  const aiAvailable = await configured.openaiImages(ctx.userId);
   const brief = await runPrompt(
     postImagePrompt,
     { text: post.currentVersion.content, language: post.language, mode, aiAvailable },
@@ -57,7 +57,7 @@ export async function generatePostImage(ctx: AgentContext, postId: string, mode:
     try {
       await enforceBudget(ctx.userId);
       const started = Date.now();
-      const img = await generateOpenAIImage(spec.aiPrompt);
+      const img = await generateOpenAIImage(spec.aiPrompt, ctx.userId);
       await db.aIUsage.create({
         data: {
           userId: ctx.userId,

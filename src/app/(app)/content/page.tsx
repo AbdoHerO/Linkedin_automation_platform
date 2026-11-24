@@ -27,7 +27,6 @@ import { EmptyState, PageSkeleton } from "@/components/app/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
-import { features } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { listJobs } from "@/services/career";
 import {
@@ -44,6 +43,7 @@ import { GenerateBox } from "./generate-box";
 import { MarkNotificationsReadButton } from "./mark-read-button";
 import { PostCard } from "./post-card";
 import { PostTile } from "./post-tile";
+import { configured } from "@/lib/config/credentials";
 
 export const metadata = { title: "Content" };
 // Generation (text + image) runs inside Server Actions on this page.
@@ -103,7 +103,7 @@ async function ContentWorkspace({
     listContentFeed(user.id, focus ?? "all", focus ? 60 : 150),
     listJobs(user.id, { stage: "NEW", sort: "score" }),
   ]);
-  const aiImages = features.openaiImages();
+  const aiImages = (await configured.openaiImages(user.id));
   const { settings, counts, connection } = today;
   const firstName = user.name.split(/\s+/)[0] || user.name;
   const topMatches = matches
@@ -163,7 +163,7 @@ async function ContentWorkspace({
         defaultLanguage={settings.defaultLanguage}
         defaultImageMode={settings.imageMode}
         aiImages={aiImages}
-        aiReady={features.anthropic()}
+        aiReady={(await configured.anthropic(user.id))}
       />
 
       <section

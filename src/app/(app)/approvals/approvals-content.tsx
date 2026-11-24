@@ -3,11 +3,11 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
-import { features } from "@/lib/env";
 import { listApprovalQueue } from "@/services/approvals";
 import { getConnectionStatus } from "@/services/linkedin-connection";
 
 import { ApprovalCard, type ApprovalView } from "./approval-card";
+import { configured } from "@/lib/config/credentials";
 
 const TABS = [
   { key: "PENDING", label: "Pending" },
@@ -21,7 +21,7 @@ export async function ApprovalsContent({ searchParams }: { searchParams: PagePro
   const user = await requireUser();
   const params = await searchParams;
   const tab = (TABS.find((t) => t.key === params.status)?.key ?? "PENDING") as (typeof TABS)[number]["key"];
-  const [items, connection] = await Promise.all([listApprovalQueue(user.id, tab), getConnectionStatus(user.id)]);
+  const [items, connection, aiConfigured] = await Promise.all([listApprovalQueue(user.id, tab), getConnectionStatus(user.id), configured.anthropic(user.id)]);
   const focus = typeof params.focus === "string" ? params.focus : null;
 
   const views: ApprovalView[] = items
@@ -107,7 +107,7 @@ export async function ApprovalsContent({ searchParams }: { searchParams: PagePro
               focused={focus === v.id}
               target={connection.connected ? (connection.displayName ?? connection.memberUrn ?? "LinkedIn") : null}
               canPublish={connection.canPublish}
-              aiConfigured={features.anthropic()}
+              aiConfigured={aiConfigured}
             />
           ))}
         </div>

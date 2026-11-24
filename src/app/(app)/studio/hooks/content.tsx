@@ -3,12 +3,12 @@ import { BookMarked } from "lucide-react";
 import { EmptyState } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { listHookTemplates } from "@/services/hook-templates";
 
 import { HookExtractForm } from "./hook-extract-form";
 import { HookTemplateCard } from "./hook-template-card";
 import { toHookTemplateView } from "./views";
+import { configured } from "@/lib/config/credentials";
 
 export async function HooksContent({ searchParams }: { searchParams: PageProps<"/studio/hooks">["searchParams"] }) {
   const user = await requireUser();
@@ -23,7 +23,7 @@ export async function HooksContent({ searchParams }: { searchParams: PageProps<"
 
   return (
     <div className="space-y-8">
-      <HookExtractForm defaultLanguage={settings?.defaultLanguage ?? "EN"} aiConfigured={features.anthropic()} />
+      <HookExtractForm defaultLanguage={settings?.defaultLanguage ?? "EN"} aiConfigured={(await configured.anthropic(user.id))} />
       {focused ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Just extracted</h2>

@@ -145,7 +145,7 @@ export function CareerFacts({ stories, aiConfigured }: { stories: Story[]; aiCon
                 </div>
               </>
             ) : (
-              <PendingButton size="lg" pending={next.pending} disabled={!aiConfigured} title={aiConfigured ? undefined : "The Claude API key is not configured on this server."} onClick={() => next.run({ transcript })}>
+              <PendingButton size="lg" pending={next.pending} disabled={!aiConfigured} title={aiConfigured ? undefined : "Add a Claude API key in Settings → API keys first."} onClick={() => next.run({ transcript })}>
                 <MessageCircleQuestion /> {transcript.length ? "Next question" : "Start interview"}
               </PendingButton>
             )}

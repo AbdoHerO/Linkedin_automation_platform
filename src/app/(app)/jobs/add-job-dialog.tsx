@@ -141,7 +141,7 @@ export function AddJobDialog({
             {pending ? <LoaderCircle className="animate-spin" /> : <Plus />} Add this job
           </Button>
         </DialogFooter>
-        {!aiConfigured ? <p className="text-xs text-muted-foreground">Adding a job needs ANTHROPIC_API_KEY (Claude reads the ad).</p> : null}
+        {!aiConfigured ? <p className="text-xs text-muted-foreground">Adding a job needs a Claude API key (Settings → API keys): Claude reads the ad.</p> : null}
       </DialogContent>
     </Dialog>
   );

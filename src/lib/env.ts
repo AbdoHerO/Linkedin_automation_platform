@@ -92,10 +92,10 @@ export const ENV_SPECS: EnvVarSpec[] = [
   {
     name: "ANTHROPIC_API_KEY",
     group: "Anthropic",
-    requirement: "always",
+    requirement: "optional",
     secret: true,
     feature: "All AI features (Content Studio, Humanizer rewrite, Audit, Planner, ...)",
-    description: "Claude API key from console.anthropic.com.",
+    description: "Claude API key from console.anthropic.com. Usually set in the app instead (Settings → API keys); this server value is the last fallback.",
     validate: minLength(20),
   },
   {
@@ -110,30 +110,29 @@ export const ENV_SPECS: EnvVarSpec[] = [
   {
     name: "LINKEDIN_CLIENT_ID",
     group: "LinkedIn OAuth",
-    requirement: "always",
+    requirement: "optional",
     secret: false,
     feature: "LinkedIn account connection and publishing",
-    description: "Client ID of the LinkedIn Developer app (Auth tab).",
+    description: "Client ID of the LinkedIn Developer app (Auth tab). Usually set in the app instead (Settings → API keys).",
     validate: minLength(6),
   },
   {
     name: "LINKEDIN_CLIENT_SECRET",
     group: "LinkedIn OAuth",
-    requirement: "always",
+    requirement: "optional",
     secret: true,
     feature: "LinkedIn token exchange and introspection",
-    description: "Primary Client Secret of the LinkedIn Developer app (Auth tab).",
+    description: "Primary Client Secret of the LinkedIn Developer app (Auth tab). Usually set in the app instead (Settings → API keys).",
     validate: minLength(8),
   },
   {
     name: "LINKEDIN_REDIRECT_URI",
     group: "LinkedIn OAuth",
-    requirement: "always",
+    requirement: "optional",
     secret: false,
     feature: "LinkedIn OAuth callback",
-    description: "Must exactly match an Authorized redirect URL registered in the LinkedIn app.",
+    description: "Defaults to <APP_URL>/api/integrations/linkedin/callback. Must exactly match an Authorized redirect URL registered in the LinkedIn app.",
     validate: isUrl,
-    defaultValue: "http://localhost:3000/api/integrations/linkedin/callback",
   },
   {
     name: "LINKEDIN_API_VERSION",
@@ -418,24 +417,27 @@ export function getBlockingEnvProblems(): VarStatus[] {
   return getEnvStatus().filter((s) => s.required && (s.state === "missing" || s.state === "invalid"));
 }
 
-/** Feature-level configuration checks used by integrations and UI. */
+/**
+ * Server-level configuration checks. Provider keys (Claude, LinkedIn app, Google, OpenAI, JSearch, Apify) are not
+ * here: they can be set per person or per workspace in the app, so use `configured.*(userId)` from
+ * src/lib/config/credentials.ts for them.
+ */
 export const features = {
-  anthropic: () => Boolean(raw("ANTHROPIC_API_KEY")),
-  linkedin: () => Boolean(raw("LINKEDIN_CLIENT_ID") && raw("LINKEDIN_CLIENT_SECRET")),
   encryption: () => !isBase64Key(raw("APP_ENCRYPTION_KEY") ?? ""),
   trigger: () => Boolean(raw("TRIGGER_SECRET_KEY")),
-  apify: () => Boolean(raw("APIFY_TOKEN")),
   publora: () => Boolean(raw("PUBLORA_API_KEY") && raw("LINKEDIN_PLATFORM_ID")),
   s3: () =>
     Boolean(raw("S3_BUCKET") && raw("S3_ACCESS_KEY_ID") && raw("S3_SECRET_ACCESS_KEY") && raw("S3_REGION")),
   cron: () => Boolean(raw("CRON_SECRET")),
-  openaiImages: () => Boolean(raw("OPENAI_API_KEY") || raw("OPENAI_KEY")),
-  jobSearch: () => Boolean(raw("JSEARCH_API_KEY")),
-  google: () => Boolean(raw("GOOGLE_CLIENT_ID") && raw("GOOGLE_CLIENT_SECRET")),
 };
 
 export const appUrlSchema = z.string().url();
 
 export function getAppUrl(): string {
   return (readEnv("APP_URL") ?? "http://localhost:3000").replace(/\/$/, "");
+}
+
+/** The LinkedIn OAuth callback registered in the LinkedIn app (same for every user of this instance). */
+export function linkedinRedirectUri(): string {
+  return readEnv("LINKEDIN_REDIRECT_URI") ?? `${getAppUrl()}/api/integrations/linkedin/callback`;
 }

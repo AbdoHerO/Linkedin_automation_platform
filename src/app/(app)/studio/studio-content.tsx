@@ -1,11 +1,11 @@
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { HOOK_FORMULAS } from "@/lib/skills-data/hooks";
 import { listPosts } from "@/services/posts";
 
 import { GenerateForm } from "./generate-form";
 import { PostsTable, type PostRow } from "./posts-table";
+import { configured } from "@/lib/config/credentials";
 
 export async function StudioContent({ searchParams }: { searchParams: PageProps<"/studio">["searchParams"] }) {
   const user = await requireUser();
@@ -32,7 +32,7 @@ export async function StudioContent({ searchParams }: { searchParams: PageProps<
   return (
     <div className="space-y-8">
       <GenerateForm
-        aiConfigured={features.anthropic()}
+        aiConfigured={(await configured.anthropic(user.id))}
         hasVoiceProfile={Boolean(voice)}
         defaultLanguage={settings?.defaultLanguage ?? "EN"}
         defaultAudience={voice?.targetAudience ?? ""}

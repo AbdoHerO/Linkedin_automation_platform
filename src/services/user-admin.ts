@@ -9,8 +9,8 @@ import { ensureDefaultPolicies } from "@/services/policies";
 
 /**
  * Multi-user: the owner (and admins) invite people with a one-time link; each person gets their own private workspace
- * (posts, jobs, CV, voice, people, LinkedIn connection, AI agent tokens). Nothing is shared between users except the
- * server's provider keys (Claude, OpenAI, JSearch) and the one LinkedIn developer app (same callback URL for everyone).
+ * (posts, jobs, CV, voice, people, LinkedIn connection, AI agent tokens, their own API keys). Nothing is shared between users
+ * except the keys an owner or admin saved "for everyone" in Settings → API keys (same callback URLs for everyone).
  */
 export const INVITE_DAYS = 7;
 const ADMIN_ROLES = new Set(["OWNER", "ADMIN"]);

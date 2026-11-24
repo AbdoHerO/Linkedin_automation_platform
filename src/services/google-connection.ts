@@ -1,6 +1,7 @@
 import "server-only";
 
 import { audit } from "@/lib/audit";
+import { oauthApp } from "@/lib/config/credentials";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/encryption";
 import { randomToken, sha256Hex } from "@/lib/crypto/hash";
 import { db } from "@/lib/db";
@@ -19,9 +20,11 @@ export const GOOGLE_STATE_TTL_SECONDS = 600;
 
 const aad = (accountId: string, kind: "access" | "refresh") => `google:${accountId}:${kind}`;
 
-export function googleConfigProblems(): string[] {
+export const GOOGLE_APP_MISSING = "The Google app is not set up yet: add its Client ID and Client secret in Settings → API keys";
+
+export async function googleConfigProblems(userId: string | null): Promise<string[]> {
   const problems: string[] = [];
-  if (!features.google()) problems.push("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not configured");
+  if (!(await oauthApp("google", userId))) problems.push(GOOGLE_APP_MISSING);
   if (!features.encryption()) problems.push("APP_ENCRYPTION_KEY is missing or invalid (tokens cannot be stored safely)");
   return problems;
 }
@@ -48,8 +51,14 @@ export interface GoogleStatus {
   lastError: string | null;
 }
 
+async function requireGoogleApp(userId: string) {
+  const app = await oauthApp("google", userId);
+  if (!app) throw new AppError("CONFIG_MISSING", `${GOOGLE_APP_MISSING}.`);
+  return app;
+}
+
 export async function getGoogleStatus(userId: string): Promise<GoogleStatus> {
-  const problems = googleConfigProblems();
+  const problems = await googleConfigProblems(userId);
   const account = await getGoogleAccount(userId);
   const canSend = Boolean(account && account.status === "CONNECTED" && account.scopes.includes(GMAIL_SEND_SCOPE) && !problems.length);
   return {
@@ -69,8 +78,8 @@ export async function getGoogleStatus(userId: string): Promise<GoogleStatus> {
 
 /** Step 1: a one-time state (stored hashed, provider GOOGLE) and Google's consent URL. */
 export async function beginGoogleAuthorization(userId: string) {
-  const problems = googleConfigProblems();
-  if (problems.length) throw new AppError("CONFIG_MISSING", `Gmail is not configured on this server: ${problems.join("; ")}.`);
+  const problems = await googleConfigProblems(userId);
+  if (problems.length) throw new AppError("CONFIG_MISSING", `Gmail is not set up yet: ${problems.join("; ")}.`);
   await enforceRateLimit(`oauth-google:${userId}`, LIMITS.oauth.limit, LIMITS.oauth.windowSeconds, "connection attempts");
   const existing = await getGoogleAccount(userId);
   const state = randomToken(32);
@@ -78,7 +87,7 @@ export async function beginGoogleAuthorization(userId: string) {
     data: { userId, provider: "GOOGLE", stateHash: sha256Hex(state), redirectPath: "/settings/email", expiresAt: new Date(Date.now() + GOOGLE_STATE_TTL_SECONDS * 1000) },
   });
   await audit({ userId, action: "google.authorization_started", entityType: "ConnectedAccount" });
-  return { state, url: buildGoogleAuthUrl(state, existing?.email) };
+  return { state, url: buildGoogleAuthUrl(await requireGoogleApp(userId), state, existing?.email) };
 }
 
 export type GoogleCallbackOutcome = { kind: "connected"; email: string } | { kind: "cancelled" } | { kind: "error"; code: string; message: string };
@@ -115,7 +124,7 @@ export async function completeGoogleAuthorization(params: {
   if (!params.code) return { kind: "error", code: "missing_code", message: "Google did not return an authorization code." };
 
   try {
-    const tokens = await exchangeGoogleCode(params.code);
+    const tokens = await exchangeGoogleCode(await requireGoogleApp(userId), params.code);
     if (!tokens.scopes.includes(GMAIL_SEND_SCOPE)) {
       await revokeGoogleToken(tokens.accessToken);
       return { kind: "error", code: "scope_missing", message: 'Google did not grant "Send email on your behalf". Connect again and keep that box ticked.' };
@@ -180,7 +189,7 @@ export async function getGmailAccess(userId: string, now = new Date()): Promise<
     return { accountId: account.id, email: account.email, name: account.displayName, accessToken: decryptSecret(cred.accessTokenEnc, aad(account.id, "access")) };
   }
   if (!cred.refreshTokenEnc) throw new AppError("PERMISSION_RESTRICTED", "Your Gmail access expired. Reconnect it in Settings → Email.");
-  const refreshed = await refreshGoogleToken(decryptSecret(cred.refreshTokenEnc, aad(account.id, "refresh")), now);
+  const refreshed = await refreshGoogleToken(await requireGoogleApp(userId), decryptSecret(cred.refreshTokenEnc, aad(account.id, "refresh")), now);
   if ("revoked" in refreshed) {
     await db.connectedAccount.update({ where: { id: account.id }, data: { status: "REVOKED", lastError: `Google refused the refresh (${refreshed.reason}).` } });
     await audit({ userId, action: "google.access_revoked", entityType: "ConnectedAccount", entityId: account.id, metadata: { reason: refreshed.reason } });

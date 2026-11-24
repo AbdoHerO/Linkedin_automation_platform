@@ -4,10 +4,10 @@ import { Suspense } from "react";
 import { PageTitle } from "@/components/app/kit";
 import { PageSkeleton } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
-import { features } from "@/lib/env";
 import { listAdvocacyPlans } from "@/services/settings";
 
 import { AdvocacyPlanner } from "./advocacy-planner";
+import { configured } from "@/lib/config/credentials";
 
 export const metadata = { title: "Team advocacy" };
 export const maxDuration = 300;
@@ -28,7 +28,7 @@ async function AdvocacyContent() {
   const plans = await listAdvocacyPlans(user.id);
   return (
     <AdvocacyPlanner
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       plans={plans.map((p) => ({ id: p.id, organizationName: p.organizationName, teamSize: p.teamSize, goals: p.goals, createdAt: p.createdAt.toISOString(), plan: p.plan as Record<string, unknown> }))}
     />
   );

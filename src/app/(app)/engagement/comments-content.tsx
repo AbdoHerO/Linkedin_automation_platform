@@ -9,7 +9,6 @@ import { connectionNoteHref } from "@/components/leads/constants";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import {
   authorKey,
   COMMENT_HISTORY_DAYS,
@@ -25,6 +24,7 @@ import { listLeads } from "@/services/leads";
 import { CommentComposer } from "./comment-composer";
 import { CommentDraftCard } from "./comment-draft-card";
 import { toCommentDraftView } from "./views";
+import { configured } from "@/lib/config/credentials";
 
 const FOLLOW_UPS_SHOWN = 5;
 
@@ -64,7 +64,7 @@ export async function CommentsContent({ searchParams }: { searchParams: PageProp
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
       <div className="min-w-0 space-y-6">
-        <CommentComposer defaultLanguage={settings?.defaultLanguage ?? "EN"} aiConfigured={features.anthropic()} />
+        <CommentComposer defaultLanguage={settings?.defaultLanguage ?? "EN"} aiConfigured={(await configured.anthropic(user.id))} />
 
         {roundId ? (
           <section className="space-y-3" aria-label="Engagement round">

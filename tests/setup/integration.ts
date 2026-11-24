@@ -16,6 +16,8 @@ delete process.env.S3_BUCKET;
 beforeEach(async () => {
   const { resetDatabase } = await import("../helpers/db");
   await resetDatabase();
+  const { invalidateCredentialCache } = await import("@/lib/config/credentials");
+  invalidateCredentialCache();
 });
 
 afterAll(async () => {

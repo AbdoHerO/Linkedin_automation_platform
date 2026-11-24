@@ -18,7 +18,7 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   OPERATIONAL: { label: "Enabled", tone: "green" },
   NOT_CONFIGURED: { label: "Disabled", tone: "slate" },
   PERMISSION_RESTRICTED: { label: "Compliance review required", tone: "orange" },
-  CREDENTIALS_MISSING: { label: "APIFY_TOKEN missing", tone: "amber" },
+  CREDENTIALS_MISSING: { label: "Token missing", tone: "amber" },
 };
 
 /**
@@ -76,7 +76,7 @@ export function ApifyCard({ status }: { status: ApifyStatusView }) {
 
         <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
           <div className="rounded-xl bg-muted/40 p-3 dark:bg-white/[0.03]">
-            <dt className="text-xs text-muted-foreground">APIFY_TOKEN</dt>
+            <dt className="text-xs text-muted-foreground">Apify token</dt>
             <dd className="font-medium">{status.tokenConfigured ? "Configured (never shown)" : "Not configured"}</dd>
           </div>
           <div className="rounded-xl bg-muted/40 p-3 dark:bg-white/[0.03]">
@@ -137,7 +137,7 @@ export function ApifyCard({ status }: { status: ApifyStatusView }) {
             </Label>
             {!canEnable && !status.enabled ? (
               <p id="apify-enable-hint" className="text-xs text-muted-foreground">
-                Needs APIFY_TOKEN and a recorded compliance review.
+                Needs an Apify token (Settings → API keys) and a recorded compliance review.
               </p>
             ) : null}
           </div>

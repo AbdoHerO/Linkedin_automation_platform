@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { formatSalary, parseInterviewPrep, parseMatchAnalysis, safeHttpUrl } from "@/lib/jobs/shared";
 import { getCareerProfile, getJob } from "@/services/career";
@@ -10,6 +9,7 @@ import { listEmails } from "@/services/email";
 import { getGoogleStatus } from "@/services/google-connection";
 
 import { JobDetail, type JobDetailView } from "./job-detail";
+import { configured } from "@/lib/config/credentials";
 
 export async function JobContent({ params }: { params: PageProps<"/jobs/[id]">["params"] }) {
   const user = await requireUser();
@@ -57,7 +57,7 @@ export async function JobContent({ params }: { params: PageProps<"/jobs/[id]">["
     <JobDetail
       job={view}
       hasCv={Boolean(profile?.cvText?.trim())}
-      aiConfigured={features.anthropic()}
+      aiConfigured={(await configured.anthropic(user.id))}
       defaultLanguage={settings?.defaultLanguage ?? "EN"}
       gmail={{ fromEmail: gmail.canSend ? gmail.email : null, ownerName: user.name }}
     />

@@ -235,7 +235,7 @@ describe("searchJSearch", () => {
   });
 
   it.each([
-    [401, "CONFIG_MISSING", /JSEARCH_API_KEY/],
+    [401, "CONFIG_MISSING", /JSearch key/],
     [403, "CONFIG_MISSING", /subscribed/],
     [429, "RATE_LIMITED", /quota/],
     [503, "PROVIDER_UNAVAILABLE", /unavailable/],
@@ -275,7 +275,7 @@ describe("findJobs without a JSearch key", () => {
     vi.stubEnv("JSEARCH_API_KEY", "");
     const error = await findJobs({ userId: "u1" }, baseFilters).catch((e: unknown) => e);
     expect(error).toMatchObject({ code: "CONFIG_MISSING" });
-    expect((error as Error).message).toMatch(/JSEARCH_API_KEY/);
+    expect((error as Error).message).toMatch(/Settings → API keys/);
     expect((error as Error).message).toMatch(/pasting/);
   });
 });

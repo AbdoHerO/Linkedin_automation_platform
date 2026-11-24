@@ -21,7 +21,7 @@ test.describe.serial("draft → version → approval (Content workspace)", () =>
   test("write a draft yourself from Content (Claude is not configured in E2E)", async ({ page }) => {
     await page.goto("/content");
     await expectHealthyPage(page);
-    await expect(page.getByText("Claude is not configured on this server")).toBeVisible();
+    await expect(page.getByText("Claude is not set up yet")).toBeVisible();
 
     await page.getByRole("button", { name: "Write it myself" }).click();
     await page.getByLabel("Working title").fill(title);
