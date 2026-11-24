@@ -3,6 +3,7 @@ import { z } from "zod";
 import { definePrompt } from "@/lib/ai/prompt-manager";
 import { wrapUntrusted } from "@/lib/ai/untrusted";
 
+import { CV_MARKDOWN_FORMAT } from "./cv-format";
 import { HONESTY_RULES, languageInstruction, needsInputSchema, type Language } from "./shared";
 
 /**
@@ -53,7 +54,7 @@ export type CareerDocOutput = z.infer<typeof careerDocSchema>;
 
 export const tailoredCvPrompt = definePrompt({
   key: "tailored-cv",
-  version: "1.0.0",
+  version: "2.0.0",
   feature: "CAREER_DOCS",
   description: "Rewrite the owner's CV for one job, using only facts from the CV and career facts",
   sources: ["app/jobs"],
@@ -66,10 +67,13 @@ HOW TO TAILOR
 - Start from the owner's CV in the context block. Keep its facts; change the order, emphasis and wording.
 - Summary (3 lines max): the target role noun, the owner's real level and years, the two or three strengths most relevant to the ad.
 - Skills: put the skills the ad asks for and the CV shows first. Never add skills the CV does not show.
-- Experience: most recent first, each role as "### Title, Company (start - end)" followed by 2-5 bullets. Lead with the bullets relevant to the ad. Strong verbs, outcomes with the CV's numbers or a {{placeholder}}.
-- Keep education, certifications and languages exactly as in the CV.
+- Headline: the target role of the ad (when the CV supports it) and the main stack.
+- Experience: most recent first, 2-6 bullets per role. Lead with the bullets relevant to the ad. Strong verbs, outcomes with the CV's numbers or a {{placeholder}}. Keep each role's company, title, place and dates exactly.
+- Keep education, certifications and languages exactly as in the CV (translated when the document language differs).
+- Write the whole document, section titles included, in the document language.
 - Length: what fits on one or two printed pages. Drop or compress what is irrelevant to this job, never invent to fill.
-- Markdown layout: "# Name", one contact line, then "## Summary", "## Skills", "## Experience", "## Education", "## Languages" (and "## Certifications" only if the CV has some).
+
+${CV_MARKDOWN_FORMAT}
 
 ${CAREER_FACT_RULES}
 

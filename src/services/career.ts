@@ -153,8 +153,9 @@ export function parseCvAnalysis(value: unknown): CvAnalysis | null {
   };
 }
 
+/** The career profile without the CV photo bytes (read those with getCvPhoto in services/cv-documents). */
 export async function getCareerProfile(userId: string) {
-  return db.careerProfile.findUnique({ where: { userId } });
+  return db.careerProfile.findUnique({ where: { userId }, omit: { cvPhoto: true } });
 }
 
 async function ownerLanguage(userId: string): Promise<ContentLanguage> {

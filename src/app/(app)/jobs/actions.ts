@@ -20,6 +20,7 @@ import {
   writeCoverLetter,
   writeTailoredCv,
 } from "@/services/career";
+import { CV_PHOTO_MAX_BYTES, removeCvPhoto, setCvPhoto } from "@/services/cv-documents";
 import { AD_MAX_CHARS, addJobFromText, addJobFromUrl, findJobs } from "@/services/job-search";
 
 /**
@@ -58,6 +59,23 @@ export async function analyzeCvAction(form: FormData) {
       .parse(typeof form.get("text") === "string" ? form.get("text") : "");
     return analyzeCv({ userId: user.id }, { text });
   });
+}
+
+/** "Photo for the PDF CV": JPEG or PNG up to 2 MB, checked by its content (not its name or declared type). */
+export async function uploadCvPhotoAction(form: FormData) {
+  return runAction(
+    async (user) => {
+      const file = form.get("photo");
+      if (!(file instanceof File) || file.size === 0) throw new AppError("VALIDATION", "Choose a photo.");
+      if (file.size > CV_PHOTO_MAX_BYTES) throw new AppError("VALIDATION", "The photo is larger than 2 MB. Use a smaller JPEG or PNG.");
+      return setCvPhoto(user.id, new Uint8Array(await file.arrayBuffer()));
+    },
+    { message: "Photo saved. It appears at the top right of your PDF CVs." },
+  );
+}
+
+export async function removeCvPhotoAction() {
+  return runAction(async (user) => removeCvPhoto(user.id), { message: "Photo removed." });
 }
 
 const listSchema = z.array(z.string().max(200)).max(30);

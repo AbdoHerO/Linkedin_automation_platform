@@ -65,8 +65,9 @@ describe("JSearch filters -> query parameters", () => {
   });
 
   it("sends only the documented parameters, one page per search", () => {
-    const params = buildSearchParams(baseFilters);
-    expect(Object.fromEntries(params)).toEqual({ query: "Data analyst", page: "1", num_pages: "1" });
+    // /search-v2 pages with a cursor (none for the first page); the legacy /search takes a page number.
+    expect(Object.fromEntries(buildSearchParams(baseFilters))).toEqual({ query: "Data analyst", num_pages: "1" });
+    expect(Object.fromEntries(buildSearchParams(baseFilters, "/search"))).toEqual({ query: "Data analyst", page: "1", num_pages: "1" });
   });
 
   it("maps every filter", () => {
@@ -81,7 +82,7 @@ describe("JSearch filters -> query parameters", () => {
       employmentType: "FULLTIME",
       datePosted: "week",
       page: 3,
-    });
+    }, "/search");
     expect(Object.fromEntries(params)).toEqual({
       query: "Data analyst in Casablanca",
       page: "3",
@@ -102,10 +103,10 @@ describe("JSearch filters -> query parameters", () => {
   });
 
   it("ignores invalid countries and clamps the page", () => {
-    const params = buildSearchParams({ ...baseFilters, country: "Morocco", page: 999 });
+    const params = buildSearchParams({ ...baseFilters, country: "Morocco", page: 999 }, "/search");
     expect(params.has("country")).toBe(false);
     expect(params.get("page")).toBe("50");
-    expect(buildSearchParams({ ...baseFilters, page: -2 }).get("page")).toBe("1");
+    expect(buildSearchParams({ ...baseFilters, page: -2 }, "/search").get("page")).toBe("1");
   });
 
   it("does not send work_from_home for hybrid or on-site", () => {
@@ -217,15 +218,33 @@ function jsonResponse(status: number, body: unknown) {
 }
 
 describe("searchJSearch", () => {
-  it("calls GET /search with the RapidAPI headers and maps the results", async () => {
-    const fetchMock = vi.fn(async () => jsonResponse(200, { status: "OK", request_id: "req-1", data: [rawJob, rawJob, { job_id: "x" }] }));
+  it("calls GET /search-v2 with the RapidAPI headers and reads the { jobs, cursor } answer", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { status: "OK", request_id: "req-2", data: { jobs: [rawJob, { job_id: "x" }], cursor: "next-page" } }));
+    const result = await searchJSearch({ ...baseFilters, country: "ma" }, "test-key", { fetch: fetchMock as unknown as typeof fetch });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const parsed = new URL(url);
+    expect(parsed.pathname).toBe("/search-v2");
+    expect(parsed.searchParams.get("page")).toBeNull();
+    expect(parsed.searchParams.get("num_pages")).toBe("1");
+    expect(result).toMatchObject({ received: 2, requestId: "req-2" });
+    expect(result.jobs.map((j) => j.externalId)).toEqual(["aBc123=="]);
+  });
+
+  it("falls back to the legacy GET /search when the plan has no /search-v2", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes("/search-v2")
+        ? jsonResponse(404, { message: "Endpoint '/search-v2' does not exist" })
+        : jsonResponse(200, { status: "OK", request_id: "req-1", data: [rawJob, rawJob, { job_id: "x" }] }),
+    );
     const result = await searchJSearch({ ...baseFilters, country: "ma" }, "test-key", { fetch: fetchMock as unknown as typeof fetch });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
     const parsed = new URL(url);
     expect(parsed.origin).toBe(`https://${JSEARCH_HOST}`);
     expect(parsed.pathname).toBe("/search");
+    expect(parsed.searchParams.get("page")).toBe("1");
     expect(parsed.searchParams.get("country")).toBe("ma");
     expect(init.method).toBe("GET");
     expect(init.headers).toMatchObject({ "X-RapidAPI-Key": "test-key", "X-RapidAPI-Host": "jsearch.p.rapidapi.com" });

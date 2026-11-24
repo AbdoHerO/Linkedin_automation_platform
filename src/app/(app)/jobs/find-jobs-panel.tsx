@@ -4,6 +4,7 @@ import { Info, LoaderCircle, MapPin, Search, SlidersHorizontal } from "lucide-re
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { JobBoardsRow } from "@/components/jobs/job-boards";
 import { NONE, SimpleSelect } from "@/components/jobs/simple-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -221,6 +222,7 @@ export function FindJobsPanel({ defaults, stage, addJob }: { defaults: SearchDef
         </form>
         {addJob}
       </div>
+      <JobBoardsRow query={query} place={location} />
       {find.pending ? (
         <p className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground" aria-live="polite">
           <LoaderCircle className="size-3.5 animate-spin" /> Searching, then scoring new jobs. This can take up to a minute.

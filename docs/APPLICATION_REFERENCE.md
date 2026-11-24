@@ -687,6 +687,12 @@ Success toast: "Added “{title}”." (+ " Match score ready."); a scoring note 
 - Badge band (display only): ≥ 75 "Strong match", ≥ 55 "Partial match", otherwise "Weak match".
 - The Content page's "New job matches" tile counts NEW jobs scoring 70 or more.
 
+#### 6.1.2 "Also search on" (job boards, added 2026-11-24)
+
+Under the search bar, a row of links opens other job sites in a new tab with the same keywords and place: LinkedIn Jobs, Indeed Maroc, ReKrute, Emploi.ma, MarocAnnonces, WeTech, Indeed France, Welcome to the Jungle, HelloWork, Glassdoor, OPEN careers, DXC careers and AIApply. Moroccan boards come first unless the place is in France. ReKrute and MarocAnnonces filter by numeric ids, so Casablanca and Rabat are mapped to them. DXC (form search) and AIApply (a sign-in tool, not a board) open their home page. The app never reads these sites; the owner adds the ads they like with "Add a job" (`src/lib/jobs/boards.ts`, `src/components/jobs/job-boards.tsx`). The row is also shown when JSearch is not configured.
+
+JSearch itself now calls `GET /search-v2` (cursor pagination) and falls back to the legacy `GET /search` when a RapidAPI plan answers "Endpoint does not exist"; both response shapes (a list, or `{ jobs, cursor }`) are read.
+
 ### 6.2 `/jobs/cv` — "My CV"
 
 Header "My CV" — "Upload or paste your CV once. Claude reads it (skills, experience, level, strengths and gaps) and every job score, tailored CV and cover letter uses only these facts. The file itself is not kept: only its text."
@@ -713,6 +719,8 @@ Header "My CV" — "Upload or paste your CV once. Claude reads it (skills, exper
 | "Experience level" | Not set + the 5 levels |
 
 "Save targets" → `saveCareerTargets`. Audit `career.targets_saved`. Toast "Targets saved. They are used for job search and match scores." The target roles also drive the Profile keyword check (chapter 8).
+
+**PDF CV card** (side column, added 2026-11-24): an optional photo (JPEG or PNG up to 2 MB, checked by its content) with "Add a photo" / "Replace photo" / "Remove", and **"Download my CV (PDF)"** (`GET /api/cv/pdf`, also as a "PDF" button next to "Replace my CV"). The photo is stored on the career profile (`cvPhoto`, `cvPhotoMime`); audit `career.cv_photo_saved` / `career.cv_photo_removed`.
 
 ### 6.3 `/jobs/[id]` — one job
 
@@ -741,7 +749,9 @@ A job that does not exist, is not the owner's or was deleted shows the 404 page.
 - **Safeguards** (`CAREER_FACT_RULES`, `src/prompts/career-docs.ts`): every employer, title, date, degree, tool, language and number must come from the CV or career facts; never upgrade a fact ("no "led" when the CV says "took part in""); never claim a requirement the owner does not meet; unknowns become placeholders such as `{{number of users}}`, `{{email}}`, `{{phone}}`, `{{hiring manager name}}`. Interview: "When no real story fits, write an honest frame with placeholders and set basedOn to null. Never invent an event."
 - CV and letter: a "Fill in before sending" alert listing each `{{placeholder}}`; notes for this session only; an editable text box; **"Copy"**, **"Download .md"**, **"Save edits"** (≤ 40,000; "Your edits are saved."; not audited) and **"Write again"** (asks "Write a new version? Your unsaved edits will be lost." when there are unsaved edits). Toasts "Tailored CV written." / "Cover letter written." (+ " Fill in N placeholder(s) before sending.").
 - Interview: each question with a category (Motivation, Behavioral, Technical, Role fit, Company, Salary and logistics), "Based on: …" or "No real story fits yet: fill in the placeholders", "Why they ask: …" and the answer; "Questions to ask them"; "Tips"; **"Copy all"**, **"Download .md"**, **"Prepare again"**. Not editable. Toast "Interview preparation ready."
-- **Downloads** are Markdown only, made in the browser: `{title-company}-cv.md`, `-cover-letter.md`, `-interview-prep.md`.
+- **Downloads:** Markdown, made in the browser (`{title-company}-cv.md`, `-cover-letter.md`, `-interview-prep.md`), and, for the tailored CV, **"Download PDF"** (`GET /api/jobs/{id}/cv-pdf`). The PDF uses the saved version, in the language chosen when it was written (French or English section titles), and the owner's photo when one is saved. With unsaved edits the button asks to save first.
+- **PDF CV layout** (`src/lib/cv/cv-pdf.ts`, added 2026-11-24): a simple, standard A4 layout modelled on the owner's own CV. The header has the name, a headline in capitals, a contact line with small icons, and an optional photo at the top right. Section titles are in capitals with a thin rule. Experience entries show the company and role on the left and the place and dates in italics on the right, with bold bullet labels. Education has the year in a left column. Languages are in three columns and personal skills in two. The text is real and selectable, so copy-paste and applicant tracking systems read it (each word keeps a real space). Fonts are the standard Helvetica family, limited to Windows-1252 characters (French and English).
+- **CV Markdown format** (`src/prompts/cv-format.ts`, `src/lib/cv/cv-markdown.ts`): `# Name`, a headline line, a contact line `phone | email | site | linkedin.com/in/handle`, then `## Section` titles. Entries are written `### COMPANY | Role | Place | Dates` (education: `### YEAR | Degree (School)`), with `- **Label:** text` bullets. The tailored-CV prompt (v2.0.0) writes in this format; the CV reading prompt (v1.1.0) transcribes uploaded PDFs into it. Older `### Title, Company (dates)` headings still render.
 
 **"The job ad"**: the full description, collapsed after 1,200 characters ("Show the whole ad" / "Show less").
 

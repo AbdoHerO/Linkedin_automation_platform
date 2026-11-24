@@ -28,6 +28,7 @@ export async function CvContent() {
       experienceLevel: level && (EXPERIENCE_LEVELS as readonly string[]).includes(level) ? (level as ExperienceLevel) : null,
     },
     targetsSavedAt: profile?.updatedAt.toISOString() ?? null,
+    hasPhoto: Boolean(profile?.cvPhotoMime),
   };
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BriefcaseBusiness, CircleAlert, CircleCheck, ClipboardPaste, FileText, FileUp, GraduationCap, Info, LoaderCircle, Plus, RefreshCw, Save, ScanSearch, Sparkles, Target, type LucideIcon } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, CircleAlert, CircleCheck, ClipboardPaste, Download, FileText, FileUp, GraduationCap, Info, LoaderCircle, Plus, RefreshCw, Save, ScanSearch, Sparkles, Target, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import type { CareerTargetsInput, CvAnalysis } from "@/services/career";
 
 import { analyzeCvAction, saveTargetsAction } from "../actions";
+import { CvPdfCard } from "./cv-pdf-card";
 import { LEVEL_SHORT } from "./levels";
 
 export interface CvView {
@@ -30,6 +31,8 @@ export interface CvView {
   analysis: CvAnalysis | null;
   targets: CareerTargetsInput;
   targetsSavedAt: string | null;
+  /** A photo is saved for the PDF CV. */
+  hasPhoto: boolean;
 }
 
 function formatBytes(n: number) {
@@ -75,6 +78,11 @@ export function CvWorkspace({ cv, aiConfigured, limits }: { cv: CvView; aiConfig
               <Button variant="outline" onClick={() => setReplacing(true)}>
                 <RefreshCw /> Replace my CV
               </Button>
+              <Button variant="outline" asChild>
+                <a href="/api/cv/pdf" download>
+                  <Download /> PDF
+                </a>
+              </Button>
               <Button asChild>
                 <Link href="/jobs">
                   Find jobs <ArrowRight className="rtl:rotate-180" />
@@ -93,6 +101,7 @@ export function CvWorkspace({ cv, aiConfigured, limits }: { cv: CvView; aiConfig
             <AnalysisView analysis={cv.analysis} />
           </div>
           <aside className="min-w-0 space-y-6">
+            <CvPdfCard hasPhoto={cv.hasPhoto} />
             {targets}
             <SideCards analysis={cv.analysis} />
           </aside>

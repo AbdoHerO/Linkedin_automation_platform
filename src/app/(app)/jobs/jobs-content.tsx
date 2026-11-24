@@ -2,6 +2,7 @@ import { Archive, Bookmark, CalendarDays, FileText, Info, List, Send, Sparkles, 
 import Link from "next/link";
 
 import { BoardColumn, Em, PageTitle, SectionTitle } from "@/components/app/kit";
+import { JobBoardsRow } from "@/components/jobs/job-boards";
 import { STAGE_TONE } from "@/components/jobs/stage";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
@@ -155,6 +156,7 @@ export async function JobsContent({ searchParams }: { searchParams: PageProps<"/
           <AddJobDialog aiConfigured={aiConfigured} variant="default" />
         </div>
       )}
+      {searchConfigured ? null : <JobBoardsRow query={defaults.query} place={defaults.location} />}
 
       {listView ? null : <NewMatches views={views} newCount={counts.NEW} searchConfigured={searchConfigured} scoreButton={scoreButton} />}
 

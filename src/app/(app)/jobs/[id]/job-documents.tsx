@@ -90,7 +90,7 @@ export function JobDocuments({ job, hasCv, aiConfigured, defaultLanguage }: { jo
               field="tailoredCv"
               value={job.tailoredCv}
               fileName={`${baseName}-cv.md`}
-              emptyText="Your CV reordered for this job: what the ad asks for comes first, nothing is added that your CV does not show."
+              emptyText="Your CV reordered for this job, in the language you choose above: what the ad asks for comes first, nothing is added that your CV does not show. Download it as a PDF in a standard CV layout."
               actionLabel="Tailor my CV"
               notes={notes.cv}
               pending={cv.pending}
@@ -231,7 +231,14 @@ function MarkdownDoc({
         />
         <div className="flex flex-wrap content-start gap-2 lg:flex-col lg:items-stretch">
           <CopyButton text={draft} size="default" />
-          <Button type="button" onClick={() => downloadMarkdown(fileName, draft)}>
+          {field === "tailoredCv" ? (
+            <Button asChild title={dirty ? "Save your edits first: the PDF uses the saved version." : "Your CV for this job, in the standard CV layout"}>
+              <a href={`/api/jobs/${jobId}/cv-pdf`} download aria-disabled={dirty} onClick={(e) => dirty && e.preventDefault()} className={dirty ? "pointer-events-auto opacity-60" : undefined}>
+                <Download /> Download PDF
+              </a>
+            </Button>
+          ) : null}
+          <Button type="button" variant={field === "tailoredCv" ? "outline" : "default"} onClick={() => downloadMarkdown(fileName, draft)}>
             <Download /> Download .md
           </Button>
           <Button type="button" variant="outline" disabled={!dirty || save.pending || pending} onClick={() => void save.run(jobId, field, draft)}>

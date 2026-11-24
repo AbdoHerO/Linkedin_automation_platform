@@ -4,6 +4,7 @@ import { definePrompt } from "@/lib/ai/prompt-manager";
 import { wrapOwner } from "@/lib/ai/untrusted";
 import { EXPERIENCE_LEVELS } from "@/lib/jobs/shared";
 
+import { CV_MARKDOWN_FORMAT } from "./cv-format";
 import { LANGUAGE_NAMES, type Language } from "./shared";
 
 /**
@@ -17,7 +18,7 @@ export const cvAnalysisSchema = z.object({
   cvText: z
     .string()
     .describe(
-      "Only when a PDF is attached: the complete text of the CV transcribed faithfully as plain text (headings, dates, bullets kept; nothing added, nothing summarised). When the CV was given as text: an empty string.",
+      "Only when a PDF is attached: the complete CV transcribed faithfully in the CV Markdown format (every section, date and bullet kept; nothing added, nothing summarised). When the CV was given as text: an empty string.",
     ),
   summary: z.string().describe("Two or three sentences: who this person is professionally, based only on the CV"),
   currentTitle: z.string().nullable().describe("The most recent job title exactly as written, or null"),
@@ -62,7 +63,7 @@ export interface CvAnalysisInput {
 
 export const cvAnalysisPrompt = definePrompt({
   key: "cv-analysis",
-  version: "1.0.0",
+  version: "1.1.0",
   feature: "CV_ANALYSIS",
   description: "Structured reading of the owner's CV (skills, roles, seniority, strengths, gaps) and PDF transcription",
   sources: ["app/jobs"],
@@ -78,7 +79,9 @@ RULES
 - Seniority is about the level of responsibility the CV shows, not only years.
 - Strengths must point to evidence in the CV. Gaps are honest and useful: what an employer or a screening system would miss, or what the target roles ask for that the CV does not show.
 - If the material is not a CV or resume, set isCv to false, fill the other fields minimally and explain in notes.
-- When a PDF is attached, transcribe its full text into cvText faithfully: keep every section, date and bullet, fix nothing, add nothing. When the CV was pasted as text, return an empty cvText.`,
+- When a PDF is attached, transcribe its full content into cvText faithfully, in the CV Markdown format below and in the CV's own language: keep every section, date and bullet, fix nothing, add nothing. When the CV was pasted as text, return an empty cvText.
+
+${CV_MARKDOWN_FORMAT}`,
   buildUser: (input: CvAnalysisInput) => {
     const parts = [
       `Write summary, strengths, gaps and notes in ${LANGUAGE_NAMES[input.language]}. Keep skills, job titles, company and school names in the CV's own wording.`,

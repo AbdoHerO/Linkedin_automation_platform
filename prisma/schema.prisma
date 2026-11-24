@@ -1757,6 +1757,9 @@ model CareerProfile {
   /// e.g. "junior", "mid", "senior", "lead"
   experienceLevel    String?
   lastSearchAt       DateTime?
+  /// Optional photo printed at the top right of PDF CVs (JPEG or PNG, at most 2 MB).
+  cvPhoto            Bytes?
+  cvPhotoMime        String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

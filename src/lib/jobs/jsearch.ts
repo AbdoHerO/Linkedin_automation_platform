@@ -15,25 +15,31 @@ import {
  * JSearch client (OpenWeb Ninja, sold through RapidAPI): real-time job postings aggregated from
  * Google for Jobs. Optional: only used when JSEARCH_API_KEY is configured.
  *
- *   GET https://jsearch.p.rapidapi.com/search
+ *   GET https://jsearch.p.rapidapi.com/search-v2   (falls back to the older /search when a plan lacks v2)
  *   Headers: X-RapidAPI-Key, X-RapidAPI-Host: jsearch.p.rapidapi.com
- *   Query:   query (required, free text, e.g. "data analyst in Casablanca"), page, num_pages (1 page = 10 jobs
- *            = 1 request credit), country (ISO 3166-1 alpha-2, default "us"), date_posted
+ *   Query:   query (required, free text, e.g. "data analyst in Casablanca"), num_pages (1 page = 10 jobs
+ *            = 1 request credit; v2 pages with a cursor, the older /search with page), country (ISO 3166-1
+ *            alpha-2, default "us"), date_posted
  *            (all | today | 3days | week | month), work_from_home (boolean), employment_types (comma list of
  *            FULLTIME, CONTRACTOR, PARTTIME, INTERN), job_requirements (comma list of under_3_years_experience,
  *            more_than_3_years_experience, no_experience, no_degree)
- *   Response: { status: "OK", request_id, parameters, data: Job[] }
+ *   Response: { status: "OK", request_id, parameters, data } where data is Job[] (/search) or
+ *            { jobs: Job[], cursor } (/search-v2).
  *   Job fields used: job_id, job_title, employer_name, job_location, job_city, job_state, job_country,
  *            job_is_remote, job_employment_type(s), job_min_salary, job_max_salary, job_salary_currency
  *            (older responses only), job_salary_period, job_description, job_apply_link, apply_options,
  *            job_google_link, job_posted_at_datetime_utc, job_posted_at_timestamp
  *
  * Verified against the OpenWeb Ninja JSearch documentation (Apify mirror of the RapidAPI endpoints) and the
- * RapidAPI listing on 2026-11-22. Older RapidAPI docs named the remote filter `remote_jobs_only`; the current
- * name is `work_from_home`. Salary currency is not always returned: it is stored only when present.
+ * RapidAPI listing on 2026-11-22, and on 2026-11-24 after RapidAPI answered "Endpoint '/search' does not exist"
+ * for a current subscription: the documented search endpoint is now /search-v2. Older RapidAPI docs named the
+ * remote filter `remote_jobs_only`; the current name is `work_from_home`. Salary currency is not always
+ * returned: it is stored only when present.
  */
 
 export const JSEARCH_HOST = "jsearch.p.rapidapi.com";
+/** Current search endpoint first, then the legacy one (some RapidAPI plans only expose one of them). */
+export const JSEARCH_SEARCH_PATHS = ["/search-v2", "/search"] as const;
 export const JSEARCH_TIMEOUT_MS = 20_000;
 export const JSEARCH_PAGE_SIZE = 10;
 export const JOB_DESCRIPTION_MAX_CHARS = 30_000;
@@ -71,10 +77,11 @@ export function buildQueryText(filters: Pick<JobSearchFilters, "query" | "locati
 }
 
 /** Filters -> JSearch query parameters (pure, unit tested). */
-export function buildSearchParams(filters: JobSearchFilters): URLSearchParams {
+export function buildSearchParams(filters: JobSearchFilters, path: (typeof JSEARCH_SEARCH_PATHS)[number] = "/search-v2"): URLSearchParams {
   const params = new URLSearchParams();
   params.set("query", buildQueryText(filters));
-  params.set("page", String(Math.max(1, Math.min(50, Math.trunc(filters.page ?? 1)))));
+  // /search-v2 pages with a cursor (the first page needs none); the legacy /search takes a page number.
+  if (path === "/search") params.set("page", String(Math.max(1, Math.min(50, Math.trunc(filters.page ?? 1)))));
   params.set("num_pages", "1");
   const country = filters.country?.trim().toLowerCase();
   if (country && /^[a-z]{2}$/.test(country)) params.set("country", country);
@@ -239,7 +246,7 @@ export function applyLocalFilters(jobs: MappedJob[], filters: Pick<JobSearchFilt
 const responseSchema = z.object({
   status: z.string().nullish(),
   request_id: z.string().nullish(),
-  data: z.array(z.unknown()).nullish(),
+  data: z.unknown().optional(),
   error: z.object({ message: z.string().nullish() }).nullish().catch(null),
   message: z.string().nullish(),
 });
@@ -263,12 +270,21 @@ function providerMessage(body: unknown): string | null {
   return text ? text.replace(/\s+/g, " ").trim().slice(0, 200) : null;
 }
 
-/** Calls JSearch once (one page, one request credit). Errors are AppErrors with a plain message. */
-export async function searchJSearch(filters: JobSearchFilters, apiKey: string, deps: JSearchDeps = {}): Promise<JSearchResult> {
-  const fetchFn = deps.fetch ?? globalThis.fetch;
-  const url = `https://${JSEARCH_HOST}/search?${buildSearchParams(filters).toString()}`;
+/** The job list of a response: `data` is the list itself (/search) or an object holding it (/search-v2). */
+export function extractJobItems(data: unknown): unknown[] | null {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object") {
+    const record = data as Record<string, unknown>;
+    for (const key of ["jobs", "data", "results", "items"]) {
+      if (Array.isArray(record[key])) return record[key] as unknown[];
+    }
+  }
+  return null;
+}
+
+async function requestOnce(fetchFn: typeof fetch, url: string, apiKey: string, timeoutMs: number): Promise<{ response: Response; body: unknown }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? JSEARCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
     response = await fetchFn(url, {
@@ -282,7 +298,6 @@ export async function searchJSearch(filters: JobSearchFilters, apiKey: string, d
     if (controller.signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "JSearch did not answer within 20 seconds. Try again in a moment.");
     throw new AppError("PROVIDER_UNAVAILABLE", "Could not reach JSearch. Check the server's internet connection and try again.");
   }
-
   let body: unknown = null;
   try {
     body = await response.json();
@@ -290,6 +305,21 @@ export async function searchJSearch(filters: JobSearchFilters, apiKey: string, d
     body = null;
   } finally {
     clearTimeout(timer);
+  }
+  return { response, body };
+}
+
+/** Calls JSearch once (one page, one request credit). Errors are AppErrors with a plain message. */
+export async function searchJSearch(filters: JobSearchFilters, apiKey: string, deps: JSearchDeps = {}): Promise<JSearchResult> {
+  const fetchFn = deps.fetch ?? globalThis.fetch;
+  const timeoutMs = deps.timeoutMs ?? JSEARCH_TIMEOUT_MS;
+  let response!: Response;
+  let body: unknown = null;
+  for (const [i, path] of JSEARCH_SEARCH_PATHS.entries()) {
+    ({ response, body } = await requestOnce(fetchFn, `https://${JSEARCH_HOST}${path}?${buildSearchParams(filters, path).toString()}`, apiKey, timeoutMs));
+    // A plan without this endpoint answers 404 "Endpoint '/…' does not exist": try the other one.
+    const missingEndpoint = response.status === 404 && /does not exist/i.test(providerMessage(body) ?? "");
+    if (!missingEndpoint || i === JSEARCH_SEARCH_PATHS.length - 1) break;
   }
 
   if (!response.ok) {
@@ -309,7 +339,8 @@ export async function searchJSearch(filters: JobSearchFilters, apiKey: string, d
   }
 
   const parsed = responseSchema.safeParse(body);
-  if (!parsed.success || !Array.isArray(parsed.data.data)) {
+  const items = parsed.success ? extractJobItems(parsed.data.data) : null;
+  if (!parsed.success || !items) {
     throw new AppError("PROVIDER_ERROR", "JSearch returned an answer the app could not read. No jobs were added.");
   }
   if (parsed.data.status && parsed.data.status.toUpperCase() !== "OK") {
@@ -319,11 +350,11 @@ export async function searchJSearch(filters: JobSearchFilters, apiKey: string, d
 
   const seen = new Set<string>();
   const jobs: MappedJob[] = [];
-  for (const item of parsed.data.data) {
+  for (const item of items) {
     const job = mapJSearchJob(item);
     if (!job || seen.has(job.externalId)) continue;
     seen.add(job.externalId);
     jobs.push(job);
   }
-  return { jobs, received: parsed.data.data.length, requestId: parsed.data.request_id ?? null };
+  return { jobs, received: items.length, requestId: parsed.data.request_id ?? null };
 }

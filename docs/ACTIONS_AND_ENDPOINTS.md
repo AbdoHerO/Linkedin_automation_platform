@@ -220,6 +220,8 @@ UI labels come from the client components. "(unreachable)" means the component i
 | JOB-12 | writeCoverLetterAction | jobs/actions.ts | /jobs/[id] → "Write cover letter" / "Write again" | `writeCoverLetter` | jobs_write_cover_letter | W | high $AI |
 | JOB-13 | prepareInterviewAction | jobs/actions.ts | /jobs/[id] → "Prepare interview" / "Prepare again" | `prepareInterview` | jobs_prepare_interview | W | high $AI |
 | JOB-14 | saveJobDocumentAction | jobs/actions.ts | /jobs/[id] → "Save edits" | `saveJobDocument` | jobs_save_document | W | medium |
+| JOB-15 | uploadCvPhotoAction | jobs/actions.ts | /jobs/cv → PDF CV card → "Add a photo" / "Replace photo" (JPEG/PNG ≤ 2 MB, magic bytes checked) | `setCvPhoto` | (not exposed) | W | low |
+| JOB-16 | removeCvPhotoAction | jobs/actions.ts | /jobs/cv → PDF CV card → "Remove" | `removeCvPhoto` | (not exposed) | W | low |
 
 ### 1.3 Engagement (comments, replies, inbox, DMs, people, engagement monitor)
 
@@ -2316,6 +2318,9 @@ All three are in `src/app/(auth)/actions.ts`. They do **not** use `runAction`. T
 | H-10 | GET | `/api/leads/export` | `src/app/api/leads/export/route.ts` | Session | Export the user's leads as CSV (formula-injection-safe cells). Audit `lead.exported` | query `status` (LeadStatus or ignored), `source` (LeadSource), `followUp` (`due \| upcoming \| none`), `tag` (≤ 40), `q` (≤ 200) | 200 `text/csv` attachment `leads-YYYY-MM-DD.csv`; 401; 500 |
 | H-11 | GET | `/api/posts/[id]/export` | `src/app/api/posts/[id]/export/route.ts` | Session (owner) | Download a post's current version (`getPost` + `exportPostText`) | path `id`; query `format` = `md` (default) \| `txt` \| `json` | 200: markdown or text attachment; or JSON `{ id, title, status, category, language, tone, targetAudience, currentVersion { versionNumber, content, hashtags, cta, hookAlternatives, contentHash }, versions[], exportedAt }`. 401; 404; 500 |
 | H-12 | GET | `/api/reports/[id]` | `src/app/api/reports/[id]/route.ts` | Session (owner) | Export a `Report` (`getReport`, then `reportToCsv` / `reportToJson`). Audit `report.exported` | path `id`; query `format` = `csv` \| `json` (default json) | 200 attachment `report-{type}-{date}.{csv\|json}`; 401; 404; 500 |
+| H-13 | GET | `/api/cv/pdf` | `src/app/api/cv/pdf/route.ts` | Session (owner only) | The master CV (Jobs → My CV) as a PDF in the standard CV layout (`buildMasterCvPdf`) | query `photo=0` to leave the photo out | 200 `application/pdf` (attachment, `Cache-Control: private, no-store`); 401; 404 no CV |
+| H-14 | GET | `/api/jobs/[id]/cv-pdf` | `src/app/api/jobs/[id]/cv-pdf/route.ts` | Session (owner only) | The CV tailored for this job as a PDF (`buildJobCvPdf`), file name "Name - CV - Company - EN.pdf" | path `id`; query `photo=0` | 200 `application/pdf`; 401; 404 not the owner's job or no tailored CV yet |
+| H-15 | GET | `/api/cv/photo` | `src/app/api/cv/photo/route.ts` | Session (owner only) | The CV photo, for the preview in Jobs → My CV | none | 200 image (jpeg or png, `private, no-store`, nosniff); 401; 404 |
 
 **Count:** 12 route files and 13 method handlers (H-03 exports both GET and POST).
 
