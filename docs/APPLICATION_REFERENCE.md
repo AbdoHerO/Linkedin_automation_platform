@@ -585,6 +585,8 @@ How the daily post is produced is described in chapter 23.
 
 **Button label:** "Weekly tech news: {Mon} {10:00}" when on, "Weekly tech news: off" otherwise. It sits next to "Daily posts" in the "Up next" card. **Component:** `WeeklyNewsButton` (`weekly-news.tsx`).
 
+At the top of the "Up next" card, under the Auto Publish switch, a line "Weekly tech news" shows the next run: "Next: {date and time} · published automatically" (Auto Publish on) or "· waits for your review". When the feature is off it says "Off. Turn it on with the Weekly tech news button below." The date comes from `nextWeeklyNewsAt` (`src/lib/news/schedule.ts`): the next chosen weekday at the chosen time that is still ahead and not already run.
+
 Dialog "Weekly tech news" / "Once a week the app reads the week's top stories, picks the 3 to 5 that matter for your topics, and writes one post with the source links and an image card." It then adds " Auto Publish is on: when the post passes its rules it is published at your time." or " Auto Publish is off: the post waits for your review."
 
 | Field | Default | Rules |

@@ -7,6 +7,7 @@ import {
   CircleAlert,
   CircleCheck,
   ClipboardCheck,
+  Newspaper,
   Send,
 } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +38,7 @@ import {
   type ContentCard,
   type ContentFilter,
 } from "@/services/content";
+import { nextWeeklyNewsAt } from "@/lib/news/schedule";
 import { getWeeklyNewsSettings } from "@/services/weekly-news";
 
 import { AutoPublishSwitch, DailySettingsButton } from "./auto-publish";
@@ -107,6 +109,7 @@ async function ContentWorkspace({
     getWeeklyNewsSettings(user.id),
   ]);
   const aiImages = (await configured.openaiImages(user.id));
+  const nextNews = nextWeeklyNewsAt(weeklyNews);
   const { settings, counts, connection } = today;
   const firstName = user.name.split(/\s+/)[0] || user.name;
   const topMatches = matches
@@ -243,6 +246,22 @@ async function ContentWorkspace({
                 settings={settings}
                 canPublish={connection.canPublish}
               />
+              <div className="flex items-center gap-2.5 rounded-lg border border-dashed px-3 py-2">
+                <Newspaper className="size-4 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0 leading-tight">
+                  <p className="text-sm font-medium">Weekly tech news</p>
+                  <p className="text-xs text-muted-foreground">
+                    {nextNews ? (
+                      <>
+                        Next: <DateTime value={nextNews} format="datetime" />
+                        {settings.autoPublish ? " · published automatically" : " · waits for your review"}
+                      </>
+                    ) : (
+                      "Off. Turn it on with the Weekly tech news button below."
+                    )}
+                  </p>
+                </div>
+              </div>
               {upNext.length ? (
                 <ol className="relative space-y-4 border-s-2 border-dashed border-border ps-5">
                   {upNext.map((p) => (
