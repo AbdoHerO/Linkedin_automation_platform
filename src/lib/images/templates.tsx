@@ -76,7 +76,7 @@ export interface TemplateInput {
 }
 
 let fontCache: Array<{ name: string; data: Buffer; weight: 500 | 700 | 900; style: "normal" }> | null = null;
-async function fonts() {
+export async function loadImageFonts() {
   if (fontCache) return fontCache;
   const dir = join(process.cwd(), "public", "fonts");
   const [black, bold, medium, arBold, arMedium] = await Promise.all([
@@ -421,7 +421,7 @@ export async function renderTemplateImage(input: TemplateInput): Promise<Buffer>
         </div>
       </div>
     ),
-    { width: IMAGE_SIZE, height: IMAGE_SIZE, fonts: await fonts() },
+    { width: IMAGE_SIZE, height: IMAGE_SIZE, fonts: await loadImageFonts() },
   );
   return Buffer.from(await res.arrayBuffer());
 }

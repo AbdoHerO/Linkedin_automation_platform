@@ -7,6 +7,7 @@ import { approveNow, generateContentPost, setAutoPublish, updateDailySettings } 
 import { markNotificationsRead } from "@/services/notifications";
 import { generatePostImage, removePostImage } from "@/services/post-images";
 import { archivePost } from "@/services/posts";
+import { generateWeeklyNewsNow, updateWeeklyNewsSettings } from "@/services/weekly-news";
 import { emitWorkflowEvent } from "@/services/workflows/engine";
 
 const id = z.string().min(1).max(64);
@@ -76,4 +77,26 @@ export async function archiveContentAction(input: { postId: string }) {
 
 export async function markNotificationsReadAction() {
   return runAction(async (user) => markNotificationsRead(user.id), { message: "Notifications marked as read." });
+}
+
+const weeklyNewsSchema = z.object({
+  enabled: z.boolean().optional(),
+  day: z.number().int().min(0).max(6).optional(),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 10:00.").optional(),
+  sources: z.array(z.enum(["HACKER_NEWS", "DEV_TO", "THE_HACKER_NEWS"])).min(1, "Choose at least one source.").max(3).optional(),
+  tags: z.array(z.string().trim().max(30)).max(12).optional(),
+});
+
+export async function updateWeeklyNewsAction(input: z.input<typeof weeklyNewsSchema>) {
+  return runAction(async (user) => {
+    await updateWeeklyNewsSettings(user.id, weeklyNewsSchema.parse(input));
+  }, { message: "Weekly tech news settings saved." });
+}
+
+/** Writes this week's news post now, as a draft for review (it does not replace the automatic weekly run). */
+export async function generateWeeklyNewsNowAction() {
+  return runAction(async (user) => {
+    const res = await generateWeeklyNewsNow(user.id);
+    return { postId: res.postId, stories: res.stories, issues: res.issues, sourceErrors: res.sourceErrors };
+  });
 }

@@ -201,6 +201,8 @@ UI labels come from the client components. "(unreachable)" means the component i
 | CNT-50 | deleteSlotAction | planner/actions.ts | /planner → trash "Remove slot"; /calendar → "Delete" | `deleteCalendarItem` | calendar_delete_slot | W | medium |
 | CNT-51 | generateIdeasAction | planner/actions.ts | /planner → "Generate ideas" | `generateIdeas` | ideas_generate | W | high $AI |
 | CNT-52 | updateIdeaStatusAction | planner/actions.ts | /planner → "Discard" | direct `db.contentIdea.update` | ideas_set_status | W | medium |
+| CNT-53 | updateWeeklyNewsAction | content/actions.ts | /content → "Weekly tech news" dialog → "Save" | `updateWeeklyNewsSettings` | update_weekly_news | W | medium HITL |
+| CNT-54 | generateWeeklyNewsNowAction | content/actions.ts | /content → "Weekly tech news" dialog → "Write this week's post now" | `generateWeeklyNewsNow` | generate_weekly_news | W | high $AI |
 
 ### 1.2 Jobs
 
@@ -1055,6 +1057,30 @@ Every entry uses the same layout:
 - **Side effects:** `ContentIdea.status`. **No audit entry.**
 - **Gates:** ownership scoped (`NOT_FOUND`).
 - **MCP:** `ideas_set_status` · write · medium.
+
+#### CNT-53 · `updateWeeklyNewsAction`
+- **UI:** `/content` → "Up next" card → "Weekly tech news: {Day} {time}" or "Weekly tech news: off" → dialog "Weekly tech news" → "Save".
+- **Action:** `content/actions.ts`.
+- **Service:** `updateWeeklyNewsSettings(userId, input)` (`src/services/weekly-news.ts`).
+- **Input:** all optional:
+  - `enabled` boolean;
+  - `day` int 0–6 (0 = Sunday);
+  - `time` `HH:MM` (24 h);
+  - `sources` subset of `HACKER_NEWS | DEV_TO | THE_HACKER_NEWS`, at least one;
+  - `tags` string[] ≤ 12 (normalized to DEV tags: lowercase letters and digits).
+- **Returns:** nothing. Message: "Weekly tech news settings saved."
+- **Side effects:** `UserSettings` (`weeklyNews`, `weeklyNewsDay`, `weeklyNewsTime`, `weeklyNewsSources`, `weeklyNewsTags`); audit `settings.weekly_news_updated`. When enabled, the dispatcher (`runDueWeeklyNews`) writes one post on that day, about 2 h before the time (2 Claude calls plus the audit).
+- **Gates:** `VALIDATION` for a bad day or time, no source, or no tag.
+- **MCP:** `update_weekly_news` · write · medium · **HITL**: it schedules unattended AI spend and, with Auto Publish, publications.
+
+#### CNT-54 · `generateWeeklyNewsNowAction`
+- **UI:** `/content` → dialog "Weekly tech news" → "Write this week's post now" (label "Reading the news…" while it runs). On success the toast says "Draft ready: {n} stories." plus the failed checks, and the page opens `/content?filter=review`.
+- **Action:** `content/actions.ts`.
+- **Service:** `generateWeeklyNewsNow(userId)` → `generateWeeklyNewsPost` (`src/services/weekly-news.ts`).
+- **Returns:** `{ postId, stories, issues, sourceErrors }`.
+- **Side effects:** reads Hacker News (Algolia API), DEV (Forem API) and The Hacker News (RSS); Claude `news-select` then `news-digest` (feature `NEWS_DIGEST`); the chosen articles are read through the SSRF-guarded `fetchArticle`; a DRAFT post (origin `WORKFLOW`, category `INDUSTRY_INSIGHT`, `sourceType` `WEEKLY_NEWS`) with a PNG card (`renderNewsCard`); `UserSettings.weeklyNewsRecentUrls` updated; audit `weekly_news.generated`. Never approves or schedules, and does not use up the automatic weekly run.
+- **Gates:** policy `GENERATE_CONTENT`; AI rate limit and budget; `PROVIDER_ERROR` "Not enough news could be read this week…" when fewer than 3 stories could be read.
+- **MCP:** `generate_weekly_news` · write · high `$AI`.
 
 ### 2.2 Jobs
 
@@ -2524,6 +2550,9 @@ Implemented in `src/app/api/mcp/route.ts` and `src/lib/mcp/*`. Full argument ref
 | `get_daily_posts_settings` | read | — | `getContentSettings` |
 | `update_daily_posts_settings` | write | — | `updateDailySettings`, `getContentSettings` |
 | `set_auto_publish` | publish | `PUBLISH_POST` | `setAutoPublish`, `getContentSettings` |
+| `get_weekly_news` | read | — | `getWeeklyNewsSettings` |
+| `update_weekly_news` | write | `GENERATE_CONTENT` | `updateWeeklyNewsSettings` |
+| `generate_weekly_news` | write | `GENERATE_CONTENT` | `generateWeeklyNewsNow` |
 | `list_notifications` | read | — | `listNotifications` |
 | `mark_notifications_read` | write | — | `markNotificationsRead` |
 | `get_voice_profile` | read | — | `getVoiceProfile` |

@@ -14,6 +14,7 @@ import { attachPostMedia, generatePostImage, removePostImage } from "@/services/
 import { archivePost, createPost, createVersion, getPost } from "@/services/posts";
 import { publishPost } from "@/services/publishing";
 import { getSettings } from "@/services/settings";
+import { generateWeeklyNewsNow, getWeeklyNewsSettings, updateWeeklyNewsSettings } from "@/services/weekly-news";
 import { emitWorkflowEvent } from "@/services/workflows/engine";
 
 import { defineTool } from "./define";
@@ -277,10 +278,42 @@ export const CONTENT_TOOLS = [
     },
   }),
   defineTool({
+    name: "get_weekly_news",
+    title: "Weekly tech news settings",
+    description: "The weekly tech-news post: on/off, day (0 = Sunday … 6 = Saturday) and local time, sources (HACKER_NEWS = news.ycombinator.com, DEV_TO = dev.to via the Forem API, THE_HACKER_NEWS = thehackernews.com) and the topic tags, plus the last automatic run.",
+    scope: "read",
+    input: {},
+    run: (ctx) => getWeeklyNewsSettings(ctx.userId),
+  }),
+  defineTool({
+    name: "update_weekly_news",
+    policy: "GENERATE_CONTENT",
+    title: "Change the weekly tech news settings",
+    description: "Turn the weekly news post on or off and set its day, time, sources and DEV topic tags. On that day, about two hours before the time, the app reads the sources, picks 3-5 stories for the owner's topics and writes one post with the source links and an image card. It then follows Auto Publish: published at the time only if Auto Publish is ON and every rule passes, otherwise it waits for review.",
+    scope: "write",
+    input: {
+      enabled: z.boolean().optional(),
+      day: z.number().int().min(0).max(6).optional(),
+      time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+      sources: z.array(z.enum(["HACKER_NEWS", "DEV_TO", "THE_HACKER_NEWS"])).min(1).max(3).optional(),
+      tags: z.array(z.string().trim().min(1).max(30)).min(1).max(12).optional(),
+    },
+    run: (ctx, a) => updateWeeklyNewsSettings(ctx.userId, a),
+  }),
+  defineTool({
+    name: "generate_weekly_news",
+    policy: "GENERATE_CONTENT",
+    title: "Write this week's tech news post now",
+    description: "Reads the week's news from the chosen sources and writes the weekly post now, with its image card, as a DRAFT for review (it is never approved or scheduled by this tool). Returns postId, the number of stories, source errors and failed checks. Takes up to a minute; uses two AI calls.",
+    scope: "write",
+    input: {},
+    run: (ctx) => generateWeeklyNewsNow(ctx.userId),
+  }),
+  defineTool({
     name: "set_auto_publish",
     policy: "PUBLISH_POST",
     title: "Turn Auto Publish on or off",
-    description: "ON: each day's AI post that passes ALL the owner's rules (quality, human score, no missing facts, LinkedIn ready) is approved by the system and scheduled. OFF cancels those automatic schedules. Requires LinkedIn to be connected.",
+    description: "ON: each system-written post (the daily AI posts and the weekly tech news post) that passes ALL the owner's rules (quality, human score, no missing facts, source links checked, LinkedIn ready) is approved by the system and scheduled. OFF cancels those automatic schedules. Requires LinkedIn to be connected.",
     scope: "publish",
     input: { on: z.boolean() },
     annotations: { openWorldHint: true },

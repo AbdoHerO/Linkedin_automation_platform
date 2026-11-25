@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { runDueDailyContent } from "@/services/content";
+import { runDueWeeklyNews } from "@/services/weekly-news";
 import { pruneRateLimitBuckets } from "@/lib/rate-limit";
 import { backoffMs } from "@/services/jobs";
 import { sweepConnectionExpiry } from "@/services/linkedin-connection";
@@ -107,6 +108,7 @@ export interface DispatchSummary {
   scheduledWorkflowsStarted: number;
   calendarEventsFired: number;
   dailyPostsGenerated: number;
+  weeklyNewsGenerated: number;
   jobsRun: number;
   failures: number;
 }
@@ -119,6 +121,11 @@ export async function dispatchDueJobs(opts: { limit?: number; workerId?: string 
   // Content workspace: one AI post per posting day (claimed atomically, so concurrent dispatchers can't double it).
   const dailyPostsGenerated = await runDueDailyContent().catch((error) => {
     logger.warn("dispatcher.daily_content_failed", { error });
+    return 0;
+  });
+  // Weekly tech news: one post on the chosen day (claimed atomically as well).
+  const weeklyNewsGenerated = await runDueWeeklyNews().catch((error) => {
+    logger.warn("dispatcher.weekly_news_failed", { error });
     return 0;
   });
 
@@ -152,7 +159,7 @@ export async function dispatchDueJobs(opts: { limit?: number; workerId?: string 
     }
   }
   if (Math.random() < 0.05) await pruneRateLimitBuckets();
-  return { recovered, scheduledWorkflowsStarted, calendarEventsFired, dailyPostsGenerated, jobsRun: jobs.length, failures };
+  return { recovered, scheduledWorkflowsStarted, calendarEventsFired, dailyPostsGenerated, weeklyNewsGenerated, jobsRun: jobs.length, failures };
 }
 
 /** Run one specific job (Trigger.dev delayed run). Safe to call more than once. */

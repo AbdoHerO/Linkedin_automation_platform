@@ -42,6 +42,7 @@ A complete, page-by-page and feature-by-feature reference of the personal Linked
   - [5.5 The "New post" box (Generate)](#55-the-new-post-box-generate)
   - [5.6 The feed and the post cards](#56-the-feed-and-the-post-cards)
   - [5.7 "Daily posts" dialog](#57-daily-posts-dialog)
+  - [5.7.1 "Weekly tech news" dialog](#571-weekly-tech-news-dialog)
   - [5.8 The Auto Publish switch](#58-the-auto-publish-switch)
   - [5.9 Data read and written](#59-data-read-and-written)
   - [5.10 Notifications and audit entries produced from this page](#510-notifications-and-audit-entries-produced-from-this-page)
@@ -200,7 +201,7 @@ It is not a recruiting or marketing-team tool: no candidate pipelines, no team f
 The sidebar footer says it: "Nothing is published without your approval." In the code:
 
 - A post can only be published if an **Approval** exists for its **current version** and the SHA-256 **content hash** of that version (text, hashtags, format, attached files) still matches (`src/services/approvals.ts`, `src/lib/content/hash.ts`).
-- The only exception to a human click is **Auto Publish** for the daily posts: the system approves a daily post only when it passes all of the owner's rules, and records the decision as a SYSTEM approval (`src/services/content.ts`).
+- The only exception to a human click is **Auto Publish**, for the posts the system writes: the daily posts and the weekly tech news post. The system approves such a post only when it passes all of the owner's rules, and records the decision as a SYSTEM approval (`finishAutomatedPost`, `src/services/content.ts`).
 - Comments, replies, messages and invitations are **never** sent by the app. LinkedIn does not offer these APIs to self-serve apps; the app drafts, the owner copies and sends (`src/services/policies.ts`).
 - Nothing is reported as published unless LinkedIn confirmed it. An ambiguous outcome is recorded as UNKNOWN and must be resolved by the owner (`src/services/publishing.ts`).
 
@@ -464,7 +465,7 @@ It makes **two requests** so each stays under the reverse proxy's time limit:
    - The page moves to `/content?filter=review#post-<id>`.
 2. **Image** (only if "With an image" is on) — `generateImageAction` → `generatePostImage` (chapter 24). Toast: the note returned (for example "AI images need an OpenAI key: a template image was made instead."), else "AI image added." or "Image added."
 
-Generated posts **always wait for review**, even with Auto Publish on: Auto Publish only applies to daily posts.
+Generated posts **always wait for review**, even with Auto Publish on: Auto Publish only applies to the daily posts and the weekly tech news post.
 
 #### 5.5.2 Limits
 
@@ -579,6 +580,26 @@ Dialog "Daily posts" / "On each posting day the AI writes one post (and its imag
 "Save" → `updateDailySettingsAction` → `updateDailySettings`. Toast "Daily posts settings saved." Audit `settings.daily_content_updated`. Stored on `UserSettings` (`dailyGeneration`, `postingDays`, `postingTime`, `contentTopics`, `imageMode`, `autoPublishMinQuality`, `autoPublishMinHuman`).
 
 How the daily post is produced is described in chapter 23.
+
+### 5.7.1 "Weekly tech news" dialog
+
+**Button label:** "Weekly tech news: {Mon} {10:00}" when on, "Weekly tech news: off" otherwise. It sits next to "Daily posts" in the "Up next" card. **Component:** `WeeklyNewsButton` (`weekly-news.tsx`).
+
+Dialog "Weekly tech news" / "Once a week the app reads the week's top stories, picks the 3 to 5 that matter for your topics, and writes one post with the source links and an image card." It then adds " Auto Publish is on: when the post passes its rules it is published at your time." or " Auto Publish is off: the post waits for your review."
+
+| Field | Default | Rules |
+|---|---|---|
+| "Write a news post every week" (switch) | off | |
+| "Day" | Monday | Sunday … Saturday (0–6), in the Settings time zone |
+| "Time ({timezone})" | 10:00 | `HH:MM` ("Time must look like 10:00.") |
+| "Sources" (checkboxes) | all three | "Hacker News" (news.ycombinator.com, most discussed stories), "DEV Community" (dev.to through the Forem API, top articles for your tags), "The Hacker News" (thehackernews.com, security news). At least one ("Choose at least one news source."). |
+| "Topics (DEV tags, comma separated)" | java, springboot, angular, postgres, devops, ai, security, kubernetes | Up to 12, normalized to lowercase letters and digits. Hint: "They also tell the AI which Hacker News stories matter to your audience." |
+
+- "Save" → `updateWeeklyNewsAction` → `updateWeeklyNewsSettings`. Toast "Weekly tech news settings saved." Audit `settings.weekly_news_updated`.
+- "Write this week's post now" → `generateWeeklyNewsNowAction`. It writes the post now as a draft for review (never auto-approved), then opens "Needs review". Toast "Draft ready: {n} stories.", plus " Check: {failed checks}." when a check failed.
+- "Last automatic run: {date}" appears once the weekly run has happened.
+
+How the weekly post is produced is described in §23.4.
 
 ### 5.8 The Auto Publish switch
 
@@ -1719,12 +1740,12 @@ Draft ──Approve──▶ Approved ──Schedule──▶ Scheduled ──(d
 | Local development | `npm run jobs:worker` (`scripts/jobs-worker.ts`, interval `JOBS_WORKER_INTERVAL_MS`) | |
 | Manual | "Process due jobs now" on `/publishing` | |
 
-**`GET /api/cron/dispatch`** (`src/app/api/cron/dispatch/route.ts`): returns 503 "CRON_SECRET is not configured." when the secret is missing; 401 unless the header is `Authorization: Bearer <CRON_SECRET>` (compared in constant time); otherwise runs the dispatcher (worker "cron", up to 10 jobs) and returns the JSON summary `{ok, recovered, scheduledWorkflowsStarted, calendarEventsFired, dailyPostsGenerated, jobsRun, failures}`.
+**`GET /api/cron/dispatch`** (`src/app/api/cron/dispatch/route.ts`): returns 503 "CRON_SECRET is not configured." when the secret is missing; 401 unless the header is `Authorization: Bearer <CRON_SECRET>` (compared in constant time); otherwise runs the dispatcher (worker "cron", up to 10 jobs) and returns the JSON summary `{ok, recovered, scheduledWorkflowsStarted, calendarEventsFired, dailyPostsGenerated, weeklyNewsGenerated, jobsRun, failures}`.
 
 **One dispatcher run:**
 1. Jobs stuck in RUNNING for more than 15 minutes go back to PENDING ("Recovered after a stale lock.").
 2. Due scheduled **workflows** are started and due **calendar events** emitted (chapter 19).
-3. **Daily posts** are generated (chapter 23).
+3. The **daily posts** and the **weekly tech news** post are generated (chapter 23, §23.4).
 4. A `CHECK_CONNECTIONS` job is queued for each user, at most once per hour.
 5. Up to 10 due jobs are **claimed** with `FOR UPDATE SKIP LOCKED` (two dispatchers never run the same job) and run **one at a time**: PUBLISH_POST → `publishPost` (trigger SCHEDULE); RUN_WORKFLOW → workflow engine; CHECK_CONNECTIONS → expiry sweep.
 6. **Retries:** a successful job is COMPLETED. A failed job is retried with a back-off of min(60, 2^attempts) minutes, up to its maximum attempts, only if retryable: a publish job only when the error is retryable **and not ambiguous** (no risk of a double post); other jobs unless the error is a policy block, missing approval, validation or permission error. Otherwise FAILED; for non-publish jobs the owner gets "Background job failed" (link `/automations`).
@@ -1770,7 +1791,7 @@ Run before every publication, and shown live in the "Publish now" dialog:
 
 ## 23. Daily posts and Auto Publish
 
-**Code:** `runDueDailyContent` and `produceDailyPost` in `src/services/content.ts`; settings in `UserSettings`; UI in §5.7 and §5.8.
+**Code:** `runDueDailyContent`, `produceDailyPost` and `finishAutomatedPost` in `src/services/content.ts`, and the weekly news in `src/services/weekly-news.ts`. Settings live in `UserSettings`. UI in §5.7, §5.7.1 and §5.8.
 
 ### 23.1 When a daily post is generated
 
@@ -1803,6 +1824,46 @@ So with the default 08:30, the post is generated from 06:30 local time. (If the 
 - OFF: policy back to "Approval required"; Auto-Publish schedules are cancelled; those posts stay APPROVED.
 - Posts generated with "Generate post", written by hand, repurposed or planned are never auto-approved.
 - The older workflow builder (chapter 19) has its own per-workflow "allow auto-publish" flag, which also needs the policy on Automatic.
+
+### 23.4 Weekly tech news
+
+**Code:** `src/services/weekly-news.ts`, `src/lib/news/sources.ts`, `src/lib/news/links.ts`, `src/prompts/news-digest.ts`, `src/lib/images/news-card.tsx`. Settings live in `UserSettings`: `weeklyNews`, `weeklyNewsDay`, `weeklyNewsTime`, `weeklyNewsSources`, `weeklyNewsTags`, `weeklyNewsRecentUrls`, `lastWeeklyNewsAt`. UI in §5.7.1.
+
+**When.** The dispatcher checks on every run, for each user with weekly news on. Three conditions:
+- today (in the Settings time zone) is the chosen day;
+- the local time is at least two hours before the chosen time, and never before 05:00;
+- the day is not claimed yet. It is claimed atomically in `lastWeeklyNewsAt`, before any AI call.
+
+**Sources.** All are public and need no key; verified on 2026-11-25. Each request is limited to 15 s and 3 MB, and one failing source never stops the others.
+- **Hacker News** (Algolia HN Search API): `GET https://hn.algolia.com/api/v1/search?tags=story&numericFilters=created_at_i>{7 days ago},points>100&hitsPerPage=50`. An "Ask HN" without a link points to its discussion page. Up to 40 stories, sorted by points.
+- **DEV** (Forem API v1): `GET https://dev.to/api/articles?tag={tag}&top=7&per_page=10` with `Accept: application/vnd.forem.api-v1+json`, once per tag. Duplicates are removed. Up to 30 stories, sorted by reactions.
+- **The Hacker News** (RSS): `https://feeds.feedburner.com/TheHackersNews`. Items from the last 7 days, up to 20.
+- Links used in recent weekly posts (`weeklyNewsRecentUrls`, the last 60) are left out, so the same story is not picked twice.
+
+**Steps.**
+1. Policy `GENERATE_CONTENT` is checked as automated. If fewer than 3 stories can be read, the run stops with `PROVIDER_ERROR` "Not enough news could be read this week ({n} stories).", followed by the source errors.
+2. Claude `news-select` (feature `NEWS_DIGEST`, effort low) picks 3–5 stories for the audience. The audience is the tags plus the Daily posts topics.
+   - It avoids politics, finance, drama, vague titles and "Show HN" toys.
+   - Ids it returns that are not in the list are ignored.
+   - Headlines are wrapped as untrusted input.
+3. For each pick, the article page is read through `fetchArticle` (SSRF guard, 15 s, 2 MB). Up to 5,000 characters are kept; a page that can't be read is skipped.
+4. Claude `news-digest` (effort medium) writes the post from that material only:
+   - a hook, one numbered block per story with its link, a question, and 3 hashtags;
+   - 1,100–2,200 characters;
+   - no invented facts and no hint of automation;
+   - the owner's voice context is used.
+
+   It also writes the text of the image card and the alt text.
+5. **Link check.**
+   - Links that are neither a story's link nor its HN discussion are removed. Issue: "link not from the sources removed (n)".
+   - A story whose link is missing from the post gives the issue "{n} story without its source link".
+6. The post is created as a DRAFT: origin `WORKFLOW`, category `INDUSTRY_INSIGHT`, `sourceType` `WEEKLY_NEWS`, `sourceRef` "Week of {date}", language from Settings.
+   - The card is attached as its image, which creates version 2. It is drawn by `renderNewsCard`: a 1200×1500 PNG with the title, the numbered stories with their sources, and the sources and the owner's name in the footer.
+   - If the card fails, the issue is "the image card could not be drawn".
+7. `finishAutomatedPost` runs with the label "This week's tech news", and the issues count as extra reasons. So Auto Publish only passes when there are no issues.
+
+   From here it works like §23.2 steps 3–6: an audit, then either a system approval and a schedule at the weekly time, or the notification "This week's tech news is ready for your review".
+8. **On failure:** a notification (type `SYSTEM`, error) "This week's tech news could not be written", with the message and a link to `/content`. The day stays claimed.
 
 ---
 

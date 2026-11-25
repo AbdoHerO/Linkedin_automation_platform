@@ -349,8 +349,24 @@ async function produceDailyPost(userId: string, s: ContentSettings, postingAt: D
       logger.warn("daily_content.image_failed", { postId: post.id, code: error instanceof AppError ? error.code : "UNKNOWN" }),
     );
   }
-  const report = await auditPost(ctx, post.id).catch(() => null);
-  const fresh = await db.post.findUniqueOrThrow({ where: { id: post.id }, select: { currentVersionId: true, qualityScore: true, humanScore: true, title: true, currentVersion: { select: { content: true } } } });
+  await finishAutomatedPost(userId, post.id, s, postingAt, { label: "Today's post" });
+}
+
+/**
+ * The end of every system-written post (daily posts, weekly tech news): audit it, then either approve and schedule
+ * it at `postingAt` (Auto Publish ON and every rule passed) or leave it in "Needs review" with a notification that
+ * says why. `extraReasons` are checks of the caller that also block Auto Publish.
+ */
+export async function finishAutomatedPost(
+  userId: string,
+  postId: string,
+  s: ContentSettings,
+  postingAt: Date,
+  opts: { label: string; extraReasons?: string[] },
+) {
+  const ctx: AgentContext = { userId, automated: true };
+  const report = await auditPost(ctx, postId).catch(() => null);
+  const fresh = await db.post.findUniqueOrThrow({ where: { id: postId }, select: { currentVersionId: true, qualityScore: true, humanScore: true, title: true, currentVersion: { select: { content: true } } } });
   const placeholders = fresh.currentVersion?.content.match(PLACEHOLDER) ?? [];
   const quality = fresh.qualityScore ?? (report as { overallScore?: number } | null)?.overallScore ?? 0;
   const human = fresh.humanScore ?? 0;
@@ -360,34 +376,36 @@ async function produceDailyPost(userId: string, s: ContentSettings, postingAt: D
   if (placeholders.length) reasons.push(`missing facts: ${[...new Set(placeholders)].join(", ")}`);
   if (quality < s.autoPublishMinQuality) reasons.push(`quality ${quality} < ${s.autoPublishMinQuality}`);
   if (human < s.autoPublishMinHuman) reasons.push(`human score ${human} < ${s.autoPublishMinHuman}`);
+  reasons.push(...(opts.extraReasons ?? []));
   if (s.autoPublish) {
     const connection = await getConnectionStatus(userId);
     if (!connection.canPublish) reasons.push("LinkedIn is not ready to publish");
   }
 
   if (reasons.length === 0 && fresh.currentVersionId) {
-    const approval = await requestApproval(userId, post.id, { actor: "SYSTEM", silent: true });
+    const approval = await requestApproval(userId, postId, { actor: "SYSTEM", silent: true });
     await approve(userId, approval.id, {
       expectedVersionId: fresh.currentVersionId,
       auto: true,
       note: `Auto Publish: quality ${quality} ≥ ${s.autoPublishMinQuality}, human score ${human} ≥ ${s.autoPublishMinHuman}, no missing facts.`,
     });
     const runAt = postingAt.getTime() > Date.now() + 5 * 60_000 ? postingAt : new Date(Date.now() + 10 * 60_000);
-    await schedulePost(userId, post.id, runAt, { scheduledBy: "AUTO_PUBLISH" });
+    await schedulePost(userId, postId, runAt, { scheduledBy: "AUTO_PUBLISH" });
     await notify(userId, {
       type: "DRAFTS_READY",
       severity: "SUCCESS",
-      title: `Today's post is scheduled for ${formatInZone(runAt, s.timezone, { hour: "2-digit", minute: "2-digit" })}`,
+      title: `${opts.label} is scheduled for ${formatInZone(runAt, s.timezone, { hour: "2-digit", minute: "2-digit" })}`,
       body: `${fresh.title} — Auto Publish approved it. You can still edit or unschedule it in Content.`,
       link: "/content?filter=scheduled",
     });
-    return;
+    return { scheduled: true as const, reasons };
   }
-  if (!placeholders.length) await requestApproval(userId, post.id, { actor: "SYSTEM", silent: true }).catch(() => null);
+  if (!placeholders.length) await requestApproval(userId, postId, { actor: "SYSTEM", silent: true }).catch(() => null);
   await notify(userId, {
     type: "APPROVAL_REQUIRED",
-    title: "Today's post is ready for your review",
+    title: `${opts.label} is ready for your review`,
     body: `${fresh.title}${s.autoPublish ? ` — not auto-published: ${reasons.join("; ")}.` : ""}`,
     link: "/content?filter=review",
   });
+  return { scheduled: false as const, reasons };
 }

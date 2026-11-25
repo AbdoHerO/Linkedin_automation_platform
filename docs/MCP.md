@@ -87,6 +87,7 @@ The agent only **sees** the tools its scopes allow (`tools/list` is filtered), a
 | Posts | `list_posts`, `get_post`, `generate_post`, `create_post`, `edit_post`, `add_post_image`, `attach_post_media`, `remove_post_image`, `delete_post` |
 | Approval and publishing | `approve_post`, `publish_post_now`, `schedule_post`, `unschedule_post` |
 | Daily posts | `get_daily_posts_settings`, `update_daily_posts_settings`, `set_auto_publish` |
+| Weekly tech news | `get_weekly_news`, `update_weekly_news`, `generate_weekly_news` |
 | Voice | `get_voice_profile`, `update_voice_profile`, `build_voice_from_posts` |
 | Career facts | `list_career_facts`, `save_career_fact`, `delete_career_fact` |
 | LinkedIn profile | `get_linkedin_profile`, `update_linkedin_profile_text`, `analyze_profile` |

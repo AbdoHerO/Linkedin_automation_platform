@@ -49,7 +49,7 @@ export function AutoPublishSwitch({ settings, canPublish }: { settings: ContentS
         </Label>
         <p className="text-xs text-muted-foreground">
           {on
-            ? `Daily posts with quality ≥ ${settings.autoPublishMinQuality} and human score ≥ ${settings.autoPublishMinHuman} are published at ${settings.postingTime}.`
+            ? `Daily and weekly news posts with quality ≥ ${settings.autoPublishMinQuality} and human score ≥ ${settings.autoPublishMinHuman} are published at their time.`
             : canPublish
               ? "Every post waits for your approval."
               : "Connect LinkedIn (Settings) to use it."}
@@ -61,7 +61,7 @@ export function AutoPublishSwitch({ settings, canPublish }: { settings: ContentS
             <AlertDialogTitle>Turn Auto Publish on?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p>Your daily posts will be approved and scheduled for {settings.postingTime} automatically when they pass all of these rules:</p>
+                <p>Your daily posts and your weekly tech news post will be approved and scheduled at their time automatically when they pass all of these rules:</p>
                 <ul className="list-disc ps-5">
                   <li>quality score of at least {settings.autoPublishMinQuality}/100</li>
                   <li>human score of at least {settings.autoPublishMinHuman}</li>

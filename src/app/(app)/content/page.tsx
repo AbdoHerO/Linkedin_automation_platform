@@ -37,12 +37,14 @@ import {
   type ContentCard,
   type ContentFilter,
 } from "@/services/content";
+import { getWeeklyNewsSettings } from "@/services/weekly-news";
 
 import { AutoPublishSwitch, DailySettingsButton } from "./auto-publish";
 import { GenerateBox } from "./generate-box";
 import { MarkNotificationsReadButton } from "./mark-read-button";
 import { PostCard } from "./post-card";
 import { PostTile } from "./post-tile";
+import { WeeklyNewsButton } from "./weekly-news";
 import { configured } from "@/lib/config/credentials";
 
 export const metadata = { title: "Content" };
@@ -98,10 +100,11 @@ async function ContentWorkspace({
   // No filter (or "all") = the board; a status filter = the detailed view of that status.
   const focus: ContentFilter | null =
     requested && requested !== "all" ? parseContentFilter(requested) : null;
-  const [today, feed, matches] = await Promise.all([
+  const [today, feed, matches, weeklyNews] = await Promise.all([
     getToday(user.id),
     listContentFeed(user.id, focus ?? "all", focus ? 60 : 150),
     listJobs(user.id, { stage: "NEW", sort: "score" }),
+    getWeeklyNewsSettings(user.id),
   ]);
   const aiImages = (await configured.openaiImages(user.id));
   const { settings, counts, connection } = today;
@@ -282,7 +285,16 @@ async function ContentWorkspace({
                   daily posts.
                 </p>
               )}
-              <DailySettingsButton settings={settings} aiImages={aiImages} />
+              <div className="flex flex-wrap gap-2">
+                <DailySettingsButton settings={settings} aiImages={aiImages} />
+                <WeeklyNewsButton
+                  settings={{
+                    ...weeklyNews,
+                    lastRunAt: weeklyNews.lastRunAt?.toISOString() ?? null,
+                    autoPublish: settings.autoPublish,
+                  }}
+                />
+              </div>
             </CardContent>
           </Card>
 

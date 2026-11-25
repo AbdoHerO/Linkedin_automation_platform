@@ -382,6 +382,7 @@ enum AIFeature {
   JOB_MATCH
   CAREER_DOCS
   INTERVIEW_PREP
+  NEWS_DIGEST
 }
 
 enum AIUsageStatus {
@@ -654,6 +655,20 @@ model UserSettings {
   /// Image for generated posts: "auto" (AI picks template or AI image), "template", "ai", "none".
   imageMode             String          @default("auto")
   lastDailyGenerationAt DateTime?
+  // ---- Weekly tech news (one post a week from Hacker News, DEV and The Hacker News) ----
+  /// Write one news post each week from the sources below (follows the Auto Publish switch and rules).
+  weeklyNews            Boolean         @default(false)
+  /// Day of the week, 0 = Sunday … 6 = Saturday (in `timezone`). Monday by default.
+  weeklyNewsDay         Int             @default(1)
+  /// Local posting time "HH:MM"; the post is written about two hours earlier.
+  weeklyNewsTime        String          @default("10:00")
+  /// "HACKER_NEWS" (news.ycombinator.com), "DEV_TO" (dev.to / Forem API), "THE_HACKER_NEWS" (thehackernews.com RSS).
+  weeklyNewsSources     String[]        @default(["HACKER_NEWS", "DEV_TO", "THE_HACKER_NEWS"])
+  /// DEV tags to read, and the audience topics Claude picks the news for.
+  weeklyNewsTags        String[]        @default(["java", "springboot", "angular", "postgres", "devops", "ai", "security", "kubernetes"])
+  /// Links used in recent weekly posts, so the same story is not picked twice (newest first, at most 60).
+  weeklyNewsRecentUrls  String[]        @default([])
+  lastWeeklyNewsAt      DateTime?
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
 

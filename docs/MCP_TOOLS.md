@@ -1,13 +1,13 @@
 # MCP tools reference
 
-> Generated from `src/lib/mcp/*` by `npm run docs:mcp` — do not edit by hand. Server `linkedin-career-assistant` v1.0.0, 58 tools. See [MCP.md](MCP.md) for setup and safety.
+> Generated from `src/lib/mcp/*` by `npm run docs:mcp` — do not edit by hand. Server `linkedin-career-assistant` v1.0.0, 61 tools. See [MCP.md](MCP.md) for setup and safety.
 
 ## Permissions (token scopes)
 
 | Scope | Meaning | Tools |
 |---|---|---|
-| `read` | See your posts, jobs, CV, voice, career facts, people and notifications. | 16 |
-| `write` | Generate and edit drafts, images, your voice, career facts, CV, jobs, documents and people. AI calls count against your budget. | 36 |
+| `read` | See your posts, jobs, CV, voice, career facts, people and notifications. | 17 |
+| `write` | Generate and edit drafts, images, your voice, career facts, CV, jobs, documents and people. AI calls count against your budget. | 38 |
 | `approve` | Approve a post version in your name, exactly like clicking Approve. | 1 |
 | `publish` | Publish now, schedule or unschedule approved posts on your LinkedIn profile, and switch Auto Publish. | 4 |
 | `email` | Send emails from your connected Gmail, e.g. an application to a recruiter. Also needs the "Send email" policy set to Automatic (it is Manual only by default). | 1 |
@@ -53,6 +53,9 @@ Rules:
 | [`unschedule_post`](#unschedule_post) | publish | Unschedule a post |
 | [`get_daily_posts_settings`](#get_daily_posts_settings) | read | Daily posts settings |
 | [`update_daily_posts_settings`](#update_daily_posts_settings) | write | Change daily posts settings |
+| [`get_weekly_news`](#get_weekly_news) | read | Weekly tech news settings |
+| [`update_weekly_news`](#update_weekly_news) | write | Change the weekly tech news settings |
+| [`generate_weekly_news`](#generate_weekly_news) | write | Write this week's tech news post now |
 | [`set_auto_publish`](#set_auto_publish) | publish | Turn Auto Publish on or off |
 | [`list_notifications`](#list_notifications) | read | Notifications |
 | [`mark_notifications_read`](#mark_notifications_read) | write | Mark notifications read |
@@ -278,11 +281,41 @@ Change any of: dailyGeneration, postingDays (0-6), postingTime (HH:MM), contentT
 | `autoPublishMinQuality` | integer | no | 0–100 |
 | `autoPublishMinHuman` | integer | no | 0–100 |
 
+### get_weekly_news
+
+**Weekly tech news settings** · scope `read` · read-only
+
+The weekly tech-news post: on/off, day (0 = Sunday … 6 = Saturday) and local time, sources (HACKER_NEWS = news.ycombinator.com, DEV_TO = dev.to via the Forem API, THE_HACKER_NEWS = thehackernews.com) and the topic tags, plus the last automatic run.
+
+_No arguments._
+
+### update_weekly_news
+
+**Change the weekly tech news settings** · scope `write` · policy `GENERATE_CONTENT`
+
+Turn the weekly news post on or off and set its day, time, sources and DEV topic tags. On that day, about two hours before the time, the app reads the sources, picks 3-5 stories for the owner's topics and writes one post with the source links and an image card. It then follows Auto Publish: published at the time only if Auto Publish is ON and every rule passes, otherwise it waits for review.
+
+| Argument | Type | Required | Limits / default |
+|---|---|---|---|
+| `enabled` | boolean | no |  |
+| `day` | integer | no | 0–6 |
+| `time` | string | no | pattern `^([01]\d|2[0-3]):[0-5]\d$` |
+| `sources` | "HACKER_NEWS" \| "DEV_TO" \| "THE_HACKER_NEWS"[] | no | 1–3 items |
+| `tags` | string[] | no | 1–12 items |
+
+### generate_weekly_news
+
+**Write this week's tech news post now** · scope `write` · policy `GENERATE_CONTENT`
+
+Reads the week's news from the chosen sources and writes the weekly post now, with its image card, as a DRAFT for review (it is never approved or scheduled by this tool). Returns postId, the number of stories, source errors and failed checks. Takes up to a minute; uses two AI calls.
+
+_No arguments._
+
 ### set_auto_publish
 
 **Turn Auto Publish on or off** · scope `publish` · policy `PUBLISH_POST` · acts on LinkedIn
 
-ON: each day's AI post that passes ALL the owner's rules (quality, human score, no missing facts, LinkedIn ready) is approved by the system and scheduled. OFF cancels those automatic schedules. Requires LinkedIn to be connected.
+ON: each system-written post (the daily AI posts and the weekly tech news post) that passes ALL the owner's rules (quality, human score, no missing facts, source links checked, LinkedIn ready) is approved by the system and scheduled. OFF cancels those automatic schedules. Requires LinkedIn to be connected.
 
 | Argument | Type | Required | Limits / default |
 |---|---|---|---|

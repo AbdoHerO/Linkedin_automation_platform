@@ -18,6 +18,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Third-party reference repositories (unmodified submodules) and generated code.
     "vendor/**",
+    "**/vendor/**",
     "src/generated/**",
     "coverage/**",
     "playwright-report/**",
