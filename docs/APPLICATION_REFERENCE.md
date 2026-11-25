@@ -1858,7 +1858,7 @@ So with the default 08:30, the post is generated from 06:30 local time. (If the 
    - Links that are neither a story's link nor its HN discussion are removed. Issue: "link not from the sources removed (n)".
    - A story whose link is missing from the post gives the issue "{n} story without its source link".
 6. The post is created as a DRAFT: origin `WORKFLOW`, category `INDUSTRY_INSIGHT`, `sourceType` `WEEKLY_NEWS`, `sourceRef` "Week of {date}", language from Settings.
-   - The card is attached as its image, which creates version 2. It is drawn by `renderNewsCard`: a 1200×1500 PNG with the title, the numbered stories with their sources, and the sources and the owner's name in the footer.
+   - The card is attached as its image, which creates version 2. It is drawn by `renderNewsCard`: a 1200×1500 PNG with the title, the numbered stories with their sources, and the sources and the owner's name in the footer. The name is the connected LinkedIn profile's name, or the account name if there is no LinkedIn connection.
    - If the card fails, the issue is "the image card could not be drawn".
 7. `finishAutomatedPost` runs with the label "This week's tech news", and the issues count as extra reasons. So Auto Publish only passes when there are no issues.
 

@@ -128,6 +128,7 @@ describe("Weekly tech news post", () => {
     expect(post.status).toBe("DRAFT");
     expect(post.origin).toBe("WORKFLOW");
     expect(post.format).toBe("IMAGE");
+    expect(post.sourceRef).toBe("Week of 7 Jan 2030");
     expect(post.currentVersion!.content).not.toContain("evil.example.com");
     expect(post.currentVersion!.content).toContain(PG_URL);
     const png = await readAssetData(post.assets[0]!);

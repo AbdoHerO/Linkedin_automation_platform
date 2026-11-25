@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
 import { removeLinks, unknownLinks } from "@/lib/news/links";
 import { NEWS_SOURCE_LABELS, NEWS_SOURCES, collectNews, normalizeDevTag, type FetchLike, type NewsItem, type NewsSource } from "@/lib/news/sources";
 import { saveAsset } from "@/lib/storage";
-import { formatInZone, getZonedParts, isValidTimeZone, zonedToUtc } from "@/lib/time";
+import { getZonedParts, isValidTimeZone, zonedToUtc } from "@/lib/time";
 import { newsDigestPrompt, newsSelectPrompt, type NewsStory } from "@/prompts/news-digest";
 import type { Language } from "@/prompts/shared";
 import { finishAutomatedPost, getContentSettings } from "@/services/content";
@@ -97,8 +97,12 @@ export async function updateWeeklyNewsSettings(userId: string, input: WeeklyNews
 
 // ------------------------------------------------------------------ generation
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Week of 30 Nov 2026", in the owner's time zone. */
 export function weekLabel(date: Date, timezone: string): string {
-  return `Week of ${formatInZone(date, timezone, { day: "numeric", month: "short", year: "numeric" })}`;
+  const p = getZonedParts(date, timezone);
+  return `Week of ${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
 }
 
 /** Reads an article page; null when it can't be read. */
@@ -150,6 +154,9 @@ export async function generateWeeklyNewsPost(ctx: AgentContext, opts: WeeklyNews
     db.userSettings.findUnique({ where: { userId: ctx.userId }, select: { weeklyNewsRecentUrls: true, linkedinHandle: true, defaultLanguage: true, contentTopics: true } }),
     db.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { name: true } }),
   ]);
+  // The name people see on LinkedIn (the connected profile), else the account name.
+  const linkedin = await db.connectedAccount.findFirst({ where: { userId: ctx.userId, provider: "LINKEDIN" }, select: { displayName: true } });
+  const authorName = linkedin?.displayName?.trim() || user.name;
   if (!settings.sources.length) throw new AppError("VALIDATION", "Choose at least one news source in Weekly tech news.");
 
   const collected = await collectNews({ sources: settings.sources, tags: settings.tags, exclude: raw?.weeklyNewsRecentUrls ?? [], now, fetch: opts.fetch });
@@ -232,7 +239,7 @@ export async function generateWeeklyNewsPost(ctx: AgentContext, opts: WeeklyNews
       title: draft.card.title,
       items: draft.card.items.map((it) => ({ headline: it.headline, takeaway: it.takeaway, source: it.source })),
       sources: [...new Set(stories.map((s) => s.source))],
-      authorName: user.name,
+      authorName,
       authorHandle: raw?.linkedinHandle ?? null,
     });
     await saveAsset({

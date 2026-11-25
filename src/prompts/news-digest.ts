@@ -127,7 +127,7 @@ export interface NewsDigestInput {
 
 export const newsDigestPrompt = definePrompt({
   key: "news-digest",
-  version: "1.0.0",
+  version: "1.0.1",
   feature: "NEWS_DIGEST",
   description: "Selected stories -> one weekly tech-news LinkedIn post with sources, plus the image card text",
   sources: ["app: weekly tech news"],
@@ -144,6 +144,7 @@ ACCURACY (non-negotiable)
 SHAPE
 - Line 1: a hook that names the week's most useful news in concrete terms (not "Here is this week's news"). Line 2 adds why it matters.
 - Then one short block per story, numbered "1.", "2.", ...: what happened in one or two sentences, then what it means or what to do, then its link on its own line.
+- The story named in the hook is block 1; the others follow in order of usefulness. Keep card.items in the same order.
 - Then one closing line with a specific question for the reader.
 - Last line: exactly 3 hashtags that people follow (for example #Java #DevOps #CyberSecurity).
 - 1,100 to 2,200 characters in total. Short sentences. A blank line between blocks.
