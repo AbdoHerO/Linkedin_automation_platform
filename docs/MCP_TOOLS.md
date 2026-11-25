@@ -1,13 +1,13 @@
 # MCP tools reference
 
-> Generated from `src/lib/mcp/*` by `npm run docs:mcp` — do not edit by hand. Server `linkedin-career-assistant` v1.0.0, 57 tools. See [MCP.md](MCP.md) for setup and safety.
+> Generated from `src/lib/mcp/*` by `npm run docs:mcp` — do not edit by hand. Server `linkedin-career-assistant` v1.0.0, 58 tools. See [MCP.md](MCP.md) for setup and safety.
 
 ## Permissions (token scopes)
 
 | Scope | Meaning | Tools |
 |---|---|---|
 | `read` | See your posts, jobs, CV, voice, career facts, people and notifications. | 16 |
-| `write` | Generate and edit drafts, images, your voice, career facts, CV, jobs, documents and people. AI calls count against your budget. | 35 |
+| `write` | Generate and edit drafts, images, your voice, career facts, CV, jobs, documents and people. AI calls count against your budget. | 36 |
 | `approve` | Approve a post version in your name, exactly like clicking Approve. | 1 |
 | `publish` | Publish now, schedule or unschedule approved posts on your LinkedIn profile, and switch Auto Publish. | 4 |
 | `email` | Send emails from your connected Gmail, e.g. an application to a recruiter. Also needs the "Send email" policy set to Automatic (it is Manual only by default). | 1 |
@@ -44,6 +44,7 @@ Rules:
 | [`create_post`](#create_post) | write | Create a post from your own text |
 | [`edit_post`](#edit_post) | write | Edit a post (new version) |
 | [`add_post_image`](#add_post_image) | write | Add or replace the post image |
+| [`attach_post_media`](#attach_post_media) | write | Attach a ready-made image, GIF or PDF to a post |
 | [`remove_post_image`](#remove_post_image) | write | Remove the post image |
 | [`delete_post`](#delete_post) | write | Delete a post |
 | [`approve_post`](#approve_post) | approve | Approve a post version |
@@ -174,6 +175,21 @@ mode: template (a clean card with a number, quote or list from the post; free), 
 |---|---|---|---|
 | `postId` | string | yes | length 1–64 |
 | `mode` | "auto" \| "template" \| "ai" | no | default "auto" |
+
+### attach_post_media
+
+**Attach a ready-made image, GIF or PDF to a post** · scope `write` · policy `SAVE_DRAFT`
+
+Attach your own media to a post, replacing its current media: kind IMAGE (PNG, JPEG or animated GIF, max 8 MB; LinkedIn plays GIFs of up to 250 frames) or DOCUMENT (a PDF shown as a swipeable carousel, max 20 MB). base64 is the file content (a data: URL is accepted). The type is checked from the content. Creates a new version, so approve the post again afterwards.
+
+| Argument | Type | Required | Limits / default |
+|---|---|---|---|
+| `postId` | string | yes | length 1–64 |
+| `kind` | "IMAGE" \| "DOCUMENT" | no | default "IMAGE" |
+| `base64` | string | yes | length 16–28500000 |
+| `fileName` | string | yes | length 1–200 |
+| `altText` | string \| null | no | length 0–1000 |
+| `title` | string \| null | no | length 0–200 |
 
 ### remove_post_image
 

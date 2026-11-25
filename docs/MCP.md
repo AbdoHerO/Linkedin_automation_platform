@@ -84,7 +84,7 @@ The agent only **sees** the tools its scopes allow (`tools/list` is filtered), a
 | Area | Tools |
 |---|---|
 | Account | `get_account` (call first), `list_notifications`, `mark_notifications_read` |
-| Posts | `list_posts`, `get_post`, `generate_post`, `create_post`, `edit_post`, `add_post_image`, `remove_post_image`, `delete_post` |
+| Posts | `list_posts`, `get_post`, `generate_post`, `create_post`, `edit_post`, `add_post_image`, `attach_post_media`, `remove_post_image`, `delete_post` |
 | Approval and publishing | `approve_post`, `publish_post_now`, `schedule_post`, `unschedule_post` |
 | Daily posts | `get_daily_posts_settings`, `update_daily_posts_settings`, `set_auto_publish` |
 | Voice | `get_voice_profile`, `update_voice_profile`, `build_voice_from_posts` |

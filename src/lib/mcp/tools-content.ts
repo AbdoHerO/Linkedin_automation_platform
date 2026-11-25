@@ -10,7 +10,7 @@ import { cancelScheduledPost, schedulePost } from "@/services/jobs";
 import { getGoogleStatus } from "@/services/google-connection";
 import { getConnectionStatus } from "@/services/linkedin-connection";
 import { listNotifications, markNotificationsRead } from "@/services/notifications";
-import { generatePostImage, removePostImage } from "@/services/post-images";
+import { attachPostMedia, generatePostImage, removePostImage } from "@/services/post-images";
 import { archivePost, createPost, createVersion, getPost } from "@/services/posts";
 import { publishPost } from "@/services/publishing";
 import { getSettings } from "@/services/settings";
@@ -153,6 +153,23 @@ export const CONTENT_TOOLS = [
     scope: "write",
     input: { postId: id, mode: z.enum(["auto", "template", "ai"]).default("auto") },
     run: (ctx, a) => generatePostImage({ userId: ctx.userId }, a.postId, a.mode),
+  }),
+  defineTool({
+    name: "attach_post_media",
+    policy: "SAVE_DRAFT",
+    title: "Attach a ready-made image, GIF or PDF to a post",
+    description:
+      "Attach your own media to a post, replacing its current media: kind IMAGE (PNG, JPEG or animated GIF, max 8 MB; LinkedIn plays GIFs of up to 250 frames) or DOCUMENT (a PDF shown as a swipeable carousel, max 20 MB). base64 is the file content (a data: URL is accepted). The type is checked from the content. Creates a new version, so approve the post again afterwards.",
+    scope: "write",
+    input: {
+      postId: id,
+      kind: z.enum(["IMAGE", "DOCUMENT"]).default("IMAGE"),
+      base64: z.string().min(16).max(28_500_000),
+      fileName: z.string().trim().min(1).max(200),
+      altText: z.string().max(1000).nullable().optional(),
+      title: z.string().max(200).nullable().optional(),
+    },
+    run: (ctx, a) => attachPostMedia(ctx.userId, a.postId, { kind: a.kind, base64: a.base64, fileName: a.fileName, altText: a.altText ?? null, title: a.title ?? null }),
   }),
   defineTool({
     name: "remove_post_image",

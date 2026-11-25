@@ -2514,6 +2514,7 @@ Implemented in `src/app/api/mcp/route.ts` and `src/lib/mcp/*`. Full argument ref
 | `create_post` | write | `SAVE_DRAFT` | `getSettings`, `createPost` |
 | `edit_post` | write | `SAVE_DRAFT` | `createVersion` |
 | `add_post_image` | write | `GENERATE_CONTENT` | `generatePostImage` |
+| `attach_post_media` | write | `SAVE_DRAFT` | `attachPostMedia` (PNG/JPEG/GIF or PDF, type sniffed from content; upload rate limit) |
 | `remove_post_image` | write | — | `removePostImage` |
 | `delete_post` | write | — | `archivePost` |
 | `approve_post` | approve | `REQUEST_APPROVAL` | `requestApproval`, `approve` |

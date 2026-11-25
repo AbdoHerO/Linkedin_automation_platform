@@ -10,7 +10,8 @@ import { AppError, notFound } from "@/lib/errors";
 import { generateOpenAIImage } from "@/lib/images/openai-image";
 import { renderTemplateImage } from "@/lib/images/templates";
 import { logger } from "@/lib/logger";
-import { saveAsset } from "@/lib/storage";
+import { enforceRateLimit, LIMITS } from "@/lib/rate-limit";
+import { saveAsset, sniffMimeType } from "@/lib/storage";
 import { postImagePrompt, type PostImageBrief } from "@/prompts/post-image";
 import { recordMediaChange } from "@/services/posts";
 
@@ -135,4 +136,62 @@ export async function removePostImage(userId: string, postId: string) {
   if (post.format === "IMAGE") await db.post.update({ where: { id: postId }, data: { format: "TEXT" } });
   if (removed.count || post.format === "IMAGE") await recordMediaChange(userId, postId, "Image removed.");
   return removed.count;
+}
+
+/** Largest file an agent can attach through MCP (base64 in a JSON request). */
+export const ATTACH_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+export const ATTACH_DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+export interface AttachMediaInput {
+  kind: "IMAGE" | "DOCUMENT";
+  /** File content, base64 (a data: URL prefix is accepted). */
+  base64: string;
+  fileName: string;
+  altText?: string | null;
+  /** Document title shown on LinkedIn (PDF carousels). */
+  title?: string | null;
+}
+
+/**
+ * Attach a ready-made image (PNG, JPEG or animated GIF) or a PDF document (carousel) to a post, replacing its
+ * current media. The type is checked from the file's content. Like any media change, it creates a new version,
+ * so an earlier approval no longer applies.
+ */
+export async function attachPostMedia(userId: string, postId: string, input: AttachMediaInput) {
+  const post = await db.post.findFirst({ where: { id: postId, userId, deletedAt: null }, select: { status: true, format: true } });
+  if (!post) throw notFound("Post");
+  if (post.status === "PUBLISHING" || post.status === "PUBLISHED") throw new AppError("CONFLICT", "A published post can no longer be changed.");
+  await enforceRateLimit(`upload:${userId}`, LIMITS.upload.limit, LIMITS.upload.windowSeconds, "uploads");
+
+  const raw = input.base64.replace(/^data:[^;,]+;base64,/, "").replace(/\s+/g, "");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) throw new AppError("VALIDATION", "The file must be base64 encoded.");
+  const data = Buffer.from(raw, "base64");
+  const max = input.kind === "IMAGE" ? ATTACH_IMAGE_MAX_BYTES : ATTACH_DOCUMENT_MAX_BYTES;
+  if (!data.byteLength) throw new AppError("VALIDATION", "The file is empty.");
+  if (data.byteLength > max) throw new AppError("VALIDATION", `The file is too large (max ${Math.round(max / 1024 / 1024)} MB).`);
+  const mime = sniffMimeType(data);
+  const allowed = input.kind === "IMAGE" ? ["image/png", "image/jpeg", "image/gif"] : ["application/pdf"];
+  if (!mime || !allowed.includes(mime)) {
+    throw new AppError("VALIDATION", input.kind === "IMAGE" ? "Images must be PNG, JPEG or GIF." : "Documents must be PDF files.");
+  }
+
+  // A post carries one kind of media: retire whatever it had, attach the new file, record ONE new version.
+  await db.postAsset.updateMany({ where: { postId, userId, deletedAt: null }, data: { deletedAt: new Date() } });
+  const ext = mime === "application/pdf" ? "pdf" : mime.split("/")[1].replace("jpeg", "jpg");
+  const safeName = (input.fileName || "media").replace(/[^\w.\- ]+/g, "").trim().slice(0, 120) || "media";
+  const asset = await saveAsset({
+    userId,
+    kind: input.kind,
+    fileName: /\.[a-z0-9]{2,4}$/i.test(safeName) ? safeName : `${safeName}.${ext}`,
+    mimeType: mime,
+    data,
+    postId,
+    altText: input.altText?.slice(0, 1000) || null,
+    title: input.title?.slice(0, 200) || null,
+  });
+  const format = input.kind === "IMAGE" ? "IMAGE" : "DOCUMENT";
+  if (post.format !== format) await db.post.update({ where: { id: postId }, data: { format } });
+  await recordMediaChange(userId, postId, `Media attached: ${asset.fileName}`);
+  await audit({ userId, action: "post.media_attached", entityType: "Post", entityId: postId, metadata: { assetId: asset.id, mime, bytes: data.byteLength } });
+  return { assetId: asset.id, mimeType: mime, sizeBytes: data.byteLength, format };
 }

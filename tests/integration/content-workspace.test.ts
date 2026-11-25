@@ -6,7 +6,7 @@ import { AUDIT_CRITERIA } from "@/lib/content/audit-criteria";
 import { readAssetData } from "@/lib/storage";
 import { approveNow, countContentFeed, listContentFeed, runDueDailyContent, setAutoPublish, updateDailySettings } from "@/services/content";
 import { getPolicyMode } from "@/services/policies";
-import { generatePostImage, removePostImage } from "@/services/post-images";
+import { attachPostMedia, generatePostImage, removePostImage } from "@/services/post-images";
 import { createPost } from "@/services/posts";
 
 import { mockClaude } from "../helpers/anthropic-mock";
@@ -116,6 +116,38 @@ describe("Post images", () => {
     expect(await db.postAsset.count({ where: { postId: post.id, kind: "IMAGE", deletedAt: null } })).toBe(1);
     await removePostImage(user.id, post.id);
     expect((await db.post.findUniqueOrThrow({ where: { id: post.id } })).format).toBe("TEXT");
+  });
+
+  it("attaches a ready-made GIF or PDF checked by content, one media at a time, never on a published post", async () => {
+    const user = await createUser();
+    const other = await createUser();
+    const { post, approval } = await makeApprovedPost(user.id);
+    // A real 1x1 GIF.
+    const gif = Buffer.from("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", "base64");
+    const res = await attachPostMedia(user.id, post.id, { kind: "IMAGE", base64: `data:image/gif;base64,${gif.toString("base64")}`, fileName: "ai-vs-ml", altText: "Diagram" });
+    expect(res).toMatchObject({ mimeType: "image/gif", format: "IMAGE", sizeBytes: gif.byteLength });
+    const asset = await db.postAsset.findUniqueOrThrow({ where: { id: res.assetId } });
+    expect(asset.fileName).toBe("ai-vs-ml.gif");
+    expect(asset.altText).toBe("Diagram");
+    expect((await readAssetData(asset)).equals(gif)).toBe(true);
+    expect((await db.approval.findUniqueOrThrow({ where: { id: approval.id } })).status).toBe("INVALIDATED");
+
+    // The type comes from the content, not the name or the declared kind.
+    const svg = Buffer.from("<svg onload=alert(1)></svg>").toString("base64");
+    await expect(attachPostMedia(user.id, post.id, { kind: "IMAGE", base64: svg, fileName: "x.png" })).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(attachPostMedia(user.id, post.id, { kind: "DOCUMENT", base64: gif.toString("base64"), fileName: "x.pdf" })).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(attachPostMedia(user.id, post.id, { kind: "IMAGE", base64: "not base64 at all!", fileName: "x.gif" })).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(attachPostMedia(other.id, post.id, { kind: "IMAGE", base64: gif.toString("base64"), fileName: "x.gif" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    // A PDF replaces the GIF and turns the post into a document post.
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    const doc = await attachPostMedia(user.id, post.id, { kind: "DOCUMENT", base64: pdf.toString("base64"), fileName: "cheatsheet.pdf", title: "Cheat sheet" });
+    expect(doc.format).toBe("DOCUMENT");
+    expect(await db.postAsset.count({ where: { postId: post.id, deletedAt: null } })).toBe(1);
+    expect((await db.postAsset.findUniqueOrThrow({ where: { id: doc.assetId } })).title).toBe("Cheat sheet");
+
+    await db.post.update({ where: { id: post.id }, data: { status: "PUBLISHED" } });
+    await expect(attachPostMedia(user.id, post.id, { kind: "IMAGE", base64: gif.toString("base64"), fileName: "x.gif" })).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   it("falls back to a template (with a note) when an AI image is asked for without an OpenAI key", async () => {
