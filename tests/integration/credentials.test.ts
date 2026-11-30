@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { configured, getCredential, invalidateCredentialCache, oauthApp, resolveCredential, storeCredential } from "@/lib/config/credentials";
 import { normalizeCredential, credentialField } from "@/lib/config/providers";
 import { db } from "@/lib/db";
-import { getCredentialsOverview, removeCredential, saveCredential } from "@/services/credentials";
+import { getCredentialsOverview, makeProviderPrivate, removeCredential, saveCredential } from "@/services/credentials";
 import { beginAuthorization, getConnectionStatus } from "@/services/linkedin-connection";
 
 import { createUser } from "../helpers/db";
@@ -84,6 +84,31 @@ describe("credentials managed in the app", () => {
     await saveCredential(member, { scope: "personal", name: "JSEARCH_API_KEY", value: "member-own-0000000000000000" });
     expect(await getCredential("JSEARCH_API_KEY", member.id)).toBe("member-own-0000000000000000");
     expect((await getCredentialsOverview(member.id)).canManageWorkspace).toBe(false);
+  });
+
+  it("makes a provider's shared keys private to the owner: re-encrypted for them, gone for everyone else", async () => {
+    const owner = await withRole("OWNER");
+    const member = await withRole("MEMBER");
+    await saveCredential(owner, { scope: "workspace", name: "OPENAI_API_KEY", value: "sk-shared-openai-0000000000000000" });
+    await saveCredential(owner, { scope: "workspace", name: "GOOGLE_CLIENT_ID", value: "1234-shared.apps.googleusercontent.com" });
+    await saveCredential(owner, { scope: "workspace", name: "GOOGLE_CLIENT_SECRET", value: "GOCSPX-shared-secret-000000" });
+    await saveCredential(owner, { scope: "personal", name: "GOOGLE_CLIENT_ID", value: "9999-own.apps.googleusercontent.com" });
+    expect(await getCredential("OPENAI_API_KEY", member.id)).toBe("sk-shared-openai-0000000000000000");
+
+    await expect(makeProviderPrivate(member, "openai")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(await makeProviderPrivate(owner, "openai")).toEqual({ provider: "openai", moved: 1, kept: 0 });
+    expect(await resolveCredential("OPENAI_API_KEY", owner.id)).toEqual({ value: "sk-shared-openai-0000000000000000", source: "personal" });
+    expect(await getCredential("OPENAI_API_KEY", member.id)).toBeUndefined();
+    const row = await db.appCredential.findFirstOrThrow({ where: { ownerKey: owner.id, name: "OPENAI_API_KEY" } });
+    expect(row.valueEnc).not.toContain("sk-shared");
+
+    // The owner's own Google client id wins and is kept; the shared secret becomes theirs.
+    expect(await makeProviderPrivate(owner, "google")).toEqual({ provider: "google", moved: 1, kept: 1 });
+    expect(await getCredential("GOOGLE_CLIENT_ID", owner.id)).toBe("9999-own.apps.googleusercontent.com");
+    expect(await getCredential("GOOGLE_CLIENT_SECRET", owner.id)).toBe("GOCSPX-shared-secret-000000");
+    expect(await db.appCredential.count({ where: { ownerKey: "workspace" } })).toBe(0);
+    await expect(makeProviderPrivate(owner, "google")).rejects.toMatchObject({ code: "VALIDATION" });
+    expect(await db.auditLog.count({ where: { userId: owner.id, action: "credential.made_private" } })).toBe(2);
   });
 
   it("rejects malformed values, including a pasted NAME=value line", async () => {

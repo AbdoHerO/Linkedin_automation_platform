@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, CircleAlert, CircleCheck, ExternalLink, ImageIcon, KeyRound, Mail, Radar, ShieldCheck, Sparkles, Trash2, Users, UserRound } from "lucide-react";
+import { BriefcaseBusiness, CircleAlert, CircleCheck, ExternalLink, ImageIcon, KeyRound, Lock, Mail, Radar, ShieldCheck, Sparkles, Trash2, Users, UserRound } from "lucide-react";
 import { useState } from "react";
 
 import { CopyButton } from "@/components/app/copy-button";
@@ -17,7 +17,7 @@ import type { CredentialScope, ProviderId } from "@/lib/config/providers";
 import { cn } from "@/lib/utils";
 import type { FieldOverview, ProviderOverview } from "@/services/credentials";
 
-import { removeCredentialAction, saveCredentialsAction, testCredentialAction } from "./actions";
+import { makePrivateAction, removeCredentialAction, saveCredentialsAction, testCredentialAction } from "./actions";
 
 const ICONS: Record<ProviderId, { icon: typeof Sparkles; tone: Tone }> = {
   anthropic: { icon: Sparkles, tone: "violet" },
@@ -195,6 +195,8 @@ function ProviderCard({ provider: p, canManageWorkspace }: { provider: ProviderO
             ) : null}
           </form>
 
+          {canManageWorkspace && scope === "workspace" && p.fields.some((f) => f.workspace) ? <MakePrivate provider={p} onDone={() => setScope("personal")} /> : null}
+
           <details className="group rounded-xl bg-muted/40 px-3 py-2 text-xs dark:bg-white/[0.03]">
             <summary className="cursor-pointer font-semibold text-muted-foreground group-open:text-foreground">How to get it</summary>
             <ol className="mt-2 list-decimal space-y-1 ps-5 text-muted-foreground">
@@ -206,6 +208,35 @@ function ProviderCard({ provider: p, canManageWorkspace }: { provider: ProviderO
         </CardContent>
       </Card>
     </section>
+  );
+}
+
+/** Owner/admin: turn the provider's shared keys into my own keys, so the other accounts stop using them. */
+function MakePrivate({ provider: p, onDone }: { provider: ProviderOverview; onDone: () => void }) {
+  const run = useServerAction(makePrivateAction, { onSuccess: onDone });
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-3 py-2">
+      <p className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">Every account can use the shared {p.name} key. Make it yours only to stop that.</p>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button type="button" variant="outline" size="sm" disabled={run.pending}>
+            <Lock /> {run.pending ? "Moving…" : "Make it private (only me)"}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Make the {p.name} key yours only?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The key shared with everyone becomes your own key, and the shared copy is deleted. You keep using it as before. The other accounts stop using it right away: for them, {p.without.charAt(0).toLowerCase() + p.without.slice(1)} They can add their own key here.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void run.run({ provider: p.id })}>Make it private</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }
 

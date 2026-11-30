@@ -172,6 +172,12 @@ export async function storeCredential(params: { ownerKey: string; userId: string
   return { hint };
 }
 
+/** The decrypted value stored for one owner (a user id or WORKSPACE), without the env fallback. Server only. */
+export async function readStoredCredential(ownerKey: string, name: CredentialName): Promise<string | undefined> {
+  invalidateCredentialCache(ownerKey);
+  return (await loadOwner(ownerKey)).get(name)?.value;
+}
+
 export async function deleteCredential(ownerKey: string, name: CredentialName): Promise<boolean> {
   const { count } = await db.appCredential.deleteMany({ where: { ownerKey, name } });
   invalidateCredentialCache(ownerKey);

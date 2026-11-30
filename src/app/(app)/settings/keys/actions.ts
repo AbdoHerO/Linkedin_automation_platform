@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { runAction } from "@/lib/actions";
 import { CREDENTIAL_FIELDS } from "@/lib/config/providers";
-import { removeCredential, saveCredential, testProviderKey } from "@/services/credentials";
+import { makeProviderPrivate, removeCredential, saveCredential, testProviderKey } from "@/services/credentials";
 
 const names = CREDENTIAL_FIELDS.map((f) => f.name) as [string, ...string[]];
 const scope = z.enum(["personal", "workspace"]);
@@ -34,4 +34,11 @@ export async function removeCredentialAction(input: { scope: "personal" | "works
 
 export async function testCredentialAction(input: { provider: string }) {
   return runAction(async (user) => testProviderKey(user.id, z.object({ provider: z.enum(["anthropic", "openai", "apify"]) }).parse(input).provider), { refresh: false });
+}
+
+/** The provider's keys shared with everyone become only mine (owner/admin). */
+export async function makePrivateAction(input: { provider: string }) {
+  return runAction(async (user) => makeProviderPrivate(user, z.object({ provider: z.enum(["anthropic", "linkedin", "google", "openai", "jsearch", "apify"]) }).parse(input).provider), {
+    message: "Done: only you use these keys now.",
+  });
 }

@@ -1187,6 +1187,11 @@ Added 2026-11-24 so nobody needs the server's environment file. One card per pro
 - a scope switch, "For everyone" or "Just for me", for owners and admins only (members save personal keys);
 - one input per field: write-only, with a hint of the last 4 characters;
 - "Save for everyone" or "Save for me", "Remove" (with a confirmation dialog), "Check the key" (Claude, OpenAI and Apify: a free, read-only call), and "Get a key" with the steps.
+- **"Make it private (only me)"**: shown to an owner or admin in the "For everyone" view when the provider has shared values.
+  - It opens a confirmation dialog: "Make the {provider} key yours only? … The other accounts stop using it right away: for them, {what happens without it} They can add their own key here."
+  - It runs `makePrivateAction` → `makeProviderPrivate`. Each shared value is decrypted and stored again, encrypted, as the actor's personal value, and the shared row is deleted.
+  - A personal value the actor already has wins and is kept. A shared value that can't be decrypted is left untouched.
+  - Audit `credential.made_private` with `{provider, moved, kept}`. Toast "Done: only you use these keys now." The card then switches to "Just for me".
 
 Resolution order, security and code: `docs/API_KEYS.md`.
 

@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { resolveModel } from "@/lib/ai/model-config";
 import { audit } from "@/lib/audit";
-import { describeCredentials, getCredential, ownerKeyFor, resolveCredential, storeCredential, deleteCredential, WORKSPACE, type CredentialSource } from "@/lib/config/credentials";
+import { describeCredentials, getCredential, ownerKeyFor, readStoredCredential, resolveCredential, storeCredential, deleteCredential, WORKSPACE, type CredentialSource } from "@/lib/config/credentials";
 import { credentialField, normalizeCredential, PROVIDERS, type CredentialName, type CredentialScope, type ProviderId } from "@/lib/config/providers";
 import { db } from "@/lib/db";
 import { getAppUrl, readEnv } from "@/lib/env";
@@ -63,6 +63,35 @@ export async function removeCredential(actor: CredentialActor, input: { scope: C
   const removed = await deleteCredential(ownerKeyFor(input.scope, actor.id), field.name);
   if (removed) await audit({ userId: actor.id, action: "credential.removed", entityType: "AppCredential", entityId: field.name, metadata: { setting: field.name, scope: input.scope } });
   return { removed };
+}
+
+/**
+ * "Make it private": the provider's keys shared with everyone become the acting owner/admin's own keys, and the
+ * shared copies are deleted. Values are decrypted and re-encrypted on the server (the encryption is bound to the
+ * owner), never shown. A personal value the actor already has wins and is kept. A shared value that cannot be
+ * decrypted is left untouched rather than lost. Other accounts stop using these keys at once.
+ */
+export async function makeProviderPrivate(actor: CredentialActor, providerId: string) {
+  await assertScope(actor, "workspace");
+  const provider = PROVIDERS.find((p) => p.id === providerId);
+  if (!provider) throw new AppError("VALIDATION", "Unknown provider.");
+  let moved = 0;
+  let kept = 0;
+  for (const field of provider.fields) {
+    const shared = await readStoredCredential(WORKSPACE, field.name);
+    if (shared === undefined) continue;
+    const own = await readStoredCredential(actor.id, field.name);
+    if (own === undefined) {
+      await storeCredential({ ownerKey: actor.id, userId: actor.id, name: field.name, value: shared, secret: field.secret, updatedById: actor.id });
+      moved += 1;
+    } else {
+      kept += 1;
+    }
+    await deleteCredential(WORKSPACE, field.name);
+  }
+  if (!moved && !kept) throw new AppError("VALIDATION", `There is no ${provider.name} key shared with everyone.`);
+  await audit({ userId: actor.id, action: "credential.made_private", entityType: "AppCredential", entityId: provider.id, metadata: { provider: provider.id, moved, kept } });
+  return { provider: provider.id, moved, kept };
 }
 
 export interface FieldOverview {

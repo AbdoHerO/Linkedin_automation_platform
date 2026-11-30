@@ -116,7 +116,7 @@ export const PROVIDERS: ProviderInfo[] = [
     id: "openai",
     name: "OpenAI",
     purpose: "AI-illustrated images for posts (GPT Image), and the backup writer when Claude is unavailable for a billing or key problem.",
-    without: "Posts use the built-in image templates.",
+    without: "Posts use the built-in image templates, and there is no backup writer when Claude is unavailable.",
     optional: true,
     fields: [
       { name: "OPENAI_API_KEY", label: "API key", secret: true, required: true, placeholder: "sk-…", minLength: 20, maxLength: 300, check: startsWith("sk-", "OpenAI") },

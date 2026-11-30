@@ -41,7 +41,8 @@ Values are protected as follows:
 
 - **Encryption.** They are stored AES-256-GCM encrypted, in the `AppCredential` table, with the server's `APP_ENCRYPTION_KEY`. Each ciphertext is bound to its owner and name, so a value copied to another row does not decrypt.
 - **Never shown again.** The page shows only the last 4 characters of a secret. A non-secret setting, such as a Client ID or a model name, is shown in full.
-- **Audit.** Every save and removal is written to the audit log (`credential.saved`, `credential.removed`) with the setting's name and scope, never the value.
+- **Audit.** Every save, removal and "Make it private" is written to the audit log (`credential.saved`, `credential.removed`, `credential.made_private`) with the setting's name and scope, never the value.
+- **Make it private.** An owner or admin can turn a provider's shared keys into their own keys with "Make it private (only me)". The values are re-encrypted on the server for that person and never shown. The other accounts stop using them at once.
 - **Agents.** AI agents (MCP tokens) cannot read or change keys.
 - **Account deletion.** Deleting an account deletes its personal keys. Shared keys stay.
 - **Caching.** Values are cached for up to 15 seconds per process. A change applies to the other process, the scheduler, within that time, with no restart.
@@ -80,4 +81,4 @@ These are infrastructure settings. The app needs them before anyone can sign in,
 | `src/lib/config/providers.ts` | The catalog: fields, help and validation. It holds no secrets and is shared with the browser. |
 | `src/lib/config/credentials.ts` | The store: resolution, cache, OAuth pairs and the `configured.*(userId)` checks. Server only. |
 | `src/services/credentials.ts` | Permissions, audit, the overview for the page, and the key checks. |
-| `src/app/(app)/settings/keys/*` | The page and its Server Actions: `saveCredentialsAction`, `removeCredentialAction`, `testCredentialAction`. |
+| `src/app/(app)/settings/keys/*` | The page and its Server Actions: `saveCredentialsAction`, `removeCredentialAction`, `testCredentialAction`, `makePrivateAction`. |

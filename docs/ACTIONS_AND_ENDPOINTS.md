@@ -309,6 +309,7 @@ UI labels come from the client components. "(unreachable)" means the component i
 | SET-14 | saveCredentialsAction | settings/keys/actions.ts | /settings/keys → "Save for everyone" / "Save for me" | `saveCredential` (workspace scope: owner/admin only) | (never exposed) | W | high HITL |
 | SET-15 | removeCredentialAction | settings/keys/actions.ts | /settings/keys → "Remove" (dialog) | `removeCredential` | (never exposed) | W | high HITL |
 | SET-16 | testCredentialAction | settings/keys/actions.ts | /settings/keys → "Check the key" (Claude, OpenAI, Apify; free read-only call) | `testProviderKey` | (never exposed) | R | low |
+| SET-17 | makePrivateAction | settings/keys/actions.ts | /settings/keys → "For everyone" view → "Make it private (only me)" (dialog) | `makeProviderPrivate` (owner/admin only) | (never exposed) | W | high HITL |
 
 ### 1.6 Analytics
 
