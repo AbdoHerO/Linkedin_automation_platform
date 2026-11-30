@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
 import { removeLinks, unknownLinks } from "@/lib/news/links";
 import { NEWS_SOURCE_LABELS, NEWS_SOURCES, collectNews, normalizeDevTag, type FetchLike, type NewsItem, type NewsSource } from "@/lib/news/sources";
 import { saveAsset } from "@/lib/storage";
-import { getZonedParts, isValidTimeZone, zonedToUtc } from "@/lib/time";
+import { formatInZone, getZonedParts, isValidTimeZone, zonedToUtc } from "@/lib/time";
 import { newsDigestPrompt, newsSelectPrompt, type NewsStory } from "@/prompts/news-digest";
 import type { Language } from "@/prompts/shared";
 import { finishAutomatedPost, getContentSettings } from "@/services/content";
@@ -284,9 +284,17 @@ function minutesOf(hhmm: string) {
   return (h ?? 10) * 60 + (m ?? 0);
 }
 
+/** A failed weekly run is retried this many times in total, this many minutes apart, on the same day. */
+export const WEEKLY_NEWS_MAX_ATTEMPTS = 3;
+export const WEEKLY_NEWS_RETRY_MINUTES = 30;
+/** Failures that a retry cannot fix (the owner has to change something first). */
+const NOT_RETRYABLE = new Set(["POLICY_BLOCKED", "VALIDATION", "PERMISSION_RESTRICTED", "CONFIG_MISSING"]);
+
 /**
- * Called by the dispatcher. On the chosen day, from about two hours before the chosen time, the week is claimed
+ * Called by the dispatcher. On the chosen day, from about two hours before the chosen time, the day is claimed
  * atomically (so two dispatchers can't write it twice), the post is written, then Auto Publish rules decide.
+ * A failure (for example Claude or a source being unavailable) is retried up to WEEKLY_NEWS_MAX_ATTEMPTS times,
+ * WEEKLY_NEWS_RETRY_MINUTES apart; when the posting time has passed, the post goes out about 10 minutes later.
  */
 export async function runDueWeeklyNews(now = new Date(), deps: Omit<WeeklyNewsDeps, "now"> = {}) {
   const owners = await db.userSettings.findMany({ where: { weeklyNews: true }, select: { userId: true } });
@@ -298,11 +306,22 @@ export async function runDueWeeklyNews(now = new Date(), deps: Omit<WeeklyNewsDe
     const postAt = minutesOf(w.time);
     if (parts.hour * 60 + parts.minute < Math.max(5 * 60, postAt - 120)) continue;
     const startOfDay = zonedToUtc(parts.year, parts.month, parts.day, 0, 0, w.timezone);
-    const claim = await db.userSettings.updateMany({
+
+    // First run of the day, or a retry that is due.
+    let attempt = 1;
+    const fresh = await db.userSettings.updateMany({
       where: { userId, weeklyNews: true, OR: [{ lastWeeklyNewsAt: null }, { lastWeeklyNewsAt: { lt: startOfDay } }] },
-      data: { lastWeeklyNewsAt: now },
+      data: { lastWeeklyNewsAt: now, weeklyNewsAttempts: 1, weeklyNewsRetryAt: null },
     });
-    if (claim.count !== 1) continue;
+    if (fresh.count !== 1) {
+      const retry = await db.userSettings.updateMany({
+        where: { userId, weeklyNews: true, lastWeeklyNewsAt: { gte: startOfDay }, weeklyNewsRetryAt: { lte: now } },
+        data: { weeklyNewsRetryAt: null, weeklyNewsAttempts: { increment: 1 } },
+      });
+      if (retry.count !== 1) continue;
+      attempt = (await db.userSettings.findUniqueOrThrow({ where: { userId }, select: { weeklyNewsAttempts: true } })).weeklyNewsAttempts;
+    }
+
     try {
       const res = await generateWeeklyNewsPost({ userId, automated: true }, { ...deps, now });
       const content = await getContentSettings(userId);
@@ -310,14 +329,28 @@ export async function runDueWeeklyNews(now = new Date(), deps: Omit<WeeklyNewsDe
       await finishAutomatedPost(userId, res.postId, content, postingAt, { label: "This week's tech news", extraReasons: res.issues });
       generated += 1;
     } catch (error) {
-      logger.warn("weekly_news.failed", { userId, code: error instanceof AppError ? error.code : "UNKNOWN" });
-      await notify(userId, {
-        type: "SYSTEM",
-        severity: "ERROR",
-        title: "This week's tech news could not be written",
-        body: (error instanceof AppError ? error.message : "Unexpected error.").slice(0, 300),
-        link: "/content",
-      });
+      const code = error instanceof AppError ? error.code : "UNKNOWN";
+      const message = (error instanceof AppError ? error.message : "Unexpected error.").slice(0, 260);
+      logger.warn("weekly_news.failed", { userId, attempt, errorCode: code });
+      if (attempt < WEEKLY_NEWS_MAX_ATTEMPTS && !NOT_RETRYABLE.has(code)) {
+        const retryAt = new Date(now.getTime() + WEEKLY_NEWS_RETRY_MINUTES * 60_000);
+        await db.userSettings.update({ where: { userId }, data: { weeklyNewsRetryAt: retryAt } });
+        await notify(userId, {
+          type: "SYSTEM",
+          severity: "WARNING",
+          title: `This week's tech news failed, retrying at ${formatInZone(retryAt, w.timezone, { weekday: undefined, day: undefined, month: undefined })}`,
+          body: `Attempt ${attempt} of ${WEEKLY_NEWS_MAX_ATTEMPTS}: ${message}`,
+          link: "/content",
+        });
+      } else {
+        await notify(userId, {
+          type: "SYSTEM",
+          severity: "ERROR",
+          title: "This week's tech news could not be written",
+          body: `${message}${attempt > 1 ? ` (after ${attempt} attempts)` : ""}`,
+          link: "/content",
+        });
+      }
     }
   }
   return generated;

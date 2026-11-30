@@ -1865,7 +1865,11 @@ So with the default 08:30, the post is generated from 06:30 local time. (If the 
 7. `finishAutomatedPost` runs with the label "This week's tech news", and the issues count as extra reasons. So Auto Publish only passes when there are no issues.
 
    From here it works like §23.2 steps 3–6: an audit, then either a system approval and a schedule at the weekly time, or the notification "This week's tech news is ready for your review".
-8. **On failure:** a notification (type `SYSTEM`, error) "This week's tech news could not be written", with the message and a link to `/content`. The day stays claimed.
+8. **On failure** (Claude or the sources unavailable, too few stories…), the run is retried **30 minutes later, up to 3 attempts** on the same day (`weeklyNewsRetryAt`, `weeklyNewsAttempts`). Each retry is claimed atomically like the first run.
+   - Each failed attempt sends a warning notification "This week's tech news failed, retrying at {HH:MM}" with "Attempt {n} of 3: {message}".
+   - After the last attempt, or when a retry cannot help (`POLICY_BLOCKED`, `VALIDATION`, `PERMISSION_RESTRICTED`, `CONFIG_MISSING`), an error notification "This week's tech news could not be written" with the message and "(after {n} attempts)".
+   - A retry that succeeds after the weekly time schedules the post about 10 minutes later.
+   - Claude errors now show the API's own explanation ("Claude rejected the request: {API message}"). A 402 is reported as a billing problem.
 
 ---
 

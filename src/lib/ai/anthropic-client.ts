@@ -146,6 +146,24 @@ function isStructuredOutputParseError(error: unknown): boolean {
   );
 }
 
+/**
+ * The API's own explanation of a failed request (e.g. "prompt is too long", an unknown beta, a billing problem),
+ * without the request id or anything that looks like a key. Shown to the owner so a 400 can be acted on.
+ */
+export function apiErrorMessage(error: unknown): string | null {
+  if (!(error instanceof Anthropic.APIError)) return null;
+  const body = error.error as { error?: { type?: string; message?: string }; message?: string } | undefined;
+  const raw = body?.error?.message ?? body?.message ?? error.message ?? "";
+  const text = String(raw)
+    .replace(/sk-ant-[\w-]+/g, "[key]")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return null;
+  const type = body?.error?.type;
+  const msg = text.length > 240 ? `${text.slice(0, 239)}…` : text;
+  return type && !msg.includes(type) ? `${msg} (${type})` : msg;
+}
+
 function mapError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -158,7 +176,11 @@ function mapError(error: unknown): AppError {
     return new AppError("AI_UNAVAILABLE", "Claude is rate limited right now. Your drafts are saved; try again in a minute.");
   }
   if (error instanceof Anthropic.BadRequestError) {
-    return new AppError("AI_INVALID_OUTPUT", "Claude rejected the request (input too large or invalid). Shorten the input and retry.");
+    const detail = apiErrorMessage(error);
+    return new AppError("AI_INVALID_OUTPUT", detail ? `Claude rejected the request: ${detail}` : "Claude rejected the request (input too large or invalid). Shorten the input and retry.");
+  }
+  if (error instanceof Anthropic.APIError && error.status === 402) {
+    return new AppError("CONFIG_MISSING", `Claude refused the request for a billing reason${apiErrorMessage(error) ? `: ${apiErrorMessage(error)}` : ""}. Check the Anthropic plan and credits.`);
   }
   if (error instanceof Anthropic.APIConnectionError || error instanceof Anthropic.InternalServerError || error instanceof Anthropic.APIError) {
     return new AppError("AI_UNAVAILABLE", "Claude is temporarily unavailable. Your drafts are saved; try again shortly.");
@@ -175,7 +197,7 @@ export async function generateStructured<S extends z.ZodType>(req: StructuredReq
   await enforceBudget(req.userId);
 
   const model = resolveModel(req.model);
-  const supportsFallbacks = MODEL_PRICING[model]?.supportsFallbacks ?? false;
+  let useFallbacks = MODEL_PRICING[model]?.supportsFallbacks ?? false;
   const systemBlocks: Array<{ type: "text"; text: string; cache_control?: { type: "ephemeral" } }> = [
     { type: "text", text: `${req.system}\n\n${UNTRUSTED_RULES}`, cache_control: { type: "ephemeral" } },
   ];
@@ -207,9 +229,23 @@ export async function generateStructured<S extends z.ZodType>(req: StructuredReq
         messages: [{ role: "user" as const, content }],
         output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "medium" },
       };
-      const message = supportsFallbacks
-        ? await anthropic.beta.messages.parse({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
-        : await anthropic.messages.parse(params);
+      const send = (withFallbacks: boolean) =>
+        withFallbacks
+          ? anthropic.beta.messages.parse({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+          : anthropic.messages.parse(params);
+      let message: Awaited<ReturnType<typeof send>>;
+      try {
+        message = await send(useFallbacks);
+      } catch (error) {
+        // If the server-side fallback beta itself is refused, the same request without it is still valid.
+        if (useFallbacks && error instanceof Anthropic.BadRequestError && /fallback|beta/i.test(apiErrorMessage(error) ?? "")) {
+          logger.warn("ai.fallbacks_refused", { feature: req.feature, apiMessage: apiErrorMessage(error) });
+          useFallbacks = false;
+          message = await send(false);
+        } else {
+          throw error;
+        }
+      }
 
       lastUsage = usageFrom(message as unknown as { usage: Record<string, unknown> });
       const latencyMs = Date.now() - started;
@@ -258,7 +294,7 @@ export async function generateStructured<S extends z.ZodType>(req: StructuredReq
         status: "ERROR",
         errorCode: error instanceof Anthropic.APIError ? String(error.status ?? "api") : "network",
       });
-      logger.warn("ai.call_failed", { feature: req.feature, code: mapped.code });
+      logger.warn("ai.call_failed", { feature: req.feature, code: mapped.code, status: error instanceof Anthropic.APIError ? error.status : null, apiMessage: apiErrorMessage(error) });
       throw mapped;
     }
   }

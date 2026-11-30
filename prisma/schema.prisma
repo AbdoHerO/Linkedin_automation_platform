@@ -669,6 +669,10 @@ model UserSettings {
   /// Links used in recent weekly posts, so the same story is not picked twice (newest first, at most 60).
   weeklyNewsRecentUrls  String[]        @default([])
   lastWeeklyNewsAt      DateTime?
+  /// After a failed weekly run: when to try again the same day (null = no retry pending).
+  weeklyNewsRetryAt     DateTime?
+  /// Attempts made on the current weekly day (reset on the next weekly day).
+  weeklyNewsAttempts    Int             @default(0)
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
 

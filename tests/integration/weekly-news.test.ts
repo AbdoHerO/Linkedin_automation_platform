@@ -177,10 +177,32 @@ describe("Weekly tech news post", () => {
     expect(await runDueWeeklyNews(new Date("2030-01-07T07:00:00Z"), { fetch: newsFetch(), readArticle })).toBe(0); // too early
     expect(claude.calls.length).toBe(0);
 
-    expect(await runDueWeeklyNews(MONDAY, { fetch: newsFetch({ failAll: true }), readArticle })).toBe(0);
-    const note = await db.notification.findFirstOrThrow({ where: { userId: user.id, severity: "ERROR" } });
-    expect(note.title).toBe("This week's tech news could not be written");
-    expect(note.body).toMatch(/Not enough news/);
+    // A failure is retried 30 minutes later, up to 3 attempts, then reported as an error.
+    const down = { fetch: newsFetch({ failAll: true }), readArticle };
+    expect(await runDueWeeklyNews(MONDAY, down)).toBe(0);
+    const warning = await db.notification.findFirstOrThrow({ where: { userId: user.id, severity: "WARNING" } });
+    expect(warning.title).toMatch(/failed, retrying at 09:00/);
+    expect(warning.body).toMatch(/Attempt 1 of 3: Not enough news/);
+    expect(await runDueWeeklyNews(new Date(MONDAY.getTime() + 10 * 60_000), down)).toBe(0); // not due yet
+    expect(await db.notification.count({ where: { userId: user.id } })).toBe(1);
+    expect(await runDueWeeklyNews(new Date(MONDAY.getTime() + 30 * 60_000), down)).toBe(0); // attempt 2
+    expect(await runDueWeeklyNews(new Date(MONDAY.getTime() + 60 * 60_000), down)).toBe(0); // attempt 3
+    const error = await db.notification.findFirstOrThrow({ where: { userId: user.id, severity: "ERROR" } });
+    expect(error.title).toBe("This week's tech news could not be written");
+    expect(error.body).toMatch(/Not enough news.*\(after 3 attempts\)/);
+    expect(await runDueWeeklyNews(new Date(MONDAY.getTime() + 120 * 60_000), down)).toBe(0); // no 4th attempt
+    expect(await db.notification.count({ where: { userId: user.id } })).toBe(3);
     expect(await db.post.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("succeeds on a retry and publishes soon after the weekly time has passed", async () => {
+    const user = await owner({ autoPublish: true });
+    fakeClaude();
+    expect(await runDueWeeklyNews(MONDAY, { fetch: newsFetch({ failAll: true }), readArticle })).toBe(0);
+    const late = new Date("2030-01-07T10:30:00Z"); // after the 10:00 posting time
+    expect(await runDueWeeklyNews(late, { fetch: newsFetch(), readArticle })).toBe(1);
+    const post = await db.post.findFirstOrThrow({ where: { userId: user.id } });
+    expect(post.status).toBe("SCHEDULED");
+    expect(post.scheduledAt!.getTime()).toBeGreaterThan(Date.now());
   });
 });
