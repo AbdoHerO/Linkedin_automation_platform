@@ -147,6 +147,7 @@ export async function describeCredentials(userId: string): Promise<
     "GOOGLE_CLIENT_SECRET",
     "OPENAI_API_KEY",
     "OPENAI_IMAGE_MODEL",
+    "OPENAI_TEXT_MODEL",
     "JSEARCH_API_KEY",
     "APIFY_TOKEN",
   ];

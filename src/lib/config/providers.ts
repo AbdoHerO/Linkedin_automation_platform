@@ -14,6 +14,7 @@ export type CredentialName =
   | "GOOGLE_CLIENT_SECRET"
   | "OPENAI_API_KEY"
   | "OPENAI_IMAGE_MODEL"
+  | "OPENAI_TEXT_MODEL"
   | "JSEARCH_API_KEY"
   | "APIFY_TOKEN";
 
@@ -113,13 +114,14 @@ export const PROVIDERS: ProviderInfo[] = [
   },
   {
     id: "openai",
-    name: "OpenAI images",
-    purpose: "AI-illustrated images for posts (GPT Image).",
+    name: "OpenAI",
+    purpose: "AI-illustrated images for posts (GPT Image), and the backup writer when Claude is unavailable for a billing or key problem.",
     without: "Posts use the built-in image templates.",
     optional: true,
     fields: [
       { name: "OPENAI_API_KEY", label: "API key", secret: true, required: true, placeholder: "sk-…", minLength: 20, maxLength: 300, check: startsWith("sk-", "OpenAI") },
       { name: "OPENAI_IMAGE_MODEL", label: "Image model (optional)", secret: false, required: false, placeholder: "gpt-image-2.6-flare", minLength: 3, maxLength: 60, check: (v) => (/^[a-z0-9][a-z0-9.\-]*$/i.test(v) ? null : "Use a model id such as gpt-image-2.6-flare.") },
+      { name: "OPENAI_TEXT_MODEL", label: "Backup text model (optional)", secret: false, required: false, placeholder: "picked automatically", minLength: 3, maxLength: 60, check: (v) => (/^[a-z0-9][a-z0-9.\-]*$/i.test(v) ? null : "Use a model id such as gpt-5.2.") },
     ],
     getKeyUrl: "https://platform.openai.com/api-keys",
     getKeySteps: ["Sign in to platform.openai.com.", "API keys → Create new secret key.", "Copy the key (shown once) and paste it here."],

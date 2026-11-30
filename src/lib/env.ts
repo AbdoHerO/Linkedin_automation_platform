@@ -221,6 +221,14 @@ export const ENV_SPECS: EnvVarSpec[] = [
     defaultValue: "gpt-image-2.6-flare",
   },
   {
+    name: "OPENAI_TEXT_MODEL",
+    group: "Optional OpenAI (post images)",
+    requirement: "optional",
+    secret: false,
+    feature: "Backup text model",
+    description: "OpenAI chat model used as a backup writer when Claude is unavailable for a billing or key problem. Empty = the best general chat model the key can list.",
+  },
+  {
     name: "JSEARCH_API_KEY",
     group: "Optional job search (JSearch)",
     requirement: "optional",

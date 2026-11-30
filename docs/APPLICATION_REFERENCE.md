@@ -2031,9 +2031,22 @@ Not audited: AI calls themselves (they are in `AIUsage`), humanizer proposals, e
    - model = `ANTHROPIC_MODEL` or the default **`claude-opus-5-5`** (§28.2);
    - the system instructions plus the untrusted-input rules are sent as a **cached** block; the owner's voice context (voice.md + career facts) as a second cached block;
    - optional PDF attachments (up to 24 MB) as document blocks (used to read CVs and profile PDFs);
-   - the answer is requested in structured-output format with the template's effort level; for models that support it, the server-side fallback beta is used;
+   - the answer is requested in structured-output format with the template's effort level. For models that support it, the server-side fallback beta is used; if the API refuses the beta itself (a 400 that mentions it), the same request is sent once without it;
    - the answer is validated against the Zod schema; an invalid answer is retried **once** with a repair instruction.
 3. Errors in plain words: refusal → "Claude declined this request. Rephrase the input and try again."; output cut off → "The response was cut off (output too long). Try a shorter request."; invalid twice → "Claude returned an invalid response twice. Please retry."; bad key → "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY."; unknown model → "The configured Claude model was not found. Check ANTHROPIC_MODEL."; rate limited → "Claude is rate limited right now. Your drafts are saved; try again in a minute."; outage → "Claude is temporarily unavailable. Your drafts are saved; try again shortly."
+   - Any other 400 shows the API's own explanation: "Claude rejected the request: {API message}". Text that looks like a key is masked, and the message is cut to 240 characters. Example: "prompt is too long…".
+   - A 402 is reported as "Claude refused the request for a billing reason: {API message}. Check the Anthropic plan and credits."
+   - The `ai.call_failed` log line carries the HTTP status and the API message.
+3b. **OpenAI backup writer** (`src/lib/ai/openai-text.ts`). When Claude cannot be used **for an account reason**, the same request goes once to OpenAI, if an OpenAI key is configured.
+   - Account reasons:
+     - no Claude key;
+     - the key is rejected (401/403);
+     - a 402;
+     - a 400 whose message mentions credit, billing, balance, quota, payment, plan or spend.
+   - What is sent: the same system rules, voice context and input, through `POST https://api.openai.com/v1/chat/completions` in JSON mode. The JSON Schema of the template's Zod schema is added to the system message. The answer is validated with the same Zod schema, with one repair attempt.
+   - Model: `OPENAI_TEXT_MODEL` when set. Otherwise the best general chat model the key lists (`GET /v1/models`, cached 6 h; audio, image, realtime, search, codex and similar models are skipped). Default `gpt-4.1` if the list can't be read.
+   - Recorded as a SUCCESS `AIUsage` row with the OpenAI model and `errorCode` `openai_backup`, after the Claude ERROR row. Its cost is recorded as 0, because OpenAI text prices are not in the price table.
+   - Not used for requests with PDF attachments, or for errors about the request itself (for example a prompt that is too long). If the backup fails too, the Claude error is returned.
 4. **Every outcome** (success, error, refusal, invalid output) writes an `AIUsage` row.
 
 ### 28.2 Models
@@ -2202,6 +2215,7 @@ OAuth tokens and provider credentials are encrypted with **AES-256-GCM** (96-bit
 | `TRIGGER_PROJECT_ID` | Background Jobs | optional | no | Trigger.dev project reference |
 | `OPENAI_API_KEY` | Optional OpenAI (post images) | optional | yes | "AI illustration" images. `OPENAI_KEY` is accepted as an alias. Without it, templates only |
 | `OPENAI_IMAGE_MODEL` | Optional OpenAI (post images) | optional (default `gpt-image-2.6-flare`) | no | OpenAI image model |
+| `OPENAI_TEXT_MODEL` | Optional OpenAI (post images) | optional (empty = picked from the key's model list) | no | Backup text model, used when Claude has a billing or key problem (§28.1) |
 | `JSEARCH_API_KEY` | Optional job search (JSearch) | optional | yes | "Find jobs" on the Jobs page. Without it, jobs are added by pasting an ad or a link |
 | `APIFY_TOKEN` | Optional Apify Integration | optional | yes | Optional third-party engagement data (also needs to be enabled and compliance-reviewed in the app) |
 | `PUBLORA_API_KEY` | Optional Publora Integration | optional | yes | Listed as an optional alternative publisher; the official LinkedIn API is the default |

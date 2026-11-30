@@ -13,6 +13,7 @@ import { logger } from "@/lib/logger";
 import { enforceRateLimit, LIMITS } from "@/lib/rate-limit";
 
 import { MODEL_PRICING, estimateCostUsd, resolveModel, type Effort, type UsageTokens } from "./model-config";
+import { generateStructuredWithOpenAI, openaiTextKey } from "./openai-text";
 import { validateOutput } from "./output-validator";
 import { UNTRUSTED_RULES } from "./untrusted";
 
@@ -164,6 +165,13 @@ export function apiErrorMessage(error: unknown): string | null {
   return type && !msg.includes(type) ? `${msg} (${type})` : msg;
 }
 
+/** Account problems on the Claude side (billing, credits, a rejected key): retrying Claude won't help. */
+function isAccountProblem(error: unknown): boolean {
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return true;
+  if (error instanceof Anthropic.APIError && error.status === 402) return true;
+  return error instanceof Anthropic.BadRequestError && /credit|billing|balance|quota|payment|plan|spend/i.test(apiErrorMessage(error) ?? "");
+}
+
 function mapError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -192,8 +200,45 @@ function mapError(error: unknown): AppError {
  * One structured Claude call: system rules + optional cached context + task input,
  * Zod-validated output, usage/cost recorded on every outcome.
  */
+/**
+ * The backup writer: the same request through OpenAI, when Claude has an account problem and an OpenAI key is
+ * configured. Not used for PDF attachments. Returns null when there is no backup or it fails too.
+ */
+async function viaOpenAI<S extends z.ZodType>(req: StructuredRequest<S>, reason: AppError, started: number): Promise<StructuredResponse<z.infer<S>> | null> {
+  if (req.attachments?.length || !(await openaiTextKey(req.userId))) return null;
+  try {
+    const r = await generateStructuredWithOpenAI({
+      userId: req.userId,
+      system: `${req.system}\n\n${UNTRUSTED_RULES}`,
+      context: req.context,
+      user: req.user,
+      schema: req.schema,
+      maxTokens: req.maxTokens,
+    });
+    const usage: UsageTokens = { inputTokens: r.inputTokens, outputTokens: r.outputTokens, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    const latencyMs = Date.now() - started;
+    const usageId = await recordUsage({ ...req, model: r.model, usage, latencyMs, status: "SUCCESS", errorCode: "openai_backup" });
+    logger.warn("ai.openai_backup_used", { feature: req.feature, reason: reason.code, model: r.model });
+    return { data: r.data, model: r.model, usage, costUsd: 0, usageId, latencyMs };
+  } catch (error) {
+    logger.warn("ai.openai_backup_failed", { feature: req.feature, apiMessage: error instanceof AppError ? error.message : "unexpected error" });
+    return null;
+  }
+}
+
 export async function generateStructured<S extends z.ZodType>(req: StructuredRequest<S>): Promise<StructuredResponse<z.infer<S>>> {
-  const anthropic = await getClient(req.userId);
+  let anthropic: Anthropic;
+  try {
+    anthropic = await getClient(req.userId);
+  } catch (error) {
+    // No Claude key at all: the OpenAI backup can still answer.
+    if (error instanceof AppError && error.code === "CONFIG_MISSING") {
+      await enforceBudget(req.userId);
+      const backup = await viaOpenAI(req, error, Date.now());
+      if (backup) return backup;
+    }
+    throw error;
+  }
   await enforceBudget(req.userId);
 
   const model = resolveModel(req.model);
@@ -295,6 +340,10 @@ export async function generateStructured<S extends z.ZodType>(req: StructuredReq
         errorCode: error instanceof Anthropic.APIError ? String(error.status ?? "api") : "network",
       });
       logger.warn("ai.call_failed", { feature: req.feature, code: mapped.code, status: error instanceof Anthropic.APIError ? error.status : null, apiMessage: apiErrorMessage(error) });
+      if (isAccountProblem(error)) {
+        const backup = await viaOpenAI(req, mapped, started);
+        if (backup) return backup;
+      }
       throw mapped;
     }
   }
